@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -62,7 +62,7 @@
             <div class="pf-hero-right" data-reveal style="--rd:0.32s">
                 <span class="pf-creative">A Creative</span>
                 <span class="pf-grad-text pf-role-top">FULL-STACK</span>
-                <span class="pf-role-bottom">DEVELOPER</span>
+                <span class="pf-role-bottom"><span class="pf-role-flip" id="role-word">DEVELOPER</span></span>
             </div>
         </div>
         <div class="pf-scroll-cue" aria-hidden="true"><span>SCROLL TO PLAY</span><b></b></div>
@@ -107,17 +107,45 @@
             <span class="pf-slate"><i>SCENE 04</i>SELECTED WORKS</span>
             <h2 class="pf-section-title" data-reveal>My Work</h2>
             <div class="pf-work-row" id="work-row"></div>
-            <p class="pf-work-hint" aria-hidden="true">KEEP SCROLLING — THE REEL ROLLS SIDEWAYS</p>
+            <div class="pf-work-nav" data-reveal>
+                <button type="button" class="pf-work-arrow" id="work-prev" aria-label="Previous project">&#8249;</button>
+                <button type="button" class="pf-work-arrow" id="work-next" aria-label="Next project">&#8250;</button>
+            </div>
+            <p class="pf-work-hint" aria-hidden="true">KEEP SCROLLING OR USE THE ARROWS — THE REEL ROLLS SIDEWAYS</p>
         </div>
     </section>
 
     <section class="pf-stack pf-scene" data-chapter="TOOLKIT">
         <span class="pf-slate"><i>SCENE 05</i>THE TOOLKIT</span>
+        <div class="pf-stars" aria-hidden="true"></div>
         <h2 class="pf-section-title pf-stack-title" data-reveal>MY TECH <span class="pf-grad-text">STACK</span></h2>
-        <p class="pf-stack-note" data-reveal>Every ball is real physics: hover to push them, click to scatter them.</p>
+        <div class="pf-chip-card" data-reveal>
+            <p>Focused on clean, maintainable code and interfaces that people actually enjoy using.</p>
+            <div class="pf-chips" id="stack-chips"></div>
+        </div>
+        <p class="pf-stack-note" data-reveal>( hint: press a key — or tap a keycap )</p>
         <div class="pf-stack-canvas-wrap" data-reveal>
+            <div class="pf-key-tip" id="key-tip" role="status"><b id="key-tip-name"></b><span id="key-tip-desc"></span></div>
+            <svg id="bongo-cat" class="pf-cat" viewBox="0 0 220 150" aria-hidden="true">
+                <g class="pf-cat-body">
+                    <ellipse cx="110" cy="112" rx="64" ry="34" fill="#ffffff" stroke="#1f2937" stroke-width="5"/>
+                    <path d="M76 42 L66 8 L102 26 Z" fill="#ffffff" stroke="#1f2937" stroke-width="5" stroke-linejoin="round"/>
+                    <path d="M144 42 L154 8 L118 26 Z" fill="#ffffff" stroke="#1f2937" stroke-width="5" stroke-linejoin="round"/>
+                    <circle cx="110" cy="58" r="42" fill="#ffffff" stroke="#1f2937" stroke-width="5"/>
+                    <path d="M88 58 q6 7 12 0" fill="none" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M120 58 q6 7 12 0" fill="none" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M104 74 q6 6 12 0" fill="none" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+                    <ellipse cx="80" cy="72" rx="7" ry="4" fill="#f9a8d4" opacity="0.7"/>
+                    <ellipse cx="140" cy="72" rx="7" ry="4" fill="#f9a8d4" opacity="0.7"/>
+                </g>
+                <ellipse id="paw-l" class="pf-cat-paw" cx="60" cy="138" rx="24" ry="12" fill="#ffffff" stroke="#1f2937" stroke-width="5"/>
+                <ellipse id="paw-r" class="pf-cat-paw pf-cat-paw-up" cx="160" cy="138" rx="24" ry="12" fill="#ffffff" stroke="#1f2937" stroke-width="5"/>
+            </svg>
             <canvas id="stack-canvas" class="pf-stack-canvas"></canvas>
             <div class="pf-balls-fallback" id="balls-fallback"></div>
+        </div>
+        <div class="pf-balls-wrap" data-reveal>
+            <canvas id="balls-canvas" class="pf-stack-canvas pf-balls-canvas"></canvas>
         </div>
     </section>
 
@@ -139,6 +167,18 @@
             </div>
         </div>
 
+        <div class="pf-contact-cta" data-reveal style="--rd:0.22s">
+            <div class="pf-stars" aria-hidden="true"></div>
+            <form class="pf-form" id="contact-form">
+                <label>Your Name<input type="text" name="name" placeholder="What's your name?" autocomplete="name" required></label>
+                <label>Your Email<input type="email" name="email" placeholder="What's your email?" autocomplete="email" required></label>
+                <label>Your Message<textarea name="message" rows="4" placeholder="What do you want to say?" required></textarea></label>
+                <button type="submit" class="pf-form-send">SEND MESSAGE</button>
+                <p class="pf-form-note">Opens your mail app, addressed to yassinbassem1980@gmail.com. Your data stays yours.</p>
+            </form>
+            <div class="pf-orb-wrap"><canvas id="orb-canvas"></canvas></div>
+        </div>
+
         <div class="pf-credits" data-reveal style="--rd:0.3s">
             <div class="pf-credits-roll" id="credits-roll">
                 <p class="pf-credit-big">THE&nbsp;END</p>
@@ -157,6 +197,6 @@
         <p class="pf-footer">Yassin Bassem, Full-Stack Developer. Available for freelance work.</p>
     </section>
 </div>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

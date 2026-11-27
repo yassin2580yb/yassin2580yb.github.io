@@ -13,22 +13,22 @@ const projects = [
 ];
 
 const stack = [
-    { name: 'HTML5', logo: 'assets/logos/html5.png', size: 0.95 },
-    { name: 'CSS3', logo: 'assets/logos/css3.png', size: 0.85 },
-    { name: 'JavaScript', logo: 'assets/logos/javascript.png', size: 1.1 },
-    { name: 'TypeScript', logo: 'assets/logos/typescript.png', size: 0.88 },
-    { name: 'React', logo: 'assets/logos/react.png', size: 1.2 },
-    { name: 'Next.js', logo: 'assets/logos/nextjs.png', size: 0.92 },
-    { name: 'Node.js', logo: 'assets/logos/nodejs.png', size: 1.15 },
-    { name: 'Express', logo: 'assets/logos/express.png', size: 0.82 },
-    { name: 'PHP', logo: 'assets/logos/php.png', size: 1.0 },
-    { name: 'Laravel', logo: 'assets/logos/laravel.png', size: 0.9 },
-    { name: 'MySQL', logo: 'assets/logos/mysql.png', size: 1.08 },
-    { name: 'MongoDB', logo: 'assets/logos/mongodb.png', size: 0.85 },
-    { name: 'Tailwind CSS', logo: 'assets/logos/tailwindcss.png', size: 0.97 },
-    { name: 'Git', logo: 'assets/logos/git.png', size: 0.8 },
-    { name: 'WordPress', logo: 'assets/logos/wordpress.png', size: 1.03 },
-    { name: 'Python', logo: 'assets/logos/python.png', size: 0.93 },
+    { name: 'HTML5', logo: 'assets/logos/html5.png', size: 0.95, color: '#f06529', desc: 'Semantic markup that structures every page.' },
+    { name: 'CSS3', logo: 'assets/logos/css3.png', size: 0.85, color: '#2965f1', desc: 'Layouts, animations and the pretty parts.' },
+    { name: 'JavaScript', logo: 'assets/logos/javascript.png', size: 1.1, color: '#f7df1e', desc: 'The language that makes pages come alive.' },
+    { name: 'TypeScript', logo: 'assets/logos/typescript.png', size: 0.88, color: '#3178c6', desc: 'JavaScript with types and fewer surprises.' },
+    { name: 'React', logo: 'assets/logos/react.png', size: 1.2, color: '#61dafb', desc: 'Component-driven interfaces that scale.' },
+    { name: 'Next.js', logo: 'assets/logos/nextjs.png', size: 0.92, color: '#e8e8e8', desc: 'React with routing, SSR and speed baked in.' },
+    { name: 'Node.js', logo: 'assets/logos/nodejs.png', size: 1.15, color: '#8cc84b', desc: 'JavaScript on the server side.' },
+    { name: 'Express', logo: 'assets/logos/express.png', size: 0.82, color: '#cbd5e1', desc: 'Minimal Node framework for clean APIs.' },
+    { name: 'PHP', logo: 'assets/logos/php.png', size: 1.0, color: '#8892bf', desc: 'The classic server-side workhorse.' },
+    { name: 'Laravel', logo: 'assets/logos/laravel.png', size: 0.9, color: '#ff4a3d', desc: 'Elegant PHP framework for web apps.' },
+    { name: 'MySQL', logo: 'assets/logos/mysql.png', size: 1.08, color: '#4f7ea8', desc: 'Relational database, battle-tested.' },
+    { name: 'MongoDB', logo: 'assets/logos/mongodb.png', size: 0.85, color: '#4faa41', desc: 'Flexible document database.' },
+    { name: 'Tailwind CSS', logo: 'assets/logos/tailwindcss.png', size: 0.97, color: '#38bdf8', desc: 'Utility-first styling, fast to build with.' },
+    { name: 'Git', logo: 'assets/logos/git.png', size: 0.8, color: '#f05133', desc: 'Version control for everything.' },
+    { name: 'WordPress', logo: 'assets/logos/wordpress.png', size: 1.03, color: '#3858e9', desc: 'The CMS that powers a third of the web.' },
+    { name: 'Python', logo: 'assets/logos/python.png', size: 0.93, color: '#4b8bbe', desc: 'Scripting, automation and more.' },
 ];
 
 const root = document.getElementById('root');
@@ -316,17 +316,225 @@ document.querySelectorAll('.pf-work-card').forEach((card) => {
     card.addEventListener('mouseleave', () => { card.style.transform = ''; });
 });
 
-/* ---------- three.js tech stack: floating physics balls ---------- */
-const canvas = document.getElementById('stack-canvas');
-let renderer = null;
-try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-} catch (e) {
-    document.body.classList.add('pf-no-webgl');
+/* ---------- three.js scene A: interactive keycap keyboard ---------- */
+function makeRenderer(canvasEl) {
+    try {
+        return new THREE.WebGLRenderer({ canvas: canvasEl, alpha: true, antialias: true });
+    } catch (e) {
+        return null;
+    }
 }
 
+const catEl = document.getElementById('bongo-cat');
+const tipEl = document.getElementById('key-tip');
+let tipTimer = null;
+let audioCtx = null;
+
+function thock(i) {
+    try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(150 + (i % 8) * 26, t0);
+        o.frequency.exponentialRampToValueAtTime(68, t0 + 0.09);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.085, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + 0.11);
+    } catch (e) { /* audio is a garnish, never a blocker */ }
+}
+
+function showTip(i) {
+    if (!tipEl) return;
+    document.getElementById('key-tip-name').textContent = stack[i].name;
+    document.getElementById('key-tip-desc').textContent = stack[i].desc;
+    tipEl.classList.add('on');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => tipEl.classList.remove('on'), 2400);
+}
+
+function catBop() {
+    if (catEl) catEl.classList.toggle('pf-cat-alt');
+}
+
+const kbCanvas = document.getElementById('stack-canvas');
+const kbRenderer = makeRenderer(kbCanvas);
+let pressCap = () => {};
+
+if (kbRenderer) {
+    const wrap = kbCanvas.parentElement;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 2, 0.1, 100);
+    camera.position.set(0, 5.7, 6.5);
+    camera.lookAt(0, 0.35, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(3.5, 8, 5);
+    const rimLight = new THREE.DirectionalLight(0xc084fc, 0.8);
+    rimLight.position.set(-6, 3, -4);
+    const fillLight = new THREE.DirectionalLight(0x67e8f9, 0.35);
+    fillLight.position.set(5, 2, -6);
+    scene.add(keyLight, rimLight, fillLight);
+
+    const board = new THREE.Group();
+    scene.add(board);
+    const base = new THREE.Mesh(
+        new THREE.BoxGeometry(7.15, 0.36, 4.2),
+        new THREE.MeshStandardMaterial({ color: 0x14141b, roughness: 0.45, metalness: 0.25 })
+    );
+    base.position.y = -0.26;
+    board.add(base);
+
+    // chunky rounded keycap: rounded-square shape extruded with a bevel
+    const capGeo = (() => {
+        const s = 0.47, r = 0.14;
+        const sh = new THREE.Shape();
+        sh.moveTo(-s + r, -s);
+        sh.lineTo(s - r, -s); sh.absarc(s - r, -s + r, r, -Math.PI / 2, 0, false);
+        sh.lineTo(s, s - r); sh.absarc(s - r, s - r, r, 0, Math.PI / 2, false);
+        sh.lineTo(-s + r, s); sh.absarc(-s + r, s - r, r, Math.PI / 2, Math.PI, false);
+        sh.lineTo(-s, -s + r); sh.absarc(-s + r, -s + r, r, Math.PI, Math.PI * 1.5, false);
+        const g = new THREE.ExtrudeGeometry(sh, {
+            depth: 0.3, bevelEnabled: true,
+            bevelThickness: 0.1, bevelSize: 0.05, bevelSegments: 2, curveSegments: 5,
+        });
+        g.rotateX(-Math.PI / 2);
+        return g;
+    })();
+
+    const loader = new THREE.TextureLoader();
+    const rows = [5, 6, 5];
+    const step = 1.13;
+    const caps = [];
+    const capMeshes = [];
+    let idx = 0;
+    rows.forEach((n, row) => {
+        for (let c = 0; c < n && idx < stack.length; c++, idx++) {
+            const t = stack[idx];
+            const col = new THREE.Color(t.color);
+            const mat = new THREE.MeshStandardMaterial({
+                color: col, roughness: 0.32, metalness: 0.08,
+                emissive: col, emissiveIntensity: 0,
+            });
+            const m = new THREE.Mesh(capGeo, mat);
+            m.position.set((c - (n - 1) / 2) * step, 0, (row - 1) * step);
+            m.rotation.y = (Math.random() - 0.5) * 0.05;
+            m.userData.i = idx;
+            board.add(m);
+            const tex = loader.load(t.logo);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            const decal = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.62, 0.62),
+                new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+            );
+            decal.rotation.x = -Math.PI / 2;
+            decal.position.y = 0.405;
+            m.add(decal);
+            caps.push({ mesh: m, mat, press: 0 });
+            capMeshes.push(m);
+        }
+    });
+
+    pressCap = (i) => {
+        const c = caps[i % caps.length];
+        if (!c) return;
+        c.press = 1;
+        thock(i);
+        catBop();
+        showTip(i);
+    };
+
+    const ray = new THREE.Raycaster();
+    const pv = new THREE.Vector2();
+    kbCanvas.addEventListener('pointerdown', (e) => {
+        const rect = kbCanvas.getBoundingClientRect();
+        pv.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pv.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        ray.setFromCamera(pv, camera);
+        const hit = ray.intersectObjects(capMeshes, false)[0];
+        if (hit) pressCap(hit.object.userData.i);
+    });
+
+    const kbResize = () => {
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight || 360;
+        kbRenderer.setSize(w, h, false);
+        kbRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        camera.aspect = w / h;
+        if (w < 640) camera.position.set(0, 7.6, 8.2);
+        else if (w < 900) camera.position.set(0, 6.6, 7.3);
+        else camera.position.set(0, 5.7, 6.5);
+        camera.lookAt(0, 0.35, 0);
+        camera.updateProjectionMatrix();
+    };
+    window.addEventListener('resize', kbResize, { passive: true });
+    kbResize();
+
+    const kbClock = new THREE.Clock();
+    let kbVisible = true;
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver((en) => { kbVisible = en[0].isIntersecting; }, { threshold: 0.02 }).observe(kbCanvas);
+    }
+
+    const kbAnimate = () => {
+        requestAnimationFrame(kbAnimate);
+        const dt = Math.min(kbClock.getDelta(), 0.05);
+        const t = kbClock.elapsedTime;
+
+        // shared mouse smoothing lives here (balls + orb reuse mx/my)
+        mx += (tx - mx) * 0.075;
+        my += (ty - my) * 0.075;
+        root.style.setProperty('--mx', mx.toFixed(4));
+        root.style.setProperty('--my', my.toFixed(4));
+
+        if (!kbVisible) return;
+
+        board.rotation.y += ((mx * 0.16) - board.rotation.y) * 0.05;
+        board.rotation.x += ((-my * 0.07 + Math.sin(t * 0.5) * 0.02) - board.rotation.x) * 0.05;
+        board.position.y = Math.sin(t * 0.8) * 0.07;
+
+        caps.forEach((c) => {
+            if (c.press > 0.001) {
+                c.press += (0 - c.press) * Math.min(dt * 7.5, 1);
+                c.mesh.position.y = -c.press * 0.17;
+                c.mat.emissiveIntensity = c.press * 0.5;
+            }
+        });
+
+        kbRenderer.render(scene, camera);
+    };
+    kbAnimate();
+}
+
+/* physical keyboard: any letter/digit/space presses a cap while the stack section is on screen */
+window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (document.activeElement || {}).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const sec = document.querySelector('.pf-stack');
+    if (!sec) return;
+    const r = sec.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    let i = -1;
+    if (/^[a-z]$/i.test(e.key)) i = e.key.toLowerCase().charCodeAt(0) - 97;
+    else if (/^[0-9]$/.test(e.key)) i = 10 + (Number(e.key) % 6);
+    else if (e.key === ' ' || e.key === 'Enter') { i = Math.floor(Math.random() * stack.length); e.preventDefault(); }
+    if (i >= 0) pressCap(i % stack.length);
+});
+
+/* ---------- three.js scene B: floating physics balls ---------- */
+const ballsCanvas = document.getElementById('balls-canvas');
+const renderer = makeRenderer(ballsCanvas);
+if (!renderer && !kbRenderer) document.body.classList.add('pf-no-webgl');
+
 if (renderer) {
-    const wrap = canvas.parentElement;
+    const wrap = ballsCanvas.parentElement;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 2, 0.1, 100);
     camera.position.set(0, 0, 13);
@@ -387,17 +595,17 @@ if (renderer) {
     let hover = false;
 
     const setPointer = (cx, cy) => {
-        const rect = canvas.getBoundingClientRect();
+        const rect = ballsCanvas.getBoundingClientRect();
         pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
         hover = true;
     };
-    canvas.addEventListener('mousemove', (e) => setPointer(e.clientX, e.clientY), { passive: true });
-    canvas.addEventListener('touchmove', (e) => {
+    ballsCanvas.addEventListener('mousemove', (e) => setPointer(e.clientX, e.clientY), { passive: true });
+    ballsCanvas.addEventListener('touchmove', (e) => {
         if (e.touches[0]) setPointer(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
-    canvas.addEventListener('mouseleave', () => { hover = false; });
-    canvas.addEventListener('click', () => {
+    ballsCanvas.addEventListener('mouseleave', () => { hover = false; });
+    ballsCanvas.addEventListener('click', () => {
         balls.forEach((b) => {
             const d = b.mesh.position.distanceTo(mouseWorld);
             if (d < 4) {
@@ -410,7 +618,7 @@ if (renderer) {
 
     const resize = () => {
         const w = wrap.clientWidth;
-        const h = wrap.clientHeight || 360;
+        const h = wrap.clientHeight || 300;
         renderer.setSize(w, h, false);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         camera.aspect = w / h;
@@ -424,7 +632,7 @@ if (renderer) {
     const clock = new THREE.Clock();
     let visible = true;
     if ('IntersectionObserver' in window) {
-        new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { threshold: 0.02 }).observe(canvas);
+        new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { threshold: 0.02 }).observe(ballsCanvas);
     }
 
     const animate = () => {
@@ -432,10 +640,12 @@ if (renderer) {
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
 
-        mx += (tx - mx) * 0.075;
-        my += (ty - my) * 0.075;
-        root.style.setProperty('--mx', mx.toFixed(4));
-        root.style.setProperty('--my', my.toFixed(4));
+        if (!kbRenderer) {
+            mx += (tx - mx) * 0.075;
+            my += (ty - my) * 0.075;
+            root.style.setProperty('--mx', mx.toFixed(4));
+            root.style.setProperty('--my', my.toFixed(4));
+        }
 
         if (!visible) return;
 
@@ -471,8 +681,8 @@ if (renderer) {
         renderer.render(scene, camera);
     };
     animate();
-} else {
-    // CSS fallback balls
+} else if (!kbRenderer) {
+    // CSS fallback grid of logos (no WebGL at all)
     const fb = document.getElementById('balls-fallback');
     stack.forEach((t, i) => {
         const par = document.createElement('div');
@@ -489,6 +699,157 @@ if (renderer) {
         requestAnimationFrame(tick);
     };
     tick();
+}
+
+/* ---------- three.js scene C: contact ribbon orb ---------- */
+const orbCanvas = document.getElementById('orb-canvas');
+const orbRenderer = orbCanvas ? makeRenderer(orbCanvas) : null;
+if (orbRenderer) {
+    const wrap = orbCanvas.parentElement;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 50);
+    camera.position.set(0, 0, 4.9);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const l1 = new THREE.DirectionalLight(0xffffff, 1.5);
+    l1.position.set(4, 6, 8);
+    const l2 = new THREE.DirectionalLight(0xf0abfc, 1.0);
+    l2.position.set(-5, -3, 6);
+    const l3 = new THREE.DirectionalLight(0x67e8f9, 0.7);
+    l3.position.set(0, 5, -6);
+    scene.add(l1, l2, l3);
+
+    const orb = new THREE.Group();
+    scene.add(orb);
+    // glossy dark core
+    orb.add(new THREE.Mesh(
+        new THREE.SphereGeometry(1.04, 48, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.12, metalness: 0.85 })
+    ));
+    const palette = [0xf9a8d4, 0xa5b4fc, 0x67e8f9, 0xfda4af, 0xfcd34d, 0x86efac, 0xf0abfc];
+    const N = 13;
+    for (let i = 0; i < N; i++) {
+        const g = new THREE.TorusGeometry(1.34, 0.05, 14, 110);
+        const m = new THREE.MeshStandardMaterial({
+            color: palette[i % palette.length], roughness: 0.16, metalness: 0.35,
+        });
+        const mesh = new THREE.Mesh(g, m);
+        const a = (i / N) * Math.PI;
+        mesh.rotation.set(a, a * 1.7, a * 0.6);
+        orb.add(mesh);
+    }
+
+    const orbResize = () => {
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight || 300;
+        orbRenderer.setSize(w, h, false);
+        orbRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    };
+    window.addEventListener('resize', orbResize, { passive: true });
+    orbResize();
+
+    const orbClock = new THREE.Clock();
+    let orbVisible = true;
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver((en) => { orbVisible = en[0].isIntersecting; }, { threshold: 0.02 }).observe(orbCanvas);
+    }
+    const orbAnimate = () => {
+        requestAnimationFrame(orbAnimate);
+        if (!orbVisible) return;
+        const dt = Math.min(orbClock.getDelta(), 0.05);
+        if (!reduceMotion) {
+            orb.rotation.y += dt * 0.3;
+            orb.rotation.x += ((my * 0.4) - orb.rotation.x) * 0.045;
+            orb.rotation.z += ((mx * 0.22) - orb.rotation.z) * 0.045;
+        }
+        orbRenderer.render(scene, camera);
+    };
+    orbAnimate();
+}
+
+/* ---------- tech chips card ---------- */
+const chips = document.getElementById('stack-chips');
+if (chips) {
+    stack.forEach((t) => {
+        const s = document.createElement('span');
+        s.className = 'pf-chip';
+        const img = document.createElement('img');
+        img.src = t.logo;
+        img.alt = '';
+        s.appendChild(img);
+        s.appendChild(document.createTextNode(t.name));
+        chips.appendChild(s);
+    });
+}
+
+/* ---------- hero role flip: DEVELOPER <-> DESIGNER ---------- */
+const roleWord = document.getElementById('role-word');
+if (roleWord && !reduceMotion) {
+    const words = ['DEVELOPER', 'DESIGNER'];
+    let wi = 0;
+    setInterval(() => {
+        roleWord.classList.remove('pf-w-in');
+        roleWord.classList.add('pf-w-out');
+        setTimeout(() => {
+            wi = (wi + 1) % words.length;
+            roleWord.textContent = words[wi];
+            roleWord.classList.remove('pf-w-out');
+            roleWord.classList.add('pf-w-in');
+        }, 300);
+    }, 2600);
+}
+
+/* ---------- work reel arrows ---------- */
+const prevBtn = document.getElementById('work-prev');
+const nextBtn = document.getElementById('work-next');
+function reelStep(dir) {
+    const cards = workRow.children.length || 1;
+    if (pinEnabled && pinMax > 0) {
+        const start = workSection.offsetTop;
+        const range = Math.max(workSection.offsetHeight - window.innerHeight, 1);
+        const wp = Math.min(Math.max((window.scrollY - start) / range, 0), 1);
+        const stepP = 1 / Math.max(cards - 1, 1);
+        const target = Math.min(Math.max(wp + dir * stepP, 0), 1);
+        window.scrollTo({ top: start + target * range, behavior: 'smooth' });
+    } else {
+        const card = workRow.querySelector('.pf-work-reveal');
+        const cw = card ? card.getBoundingClientRect().width + 18 : 320;
+        workRow.scrollBy({ left: dir * cw, behavior: 'smooth' });
+    }
+}
+if (prevBtn && nextBtn) {
+    prevBtn.addEventListener('click', () => reelStep(-1));
+    nextBtn.addEventListener('click', () => reelStep(1));
+}
+
+/* ---------- contact form: opens the visitor's mail app ---------- */
+const contactForm = document.getElementById('contact-form');
+if (contactForm) {
+    contactForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(contactForm);
+        const name = (fd.get('name') || '').toString().trim();
+        const from = (fd.get('email') || '').toString().trim();
+        const msg = (fd.get('message') || '').toString().trim();
+        const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
+        const body = encodeURIComponent(`${msg}\n\n— ${name} (${from})`);
+        window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
+    });
+}
+/* test hook: ?ff&press=1,5,8 presses keycaps (verifies press state + tooltip) */
+if (fastForward) {
+    const q3 = new URLSearchParams(location.search);
+    const press = q3.get('press');
+    if (press) {
+        setTimeout(() => {
+            press.split(',').forEach((n) => {
+                const i = parseInt(n, 10);
+                if (!Number.isNaN(i)) pressCap(i);
+            });
+        }, 500);
+    }
 }
 
 /* test hook: ?ff&to=<sel>&dx=<screens> scrolls instantly for screenshots */
