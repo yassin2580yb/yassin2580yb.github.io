@@ -33,7 +33,7 @@ const stack = [
 
 const root = document.getElementById('root');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-root.classList.add('pf-js');
+document.body.classList.add('pf-js');
 
 /* test hook: ?ff fast-forwards all transitions/animations for screenshots */
 const fastForward = new URLSearchParams(location.search).has('ff');
@@ -126,7 +126,7 @@ function endIntro() {
     introDone = true;
     introTimers.forEach(clearTimeout);
     intro.classList.add('pf-intro-out');
-    root.classList.add('pf-play');
+    document.body.classList.add('pf-play');
     setTimeout(() => { intro.style.display = 'none'; }, 1000);
 }
 
@@ -134,11 +134,11 @@ function startIntro() {
     splitName();
     if (reduceMotion || fastForward) {
         intro.style.display = 'none';
-        root.classList.add('pf-play');
+        document.body.classList.add('pf-play');
         introDone = true;
         return;
     }
-    root.classList.add('pf-letterbox');
+    document.body.classList.add('pf-letterbox');
     const c1 = intro.querySelector('.pf-intro-1');
     const c2 = intro.querySelector('.pf-intro-2');
     introTimers.push(setTimeout(() => c1.classList.add('pf-show'), 250));
