@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wayfarer — Small trips, big maps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300..800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --navy: #0d1526; --navy2: #111c33; --coral: #ff6b4a; --sand: #e8dcc4;
+    --ink: #eef2f8; --mut: #93a1b8; --line: rgba(238,242,248,.12);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--navy); color: var(--ink); font-family: Outfit, sans-serif; overflow-x: hidden; }
+.serif { font-family: 'Instrument Serif', serif; }
+
+/* stars */
+.stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .7;
+    background-image:
+        radial-gradient(1.5px 1.5px at 12% 22%, rgba(255,255,255,.7), transparent),
+        radial-gradient(1px 1px at 38% 8%, rgba(255,255,255,.5), transparent),
+        radial-gradient(1.5px 1.5px at 64% 28%, rgba(255,255,255,.6), transparent),
+        radial-gradient(1px 1px at 82% 12%, rgba(255,255,255,.5), transparent),
+        radial-gradient(1px 1px at 26% 46%, rgba(255,255,255,.4), transparent),
+        radial-gradient(1.5px 1.5px at 92% 44%, rgba(255,255,255,.5), transparent); }
+
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 5vw; background: rgba(13,21,38,.82); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.logo { font-family: 'Instrument Serif', serif; font-size: 26px; color: var(--ink); text-decoration: none; }
+.logo i { color: var(--coral); font-style: italic; }
+.nav-links { display: flex; gap: 30px; align-items: center; }
+.nav-links a { text-decoration: none; color: var(--mut); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 500; }
+.nav-links a:hover { color: var(--coral); }
+.btn-nav { border: 1.5px solid var(--coral); color: var(--coral) !important; padding: 10px 22px; border-radius: 999px; transition: all .25s; }
+.btn-nav:hover { background: var(--coral); color: var(--navy) !important; }
+@media (max-width: 760px) { .nav-links a:not(.btn-nav) { display: none; } }
+
+/* hero */
+header { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    padding: 150px 5vw 120px; position: relative; overflow: hidden; z-index: 1; }
+.ridge { position: absolute; bottom: -4px; left: 0; right: 0; height: 44vh; pointer-events: none; }
+.ridge svg { width: 100%; height: 100%; display: block; }
+.moon { position: absolute; top: 16%; right: 12%; width: 110px; height: 110px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 34%, #fdf6e3, #e8dcc4 55%, #cbb98f);
+    box-shadow: 0 0 90px rgba(232,220,196,.35); animation: hover 7s ease-in-out infinite alternate; }
+@keyframes hover { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+.kicker { color: var(--coral); font-size: 13px; letter-spacing: .34em; text-transform: uppercase; font-weight: 600; margin-bottom: 26px; position: relative; z-index: 1; }
+h1 { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: clamp(48px, 8vw, 110px); line-height: 1.04; position: relative; z-index: 1; }
+h1 em { font-style: italic; color: var(--coral); }
+.lede { margin-top: 26px; max-width: 520px; color: var(--mut); font-size: 17px; line-height: 1.8; font-weight: 300; position: relative; z-index: 1; }
+.hero-cta { margin-top: 38px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 1; }
+.btn { text-decoration: none; font-weight: 600; font-size: 14.5px; padding: 16px 34px; border-radius: 999px; transition: all .25s; }
+.btn-solid { background: var(--coral); color: var(--navy); box-shadow: 0 14px 34px rgba(255,107,74,.3); }
+.btn-solid:hover { transform: translateY(-3px); box-shadow: 0 20px 44px rgba(255,107,74,.42); }
+.btn-ghost { border: 1.5px solid var(--line); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--sand); transform: translateY(-3px); }
+
+/* strip */
+.strip { border-block: 1px solid var(--line); background: var(--navy2); padding: 15px 0; overflow: hidden; position: relative; z-index: 1; }
+.strip-track { display: flex; gap: 44px; width: max-content; animation: marq 24s linear infinite; }
+.strip span { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 19px; color: var(--mut); white-space: nowrap; }
+.strip b { color: var(--coral); font-weight: 400; }
+@keyframes marq { to { transform: translateX(-50%); } }
+
+section { max-width: 1180px; margin: 0 auto; padding: 105px 5vw 20px; position: relative; z-index: 1; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 44px; flex-wrap: wrap; }
+.sec-head .kick { color: var(--coral); font-size: 13px; letter-spacing: .3em; text-transform: uppercase; font-weight: 600; }
+h2 { margin-top: 14px; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: clamp(34px, 4.8vw, 54px); }
+h2 em { font-style: italic; color: var(--coral); }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; }
+.filter { border: 1.5px solid var(--line); background: none; color: var(--mut); border-radius: 999px; padding: 10px 20px;
+    font-size: 13.5px; font-family: Outfit, sans-serif; font-weight: 500; cursor: pointer; transition: all .2s; }
+.filter:hover { border-color: var(--coral); color: var(--coral); }
+.filter.on { background: var(--coral); border-color: var(--coral); color: var(--navy); font-weight: 700; }
+
+/* trips */
+.trips { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px; }
+.trip { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: var(--navy2);
+    transition: transform .35s, box-shadow .35s, opacity .35s; }
+.trip:hover { transform: translateY(-8px); box-shadow: 0 32px 64px rgba(0,0,0,.4); }
+.trip.hide { display: none; }
+.scene { height: 210px; position: relative; overflow: hidden; background: var(--sc); }
+.scene::after { content: ''; position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, rgba(13,21,38,.55)); }
+.scene .sun { position: absolute; top: 18%; left: 14%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.85); filter: blur(1px); }
+.scene .m1, .scene .m2 { position: absolute; bottom: 0; left: -10%; right: -10%; height: 70%; }
+.scene .m1 { background: var(--m1); clip-path: polygon(0 100%, 0 55%, 18% 22%, 34% 58%, 52% 12%, 70% 52%, 86% 26%, 100% 60%, 100% 100%); }
+.scene .m2 { background: var(--m2); clip-path: polygon(0 100%, 0 72%, 14% 40%, 30% 76%, 48% 34%, 66% 74%, 84% 44%, 100% 78%, 100% 100%); opacity: .85; }
+.trip .badge { position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(13,21,38,.8); backdrop-filter: blur(4px);
+    border: 1px solid var(--line); border-radius: 999px; padding: 7px 15px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--sand); font-weight: 600; }
+.trip .body { padding: 24px; }
+.trip h3 { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 27px; }
+.trip .meta { margin-top: 6px; color: var(--mut); font-size: 13.5px; }
+.trip .row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.trip .price { font-size: 21px; font-weight: 700; color: var(--sand); }
+.trip .price small { font-size: 12.5px; color: var(--mut); font-weight: 400; }
+.trip .go { border: 1.5px solid var(--coral); background: none; color: var(--coral); border-radius: 999px; padding: 9px 20px;
+    font-size: 13px; font-family: Outfit, sans-serif; font-weight: 600; cursor: pointer; transition: all .2s; }
+.trip .go:hover { background: var(--coral); color: var(--navy); }
+.trip .go.done { background: var(--sand); border-color: var(--sand); color: var(--navy); }
+
+/* itinerary */
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; margin-top: 110px;
+    background: var(--navy2); border: 1px solid var(--line); border-radius: 28px; padding: 60px 5vw; }
+@media (max-width: 900px) { .plan { grid-template-columns: 1fr; } }
+.plan p.copy { margin-top: 18px; color: var(--mut); line-height: 1.8; font-weight: 300; max-width: 420px; }
+.days { display: flex; flex-direction: column; gap: 0; }
+.day { display: flex; gap: 18px; padding: 18px 6px; border-bottom: 1px dashed var(--line); transition: background .25s, transform .25s; border-radius: 12px; }
+.day:hover { background: rgba(255,107,74,.07); transform: translateX(8px); }
+.day:last-child { border-bottom: none; }
+.day .n { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 26px; color: var(--coral); min-width: 62px; }
+.day b { display: block; font-size: 15.5px; font-weight: 600; }
+.day span { color: var(--mut); font-size: 13.5px; line-height: 1.6; }
+
+/* quote */
+.quote { text-align: center; padding: 110px 5vw; max-width: 780px; margin: 0 auto; position: relative; z-index: 1; }
+.quote p { font-family: 'Instrument Serif', serif; font-style: italic; font-size: clamp(24px, 3.4vw, 36px); line-height: 1.5; }
+.quote cite { display: block; margin-top: 24px; font-style: normal; font-family: Outfit, sans-serif; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--mut); }
+
+footer { background: #0a1120; border-top: 1px solid var(--line); color: var(--mut); text-align: center; padding: 54px 5vw; font-size: 13.5px; line-height: 2; position: relative; z-index: 1; }
+footer .logo { font-size: 28px; }
+
+[data-rv] { opacity: 0; transform: translateY(30px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.3,1); transition-delay: var(--d, 0s); }
+[data-rv].in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-rv] { opacity: 1; transform: none; } .strip-track, .moon { animation: none; } }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<nav>
+    <a class="logo" href="#">Way<i>farer</i></a>
+    <div class="nav-links">
+        <a href="#trips">Expeditions</a>
+        <a href="#plan">How it works</a>
+        <a href="#story">Why us</a>
+        <a class="btn-nav" href="#trips">See trips</a>
+    </div>
+</nav>
+
+<header>
+    <div class="moon"></div>
+    <div class="ridge">
+        <svg viewBox="0 0 1440 400" preserveAspectRatio="none">
+            <path d="M0 400 L0 240 L180 90 L340 250 L520 60 L700 260 L880 120 L1080 280 L1260 150 L1440 270 L1440 400 Z" fill="rgba(232,220,196,.07)"/>
+            <path d="M0 400 L0 300 L160 190 L360 330 L560 170 L760 330 L960 210 L1180 340 L1330 240 L1440 320 L1440 400 Z" fill="rgba(255,107,74,.08)"/>
+        </svg>
+    </div>
+    <p class="kicker" data-rv>Guided expeditions · 8 travelers max</p>
+    <h1 data-rv style="--d:.1s">Small trips.<br><em>Big maps.</em></h1>
+    <p class="lede" data-rv style="--d:.2s">We run quiet, overland expeditions to places without gift shops. Eight travelers, one guide who grew up there, and a paper map you get to keep.</p>
+    <div class="hero-cta" data-rv style="--d:.3s">
+        <a class="btn btn-solid" href="#trips">Browse expeditions</a>
+        <a class="btn btn-ghost" href="#plan">How a trip works</a>
+    </div>
+</header>
+
+<div class="strip"><div class="strip-track">
+    <span>no buses <b>·</b> no queues <b>·</b> paper maps <b>·</b> local guides <b>·</b> eight seats <b>·</b> real weather <b>·</b></span>
+    <span>no buses <b>·</b> no queues <b>·</b> paper maps <b>·</b> local guides <b>·</b> eight seats <b>·</b> real weather <b>·</b></span>
+</div></div>
+
+<section id="trips">
+    <div class="sec-head" data-rv>
+        <div>
+            <p class="kick">This season</p>
+            <h2>Three <em>expeditions</em> open</h2>
+        </div>
+        <div class="filters" id="filters">
+            <button class="filter on" data-f="all">All</button>
+            <button class="filter" data-f="mountains">Mountains</button>
+            <button class="filter" data-f="desert">Desert</button>
+            <button class="filter" data-f="ocean">Ocean</button>
+        </div>
+    </div>
+    <div class="trips" id="tripGrid">
+        <article class="trip" data-cat="mountains" data-rv>
+            <div class="scene" style="--sc: linear-gradient(170deg, #2c3e63, #0d1526 80%); --m1: #31456e; --m2: #1d2b4a;">
+                <div class="sun"></div><div class="m1"></div><div class="m2"></div>
+                <span class="badge">Mountains</span>
+            </div>
+            <div class="body">
+                <h3>The High Pass</h3>
+                <p class="meta">Atlas ridge traverse · 6 days · moderate</p>
+                <div class="row">
+                    <p class="price">$1,480 <small>/ person</small></p>
+                    <button class="go">Hold a seat</button>
+                </div>
+            </div>
+        </article>
+        <article class="trip" data-cat="desert" data-rv style="--d:.1s">
+            <div class="scene" style="--sc: linear-gradient(170deg, #7a4a2b, #241207 80%); --m1: #8a5a33; --m2: #59371c;">
+                <div class="sun"></div><div class="m1"></div><div class="m2"></div>
+                <span class="badge">Desert</span>
+            </div>
+            <div class="body">
+                <h3>Sea of Sand</h3>
+                <p class="meta">Dune crossing by camel train · 5 days · easy</p>
+                <div class="row">
+                    <p class="price">$1,190 <small>/ person</small></p>
+                    <button class="go">Hold a seat</button>
+                </div>
+            </div>
+        </article>
+        <article class="trip" data-cat="ocean" data-rv style="--d:.2s">
+            <div class="scene" style="--sc: linear-gradient(170deg, #0f4c5c, #08222b 80%); --m1: #136577; --m2: #0b3d49;">
+                <div class="sun"></div><div class="m1"></div><div class="m2"></div>
+                <span class="badge">Ocean</span>
+            </div>
+            <div class="body">
+                <h3>The Cold Coast</h3>
+                <p class="meta">Sail and hike the fjord line · 7 days · moderate</p>
+                <div class="row">
+                    <p class="price">$1,860 <small>/ person</small></p>
+                    <button class="go">Hold a seat</button>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <div class="plan" id="plan" data-rv>
+        <div>
+            <p class="kick">How a trip works</p>
+            <h2>Four days of <em>not checking your phone</em></h2>
+            <p class="copy">Every expedition follows the same quiet rhythm. Here is what the middle of one looks like.</p>
+        </div>
+        <div class="days">
+            <div class="day"><span class="n">Day 2</span><div><b>Walk in, phones off</b><span>We leave the road after breakfast. Signal ends at the second ridge, on purpose.</span></div></div>
+            <div class="day"><span class="n">Day 3</span><div><b>The long middle</b><span>Eight hours of trail, one long lunch, a swim if the water allows it.</span></div></div>
+            <div class="day"><span class="n">Day 4</span><div><b>Camp &amp; cook</b><span>The guide's family recipe, cooked over fire. You chop something. It's the rule.</span></div></div>
+            <div class="day"><span class="n">Day 5</span><div><b>Slow way back</b><span>A different route down, a last overlook, and your paper map, annotated and yours.</span></div></div>
+        </div>
+    </div>
+</section>
+
+<div class="quote" id="story" data-rv>
+    <p>"The best part of the trip was the part where nobody knew where I was."</p>
+    <cite>— A traveler, on the feedback form</cite>
+</div>
+
+<footer>
+    <a class="logo" href="#">Way<i>farer</i></a>
+    <p>Expeditions depart monthly · groups of eight · hello@wayfarer.example<br>Concept travel site · built as a design study</p>
+</footer>
+
+<script>
+const io = new IntersectionObserver((es) => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .12 });
+document.querySelectorAll('[data-rv]').forEach(el => io.observe(el));
+
+document.getElementById('filters').addEventListener('click', (e) => {
+    const b = e.target.closest('.filter'); if (!b) return;
+    document.querySelectorAll('.filter').forEach(f => f.classList.remove('on'));
+    b.classList.add('on');
+    const cat = b.dataset.f;
+    document.querySelectorAll('.trip').forEach(t => t.classList.toggle('hide', cat !== 'all' && t.dataset.cat !== cat));
+});
+
+document.querySelectorAll('.trip .go').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.classList.contains('done')) return;
+    btn.classList.add('done');
+    btn.textContent = 'Seat held ✓';
+}));
+</script>
+</body>
+</html>

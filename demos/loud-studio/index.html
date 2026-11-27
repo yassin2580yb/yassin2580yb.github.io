@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOUD Studio — A design practice with the volume up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --paper: #f2f2ee; --ink: #101010; --acid: #d8ff3e; --mut: #5c5c56;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--paper); color: var(--ink); font-family: 'Space Grotesk', sans-serif; overflow-x: hidden; }
+.disp { font-family: Archivo, sans-serif; }
+::selection { background: var(--acid); color: var(--ink); }
+
+/* nav */
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 5vw; height: 68px; background: var(--ink); color: var(--paper); border-bottom: 3px solid var(--acid); }
+.logo { font-family: Archivo, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -.02em; color: var(--paper); text-decoration: none; text-transform: uppercase; }
+.logo i { color: var(--acid); font-style: normal; }
+.nav-links { display: flex; gap: 4px; align-items: stretch; height: 100%; }
+.nav-links a { display: flex; align-items: center; padding: 0 18px; text-decoration: none; color: var(--paper);
+    font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500; transition: all .15s; }
+.nav-links a:hover { background: var(--acid); color: var(--ink); }
+@media (max-width: 760px) { .nav-links a:not(:last-child) { display: none; } }
+
+/* hero */
+header { min-height: 100vh; padding: 130px 5vw 0; display: flex; flex-direction: column; justify-content: center; position: relative; }
+.kick-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.kick-row .dot { width: 14px; height: 14px; background: var(--acid); border: 2.5px solid var(--ink); border-radius: 50%; }
+.kick-row p { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; font-weight: 700; }
+h1 { font-family: Archivo, sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: -.03em;
+    font-size: clamp(52px, 11.5vw, 168px); line-height: .92; }
+h1 .out { color: transparent; -webkit-text-stroke: 2.5px var(--ink); }
+h1 .acid { background: var(--acid); padding: 0 .06em; display: inline-block; transform: rotate(-1.2deg); }
+.hero-sub { margin-top: 34px; display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; flex-wrap: wrap; }
+.hero-sub p { max-width: 420px; color: var(--mut); font-size: 16.5px; line-height: 1.75; }
+.btn-brut { display: inline-block; background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700;
+    font-size: 15px; letter-spacing: .06em; text-transform: uppercase; padding: 18px 36px; border: 3px solid var(--ink);
+    box-shadow: 7px 7px 0 var(--acid); transition: all .15s; }
+.btn-brut:hover { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--acid); }
+
+/* ticker */
+.ticker { margin-top: 60px; background: var(--acid); border-block: 3px solid var(--ink); padding: 14px 0; overflow: hidden;
+    transform: rotate(-1.4deg) scale(1.02); }
+.ticker-track { display: flex; gap: 40px; width: max-content; animation: marq 18s linear infinite; }
+.ticker span { font-family: Archivo, sans-serif; font-weight: 900; font-size: 24px; text-transform: uppercase; letter-spacing: -.01em; white-space: nowrap; }
+.ticker i { font-style: normal; -webkit-text-stroke: 1.5px var(--ink); color: transparent; }
+@keyframes marq { to { transform: translateX(-50%); } }
+
+section { padding: 100px 5vw 10px; max-width: 1280px; margin: 0 auto; }
+.sec-head { display: flex; align-items: baseline; gap: 22px; margin-bottom: 40px; }
+.sec-head .no { font-family: Archivo, sans-serif; font-weight: 900; font-size: 15px; background: var(--ink); color: var(--acid); padding: 6px 12px; }
+h2 { font-family: Archivo, sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: -.02em; font-size: clamp(30px, 4.6vw, 52px); }
+
+/* work rows */
+.works { border-top: 3px solid var(--ink); }
+.work-row { display: grid; grid-template-columns: 90px 1.4fr 1fr auto; gap: 20px; align-items: center; padding: 28px 18px;
+    border-bottom: 3px solid var(--ink); text-decoration: none; color: var(--ink); transition: all .18s; position: relative; }
+.work-row:hover { background: var(--ink); color: var(--paper); }
+.work-row:hover .w-name { color: var(--acid); }
+.work-row .w-no { font-family: Archivo, sans-serif; font-weight: 900; font-size: 18px; }
+.work-row .w-name { font-family: Archivo, sans-serif; font-weight: 900; font-size: clamp(24px, 3.6vw, 42px); text-transform: uppercase; letter-spacing: -.02em; transition: color .18s; }
+.work-row .w-tag { font-size: 13.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.work-row:hover .w-tag { color: rgba(242,242,238,.6); }
+.work-row .w-arrow { font-family: Archivo, sans-serif; font-weight: 900; font-size: 30px; transform: rotate(0); transition: transform .18s; }
+.work-row:hover .w-arrow { transform: rotate(45deg); color: var(--acid); }
+@media (max-width: 760px) { .work-row { grid-template-columns: 50px 1fr auto; } .work-row .w-tag { display: none; } }
+
+/* services accordion */
+.acc { border-top: 3px solid var(--ink); }
+.acc-item { border-bottom: 3px solid var(--ink); }
+.acc-head { width: 100%; background: none; border: none; font-family: inherit; display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; padding: 26px 18px; cursor: pointer; text-align: left; transition: background .15s; }
+.acc-head:hover { background: rgba(216,255,62,.35); }
+.acc-head .t { display: flex; align-items: center; gap: 18px; }
+.acc-head .n { font-family: Archivo, sans-serif; font-weight: 900; font-size: 14px; background: var(--acid); border: 2px solid var(--ink); padding: 4px 10px; }
+.acc-head h3 { font-family: Archivo, sans-serif; font-weight: 900; font-size: clamp(19px, 2.6vw, 28px); text-transform: uppercase; letter-spacing: -.01em; color: var(--ink); }
+.acc-head .pm { font-family: Archivo, sans-serif; font-weight: 900; font-size: 30px; line-height: 1; color: var(--ink); transition: transform .2s; }
+.acc-item.open .pm { transform: rotate(45deg); }
+.acc-body { max-height: 0; overflow: hidden; transition: max-height .35s cubic-bezier(.2,.7,.3,1); }
+.acc-body .inner { padding: 0 18px 30px 18px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+.acc-body p { color: var(--mut); font-size: 15.5px; line-height: 1.75; max-width: 560px; }
+.acc-body .chip { background: var(--ink); color: var(--acid); font-weight: 700; font-size: 13px; letter-spacing: .1em;
+    text-transform: uppercase; padding: 12px 20px; white-space: nowrap; }
+.acc-item.open { background: var(--acid); }
+.acc-item.open .acc-body p { color: #33330f; }
+.acc-item.open .acc-head .n { background: var(--ink); color: var(--acid); }
+@media (max-width: 700px) { .acc-body .inner { grid-template-columns: 1fr; } }
+
+/* stats band */
+.band { margin-top: 100px; background: var(--ink); color: var(--paper); padding: 60px 5vw; display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 30px; }
+.band .cell b { font-family: Archivo, sans-serif; font-weight: 900; font-size: clamp(38px, 5vw, 62px); color: var(--acid); display: block; letter-spacing: -.02em; }
+.band .cell span { font-size: 12.5px; letter-spacing: .22em; text-transform: uppercase; color: rgba(242,242,238,.6); }
+
+/* footer cta */
+.foot-cta { text-align: center; padding: 110px 5vw 90px; }
+.foot-cta h2 { font-size: clamp(40px, 8vw, 110px); }
+.foot-cta h2 span { background: var(--acid); padding: 0 .08em; display: inline-block; transform: rotate(-1deg); }
+.foot-cta p { margin: 26px auto 40px; color: var(--mut); max-width: 440px; font-size: 16.5px; line-height: 1.75; }
+
+footer { background: var(--ink); color: rgba(242,242,238,.6); text-align: center; padding: 40px 5vw; font-size: 13px; line-height: 2; border-top: 3px solid var(--acid); }
+footer b { color: var(--paper); font-family: Archivo, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+
+[data-rv] { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.3,1); transition-delay: var(--d, 0s); }
+[data-rv].in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-rv] { opacity: 1; transform: none; } .ticker-track { animation: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+    <a class="logo" href="#">Loud<i>*</i>Studio</a>
+    <div class="nav-links">
+        <a href="#work">Work</a>
+        <a href="#services">Services</a>
+        <a href="#contact">Start a project</a>
+    </div>
+</nav>
+
+<header>
+    <div class="kick-row" data-rv>
+        <span class="dot"></span>
+        <p>Independent design practice · est. as a concept</p>
+    </div>
+    <h1 data-rv style="--d:.08s">Brands that<br><span class="out">refuse to</span><br><span class="acid">whisper.</span></h1>
+    <div class="hero-sub" data-rv style="--d:.16s">
+        <p>We are a small studio with a large volume knob. Identity, web and campaigns for companies that would rather be argued about than ignored.</p>
+        <a class="btn-brut" href="#work">See the work</a>
+    </div>
+    <div class="ticker" data-rv style="--d:.24s">
+        <div class="ticker-track">
+            <span>Identity <i>*</i> Web <i>*</i> Campaigns <i>*</i> Naming <i>*</i> Type <i>*</i> Motion <i>*</i>&nbsp;</span>
+            <span>Identity <i>*</i> Web <i>*</i> Campaigns <i>*</i> Naming <i>*</i> Type <i>*</i> Motion <i>*</i>&nbsp;</span>
+        </div>
+    </div>
+</header>
+
+<section id="work">
+    <div class="sec-head" data-rv>
+        <span class="no">01</span>
+        <h2>Selected work</h2>
+    </div>
+    <div class="works" data-rv>
+        <a class="work-row" href="#">
+            <span class="w-no">/01</span>
+            <span class="w-name">Paper Riot</span>
+            <span class="w-tag">Identity · Print</span>
+            <span class="w-arrow">↗</span>
+        </a>
+        <a class="work-row" href="#">
+            <span class="w-no">/02</span>
+            <span class="w-name">Cold Open</span>
+            <span class="w-tag">Web · Motion</span>
+            <span class="w-arrow">↗</span>
+        </a>
+        <a class="work-row" href="#">
+            <span class="w-no">/03</span>
+            <span class="w-name">Feral Coffee</span>
+            <span class="w-tag">Naming · Packaging</span>
+            <span class="w-arrow">↗</span>
+        </a>
+        <a class="work-row" href="#">
+            <span class="w-no">/04</span>
+            <span class="w-name">Night School</span>
+            <span class="w-tag">Campaign · Type</span>
+            <span class="w-arrow">↗</span>
+        </a>
+    </div>
+</section>
+
+<section id="services">
+    <div class="sec-head" data-rv>
+        <span class="no">02</span>
+        <h2>What we do</h2>
+    </div>
+    <div class="acc" data-rv>
+        <div class="acc-item">
+            <button class="acc-head">
+                <span class="t"><span class="n">S.1</span><h3>Brand identity</h3></span>
+                <span class="pm">+</span>
+            </button>
+            <div class="acc-body"><div class="inner">
+                <p>Name, mark, type system, color logic and the rules to break them. Delivered as a book you will actually open.</p>
+                <span class="chip">4–8 weeks</span>
+            </div></div>
+        </div>
+        <div class="acc-item">
+            <button class="acc-head">
+                <span class="t"><span class="n">S.2</span><h3>Websites</h3></span>
+                <span class="pm">+</span>
+            </button>
+            <div class="acc-body"><div class="inner">
+                <p>Design and build in one room. Fast, strange, accessible sites that load before the doubt does.</p>
+                <span class="chip">3–6 weeks</span>
+            </div></div>
+        </div>
+        <div class="acc-item">
+            <button class="acc-head">
+                <span class="t"><span class="n">S.3</span><h3>Campaigns</h3></span>
+                <span class="pm">+</span>
+            </button>
+            <div class="acc-body"><div class="inner">
+                <p>Launch ideas, poster runs, social systems and the occasional stunt we can defend in writing.</p>
+                <span class="chip">2–5 weeks</span>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="band" data-rv>
+        <div class="cell"><b>41</b><span>Brands shipped</span></div>
+        <div class="cell"><b>9</b><span>Design awards</span></div>
+        <div class="cell"><b>3</b><span>People, total</span></div>
+        <div class="cell"><b>0</b><span>Deck templates reused</span></div>
+    </div>
+</section>
+
+<div class="foot-cta" id="contact" data-rv>
+    <h2>Say it <span>loud.</span></h2>
+    <p>One project slot opens next month. Bring a problem, leave with a brand people argue about.</p>
+    <a class="btn-brut" href="#">Start a project</a>
+</div>
+
+<footer>
+    <b>LOUD*Studio</b><br>
+    hello@loudstudio.example · Concept agency site · built as a design study
+</footer>
+
+<script>
+const io = new IntersectionObserver((es) => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .12 });
+document.querySelectorAll('[data-rv]').forEach(el => io.observe(el));
+
+document.querySelectorAll('.acc-head').forEach(head => head.addEventListener('click', () => {
+    const item = head.parentElement, body = item.querySelector('.acc-body'), wasOpen = item.classList.contains('open');
+    document.querySelectorAll('.acc-item').forEach(i => { i.classList.remove('open'); i.querySelector('.acc-body').style.maxHeight = 0; });
+    if (!wasOpen) { item.classList.add('open'); body.style.maxHeight = body.scrollHeight + 'px'; }
+}));
+</script>
+</body>
+</html>
