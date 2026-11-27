@@ -476,10 +476,28 @@ body { background: #050505; overflow-x: clip; }
     from { opacity: 0.55; transform: scale(0.94); }
     to { opacity: 1; transform: scale(1.05); }
 }
-.pf-hero-avatar { animation: pf-hero-float 7s ease-in-out infinite alternate, pf-breathe 4.6s ease-in-out infinite alternate; }
+.pf-avatar-zoom {
+    display: block;
+    animation: pf-kenburns 18s ease-in-out infinite alternate;
+    will-change: transform;
+}
+.pf-hero-avatar {
+    animation:
+        pf-hero-float 7s ease-in-out infinite alternate,
+        pf-breathe 4.6s ease-in-out infinite alternate,
+        pf-sway 11s ease-in-out infinite alternate;
+}
 @keyframes pf-breathe {
     from { scale: 1; }
     to { scale: 1.028; }
+}
+@keyframes pf-kenburns {
+    from { transform: scale(1) translateY(0); }
+    to { transform: scale(1.055) translateY(-6px); }
+}
+@keyframes pf-sway {
+    from { rotate: -0.6deg; }
+    to { rotate: 0.6deg; }
 }
 
 /* scroll cue */
