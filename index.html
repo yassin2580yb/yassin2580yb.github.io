@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yassin Bassem — Full-Stack Developer</title>
+<meta name="description" content="Yassin Bassem, full-stack developer: online stores, dashboards and custom web apps, from the first sketch to a deployed link.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="pf-root" id="root">
+    <nav class="pf-nav">
+        <span class="pf-logo">yassin<span class="pf-grad-text">.dev</span></span>
+        <a class="pf-nav-mail" href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a>
+        <div class="pf-nav-links">
+            <a href="#about">ABOUT</a>
+            <a href="#work">WORK</a>
+            <a href="#contact">CONTACT</a>
+        </div>
+    </nav>
+
+    <section class="pf-hero">
+        <div class="pf-hero-glow" aria-hidden="true"></div>
+        <div class="pf-hero-outline" aria-hidden="true">DEVELOPER</div>
+        <div class="pf-hero-grid">
+            <div class="pf-hero-left" data-reveal>
+                <span class="pf-hello">Hello! I'm</span>
+                <span class="pf-name">YASSIN<br>BASSEM</span>
+            </div>
+            <div class="pf-hero-avatar-par" data-reveal style="--rd:0.18s">
+                <img class="pf-hero-avatar" src="assets/photos/avatar-hero.png" alt="3D avatar of Yassin Bassem">
+            </div>
+            <div class="pf-hero-right" data-reveal style="--rd:0.32s">
+                <span class="pf-creative">A Creative</span>
+                <span class="pf-grad-text pf-role-top">FULL-STACK</span>
+                <span class="pf-role-bottom">DEVELOPER</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="pf-whatido" id="about">
+        <div class="pf-whatido-left" data-reveal>
+            <div class="pf-desk-par">
+                <img class="pf-desk" src="assets/photos/avatar-desk.png" alt="Yassin coding at his desk">
+            </div>
+            <h2 class="pf-big-title">WHAT<br><span class="pf-grad-text">I DO</span></h2>
+        </div>
+        <div class="pf-whatido-card" data-reveal style="--rd:0.2s">
+            <span class="pf-corner pf-corner-tl">+</span>
+            <span class="pf-corner pf-corner-tr">+</span>
+            <span class="pf-corner pf-corner-bl">+</span>
+            <span class="pf-corner pf-corner-br">+</span>
+            <div class="pf-skill">
+                <h3>DEVELOP</h3>
+                <p>I build fast, clean websites and web apps end to end: React and Next.js on the front, Node.js, Express, PHP and Laravel on the back, with MySQL or MongoDB holding it all together.</p>
+            </div>
+            <div class="pf-skill">
+                <h3>DESIGN</h3>
+                <p>It started as a hobby and crept into my career: UI that feels smooth, looks sharp and sells. If it lives on a screen, I can make it beautiful.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pf-career">
+        <h2 class="pf-section-title" data-reveal>My career &amp;<br><span class="pf-grad-text">experience</span></h2>
+        <div class="pf-timeline" data-reveal>
+            <div class="pf-timeline-line" aria-hidden="true"><span class="pf-timeline-dot"></span></div>
+        </div>
+    </section>
+
+    <section class="pf-work" id="work">
+        <h2 class="pf-section-title" data-reveal>My Work</h2>
+        <div class="pf-work-row" id="work-row"></div>
+    </section>
+
+    <section class="pf-stack">
+        <h2 class="pf-section-title pf-stack-title" data-reveal>MY TECH <span class="pf-grad-text">STACK</span></h2>
+        <div class="pf-stack-canvas-wrap" data-reveal>
+            <canvas id="stack-canvas" class="pf-stack-canvas"></canvas>
+            <div class="pf-balls-fallback" id="balls-fallback"></div>
+        </div>
+    </section>
+
+    <section class="pf-contact" id="contact">
+        <h2 class="pf-big-title pf-contact-title" data-reveal>LET'S WORK<br><span class="pf-grad-text">TOGETHER</span></h2>
+        <div class="pf-contact-grid" data-reveal style="--rd:0.18s">
+            <div class="pf-contact-item">
+                <span class="pf-contact-label">Email</span>
+                <a href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a>
+            </div>
+            <div class="pf-contact-item">
+                <span class="pf-contact-label">Phone / WhatsApp</span>
+                <a href="tel:+201033110143">01033110143</a>
+            </div>
+            <div class="pf-contact-item">
+                <span class="pf-contact-label">Based in</span>
+                <span class="pf-contact-value">Giza, Egypt, working worldwide</span>
+            </div>
+        </div>
+        <p class="pf-footer">Yassin Bassem, Full-Stack Developer. Available for freelance work.</p>
+    </section>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
