@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صقر السلام | مختبر التثبيت ثلاثي الأبعاد (Concept)</title>
+<meta name="description" content="فكرة موقع جديدة لشركة صقر السلام للمسامير: صقر ثلاثي الأبعاد متحرك، مسمار بيتثبت مع السكرول، ومصمم مسامير تفاعلي. Concept project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grain"></div>
+<header class="nav">
+  <a class="brand" href="#top"><span class="dot"></span> صقر السلام</a>
+  <nav>
+    <a href="#drive">التثبيت</a>
+    <a href="#lab">المختبر</a>
+    <a href="#products">المنتجات</a>
+    <a href="#clients">عملاؤنا</a>
+    <a href="#contact" class="cta">اتصل بنا</a>
+  </nav>
+</header>
+
+<section class="hero" id="top">
+  <canvas id="falcon"></canvas>
+  <div class="hero-text">
+    <p class="eyebrow">شركة السلام السبتية للمسامير · أحمد علاء صقر</p>
+    <h1>الصقر<br><span>بيثبّت.</span></h1>
+    <p class="lead">مسامير هيلتي ماركة <b>S1</b>. نحن نفخر بعملنا ونلتزم بتقديم نتائج استثنائية لعملائنا وتقديم منتجات مختلفة لهم.</p>
+    <div class="row">
+      <a class="btn primary" href="#lab">صمّم مسمارك 3D</a>
+      <a class="btn" href="tel:01144504505">01144504505</a>
+    </div>
+  </div>
+  <div class="hint">اسحب الصقر بالماوس · أو حرّك صباعك</div>
+  <div class="scroll">↓</div>
+</section>
+
+<div class="ticker"><div class="track">
+  <span>مسمار ماركة صقر السلام</span><i>✦</i><span>S1 مسمار هيلتي ماركة</span><i>✦</i><span>مسامير صاج</span><i>✦</i><span>وتد تثبيت</span><i>✦</i><span>سلف دريل</span><i>✦</i>
+  <span>مسمار ماركة صقر السلام</span><i>✦</i><span>S1 مسمار هيلتي ماركة</span><i>✦</i><span>مسامير صاج</span><i>✦</i><span>وتد تثبيت</span><i>✦</i><span>سلف دريل</span><i>✦</i>
+</div></div>
+
+<section class="drive" id="drive">
+  <div class="sticky">
+    <canvas id="driveCanvas"></canvas>
+    <div class="steps">
+      <div class="step" data-at="0"><small>١</small><h2>ابدأ من فوق</h2><p>مسمار واحد. نقطة واحدة. مفيش مجال للغلط.</p></div>
+      <div class="step" data-at="0.28"><small>٢</small><h2>اسحب للتحت</h2><p>كل لفّة من السنون بتمسك. اسحب السكرول وشوف المسمار بيلف وينزل.</p></div>
+      <div class="step" data-at="0.65"><small>٣</small><h2>اتثبّت.</h2><p>العمل الجديد بيجيب قوة جديدة.</p></div>
+    </div>
+    <div class="meter"><b id="meterFill"></b></div>
+  </div>
+</section>
+
+<section class="lab" id="lab">
+  <div class="wrap">
+    <p class="eyebrow">مختبر التثبيت · فكرة جديدة</p>
+    <h2 class="big">اختار مسمارك.<br>شوفه 3D قبل ما تطلبه.</h2>
+    <div class="lab-grid">
+      <div class="stage"><canvas id="labCanvas"></canvas><span class="tag" id="specTag"></span><span class="hint2">اسحب لتدويره</span></div>
+      <div class="panel">
+        <h3>النوع</h3>
+        <div class="opts" id="typeOpts">
+          <button data-v="drywall" class="on">مسمار أسود</button>
+          <button data-v="roof">صاج بغسالة</button>
+          <button data-v="drill">سلف دريل</button>
+          <button data-v="anchor">وتد تثبيت</button>
+        </div>
+        <h3>الطول: <span id="lenOut">60</span> مم</h3>
+        <input type="range" id="len" min="25" max="140" value="60">
+        <h3>التشطيب</h3>
+        <div class="opts" id="finOpts">
+          <button data-v="zinc" class="on"><i style="background:#cfd8df"></i>جلفنة</button>
+          <button data-v="black"><i style="background:#1b1d20"></i>أسود</button>
+          <button data-v="gold"><i style="background:#d9a441"></i>ذهبي</button>
+        </div>
+        <label class="spin"><input type="checkbox" id="auto" checked> دوران تلقائي</label>
+        <a id="quote" class="btn primary wide" target="_blank" rel="noopener">اطلب عرض سعر على واتساب</a>
+        <p class="note">المجسم تصور مرئي للفكرة، والمقاسات والمواصفات الفعلية بتتأكد مع الفريق.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="products" id="products">
+  <div class="wrap">
+    <p class="eyebrow">صور من منتجات شركة السلام</p>
+    <h2 class="big">المنتجات الحقيقية.</h2>
+    <div class="grid">
+      <article class="card tilt"><img src="img/selfdrill.jpg" alt="مسامير سلف دريل" loading="lazy"><h4>سلف دريل</h4></article>
+      <article class="card tilt"><img src="img/drywall.jpg" alt="مسمار أسود" loading="lazy"><h4>مسمار أسود</h4></article>
+      <article class="card tilt"><img src="img/roofing.jpg" alt="مسمار صاج بغسالة" loading="lazy"><h4>صاج بغسالة</h4></article>
+      <article class="card tilt"><img src="img/anchor.jpg" alt="وتد تثبيت" loading="lazy"><h4>وتد تثبيت</h4></article>
+    </div>
+    <div class="photos">
+      <figure><img src="img/box.jpg" alt="علبة S1 صقر" loading="lazy"><figcaption>S1 · ماركة صقر</figcaption></figure>
+      <figure><img src="img/bolt-dark.jpg" alt="برغي ووردة" loading="lazy"></figure>
+      <figure><img src="img/bolts-field.jpg" alt="برغي ووردة" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="about">
+  <div class="wrap two">
+    <div>
+      <p class="eyebrow">معلومات عنا</p>
+      <h2 class="big">شركة السلام السبتية للمسامير</h2>
+      <p class="lead">نحن نفخر بعملنا ونلتزم بتقديم نتائج استثنائية لعملائنا وتقديم منتجات مختلفة لهم.</p>
+    </div>
+    <div class="addr">
+      <h3>فروعنا السبتية</h3>
+      <p>122 شارع ورشة القطن بجوار بنك القاهرة<br>6 أكتوبر، الحي السابع، المجاورة الأولى<br>قليوب البطئ، شارع قليوب البطئ الرئيسي بجوار المطحن</p>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=30.0664,31.231">افتح الموقع على الخريطة</a>
+    </div>
+  </div>
+</section>
+
+<section class="clients" id="clients">
+  <div class="wrap">
+    <p class="eyebrow">عملاؤنا</p>
+    <h2 class="big small">تثق بنا بعض أكبر العلامات في مجال المقاولات.</h2>
+    <div class="logos">
+      <div><img src="img/c-arab.png" alt="المقاولون العرب"></div>
+      <div><img src="img/c-orascom.png" alt="Orascom Construction"></div>
+      <div><img src="img/c-salam.png" alt="السلام للمقاولات"></div>
+      <div><img src="img/c-hassan.png" alt="Hassan Allam Holding"></div>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <p class="eyebrow">تواصل معنا</p>
+    <h2 class="big">فريقنا متاح دائمًا لمساعدتك.</h2>
+    <div class="cards">
+      <a class="c" href="tel:01144504505"><small>هاتف</small><b>01144504505</b></a>
+      <a class="c" href="mailto:ahmedalaamsk@gmail.com"><small>بريد إلكتروني</small><b>ahmedalaamsk@gmail.com</b></a>
+      <a class="c" href="https://www.facebook.com/elsalamfasteners/" target="_blank" rel="noopener"><small>فيسبوك</small><b>elsalamfasteners</b></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>© جميع الحقوق محفوظة · صقر السلام</span>
+  <span class="concept">Concept project · تصميم تجريبي ذاتي، مش موقع الشركة الرسمي</span>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
