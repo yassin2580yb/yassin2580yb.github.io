@@ -689,7 +689,7 @@ body { background: #050505; overflow-x: clip; }
 #role-word.pf-w-in { transform: rotateX(0deg) translateY(0); opacity: 1; transition: transform 0.34s cubic-bezier(0.17, 0.84, 0.3, 1.18), opacity 0.3s ease; }
 
 /* work reel arrows */
-.pf-work-nav { display: flex; justify-content: center; gap: 14px; margin-top: 20px; }
+.pf-work-nav { display: flex; justify-content: center; gap: 14px; margin: 22px 0 30px; }
 .pf-work-arrow {
     width: 46px; height: 46px; border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.16);
