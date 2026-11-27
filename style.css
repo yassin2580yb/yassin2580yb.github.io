@@ -799,3 +799,66 @@ body { background: #050505; overflow-x: clip; }
     .pf-cat-body { animation: none; }
     #role-word { transition: none; }
 }
+
+/* ======== language toggle ======== */
+.pf-lang {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px;
+    padding: 3px;
+    cursor: pointer;
+    transition: border-color 0.25s;
+}
+.pf-lang:hover { border-color: rgba(139, 92, 246, 0.7); }
+.pf-lang-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    bottom: 3px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #8b5cf6, #d946ef);
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.45);
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.pf-lang.ar .pf-lang-thumb { transform: translateX(100%); }
+.pf-lang-opt {
+    position: relative;
+    z-index: 1;
+    min-width: 44px;
+    text-align: center;
+    padding: 6px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #8b93a3;
+    transition: color 0.25s;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.pf-lang-opt.on { color: #ffffff; }
+.pf-lang-opt[data-l="ar"] { font-family: 'Tajawal', sans-serif; font-size: 13.5px; letter-spacing: 0; }
+
+/* ======== Arabic (RTL) mode ======== */
+html[dir="rtl"] body * { font-family: 'Cairo', 'Tajawal', 'Inter', sans-serif; }
+html[dir="rtl"] * { letter-spacing: normal !important; }
+html[dir="rtl"] .pf-player,
+html[dir="rtl"] .pf-intro,
+html[dir="rtl"] .pf-work-pin { direction: ltr; }
+html[dir="rtl"] .pf-work-text { direction: rtl; text-align: right; }
+html[dir="rtl"] .pf-timeline-frame { font-family: 'Inter', monospace; }
+html[dir="rtl"] .pf-name { font-weight: 900; }
+html[dir="rtl"] .pf-hero-outline { font-weight: 800; }
+
+/* keep the thumb over the active option when the pill flips to RTL */
+html[dir="rtl"] .pf-lang.ar .pf-lang-thumb { transform: none; }
+html[dir="rtl"] .pf-lang:not(.ar) .pf-lang-thumb { transform: translateX(100%); }
+
+/* RTL: keep the wide film reel from shifting the page's initial viewport */
+html[dir="rtl"], html[dir="rtl"] body { overflow-x: clip; }

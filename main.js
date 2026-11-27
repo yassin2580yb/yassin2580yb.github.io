@@ -3,40 +3,40 @@ import * as THREE from './vendor/three.module.js';
 const EMAIL = 'yassinbassem1980@gmail.com';
 
 const projects = [
-    { num: '01', title: 'Sara American Diploma', kind: 'Educational platform, web design & development', tools: 'React, TypeScript, Node.js, booking system', img: 'assets/photos/saraabdelwahab.net.png', url: 'https://saraabdelwahab.net', org: 'saraabdelwahab.net', desc: 'Educational platform: web design and development, with an integrated booking system.' },
-    { num: '02', title: 'Bambino Store', kind: 'E-commerce store with QR ordering, Arabic RTL', tools: 'React, Node.js, Express, MongoDB', img: 'assets/photos/bambinoo.site.png', url: 'https://bambinoo.site', org: 'bambinoo.site', desc: 'E-commerce store with QR-code ordering and a fully Arabic, right-to-left storefront.' },
-    { num: '03', title: 'Bubbles Store', kind: 'E-commerce store with QR ordering, Arabic RTL', tools: 'React, Node.js, Express, MongoDB', img: 'assets/photos/bubbless.site.png', url: 'https://bubbless.site', org: 'bubbless.site', desc: 'E-commerce store with QR-code ordering and a fully Arabic, right-to-left storefront.' },
-    { num: '04', title: 'Baby Land', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, product-code search, cart & invoicing', img: 'assets/photos/babyland.site.png', url: 'https://babyland.site', org: 'babyland.site', desc: 'In-store ordering web app: scan a product QR code or search by code to build the cart and invoice, fully Arabic RTL.' },
-    { num: '05', title: 'Modern Kids', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, search by code or name, cart & invoicing', img: 'assets/photos/modernkids.store.png', url: 'https://modernkids.store', org: 'modernkids.store', desc: 'In-store ordering web app: QR scanning plus product search by code or name, with cart and invoicing, fully Arabic RTL.' },
-    { num: '06', title: 'Bee Born', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, product-code search, cart & invoicing', img: 'assets/photos/beeborn.store.png', url: 'https://beeborn.store', org: 'beeborn.store', desc: 'In-store ordering web app: scan a product QR code or search by code to build the cart and invoice, fully Arabic RTL.' },
-    { num: '07', title: "DiDutti Kid's", kind: "Children's atelier, in-store QR ordering web app, Arabic RTL", tools: 'QR scanning, product-code search, cart & invoice notes', img: 'assets/photos/didutti.store.png', url: 'https://didutti.store', org: 'didutti.store', desc: "Children's atelier storefront (EST. 2026, Cairo): scan a product QR code or search by code to build the cart, attach notes to the invoice, fully Arabic RTL." },
-    { num: '08', title: 'Ember & Oak', kind: 'Concept: specialty coffee roastery, cinematic dark storefront', tools: 'Single-file HTML/CSS/JS, scroll reveals, floating beans, add-to-cart UI', img: 'assets/photos/demo-emberoak.png', url: 'https://yassin2580yb.github.io/demos/ember-oak/', org: 'Concept project', desc: 'Concept storefront for a small-batch coffee roastery: cinematic dark theme, ember glow, floating beans, roast cards with add-to-cart feedback and a brew guide. Self-initiated design study, not client work.' },
-    { num: '09', title: 'Pulse', kind: 'Concept: SaaS analytics landing, live dashboard hero', tools: 'Single-file HTML/CSS/JS, animated SVG charts, count-up stats', img: 'assets/photos/demo-pulse.png', url: 'https://yassin2580yb.github.io/demos/pulse/', org: 'Concept project', desc: 'Concept landing page for a real-time analytics product: glass pill nav, animated live chart with count-up stats, feature cards and pricing. Self-initiated design study, not client work.' },
-    { num: '11', title: 'Sage & Stone', kind: 'Concept: farm-to-table restaurant, editorial cream & forest', tools: 'Single-file HTML/CSS/JS, Fraunces type, reservation builder, CSS plate illustration', img: 'assets/photos/demo-sagestone.png', url: 'https://yassin2580yb.github.io/demos/sage-stone/', org: 'Concept project', desc: 'Concept site for a farm-to-table restaurant: editorial cream and forest palette, arched hero illustration, seasonal menu with dotted leaders and an interactive reservation builder. Self-initiated design study, not client work.' },
-    { num: '12', title: 'Meridian Estates', kind: 'Concept: real-estate listings, modern slate & blue', tools: 'Single-file HTML/CSS/JS, search bar with filters, count-up stats, save-to-favorites', img: 'assets/photos/demo-meridian.png', url: 'https://yassin2580yb.github.io/demos/meridian/', org: 'Concept project', desc: 'Concept real-estate site: hero search with buy/rent and bedroom filters, animated stats, listing cards with favorite toggles and a skyline backdrop. Self-initiated design study, not client work.' },
-    { num: '13', title: 'Lumen Clinic', kind: 'Concept: clinic booking, mint & teal medical', tools: 'Single-file HTML/CSS/JS, appointment slot picker, doctor cards, service grid', img: 'assets/photos/demo-lumenclinic.png', url: 'https://yassin2580yb.github.io/demos/lumen-clinic/', org: 'Concept project', desc: 'Concept clinic site: appointment booking flow with service, day and time-slot pickers and a confirmation state, plus doctor and service cards in a calm mint palette. Self-initiated design study, not client work.' },
-    { num: '10', title: 'Anbar (\u0639\u064e\u0646\u0628\u064e\u0631)', kind: 'Concept: Arabic RTL luxury perfume house, dark & gold', tools: 'Single-file HTML/CSS/JS, Amiri/Tajawal type, RTL marquee, CSS bottle', img: 'assets/photos/demo-anbar.png', url: 'https://yassin2580yb.github.io/demos/anbar/', org: 'Concept project', desc: 'Concept site for a luxury Arabic perfume house: fully RTL, dark and gold, Amiri display type, CSS-drawn bottle, scent cards and a notes pyramid with Arabic-Indic pricing. Self-initiated design study, not client work.' },
-    { num: '14', title: 'Wayfarer', kind: 'Concept: expedition travel, night-sky navy & coral', tools: 'Single-file HTML/CSS/JS, trip filters, CSS mountain scenes, itinerary timeline', img: 'assets/photos/demo-wayfarer.png', url: 'https://yassin2580yb.github.io/demos/wayfarer/', org: 'Concept project', desc: 'Concept site for a small-group expedition travel company: moonlit navy hero with layered CSS ridges, filterable trip cards, a day-by-day itinerary and seat-hold interactions. Self-initiated design study, not client work.' },
-    { num: '15', title: 'LOUD Studio', kind: 'Concept: brutalist creative agency, black & acid', tools: 'Single-file HTML/CSS/JS, outlined display type, tilted ticker, services accordion', img: 'assets/photos/demo-loudstudio.png', url: 'https://yassin2580yb.github.io/demos/loud-studio/', org: 'Concept project', desc: 'Concept site for a creative agency with a brutalist voice: giant solid and outlined type, an acid-yellow tilted ticker, hover-inverting project rows and a services accordion. Self-initiated design study, not client work.' },
+    { num: '01', title: 'Sara American Diploma', kind: 'Educational platform, web design & development', tools: 'React, TypeScript, Node.js, booking system', img: 'assets/photos/saraabdelwahab.net.png', url: 'https://saraabdelwahab.net', org: 'saraabdelwahab.net', desc: 'Educational platform: web design and development, with an integrated booking system.', kind_ar: 'منصة تعليمية، تصميم وتطوير موقع', tools_ar: 'React وTypeScript وNode.js مع نظام حجوزات', desc_ar: 'منصة تعليمية: تصميم وتطوير موقع مع نظام حجوزات متكامل.' },
+    { num: '02', title: 'Bambino Store', kind: 'E-commerce store with QR ordering, Arabic RTL', tools: 'React, Node.js, Express, MongoDB', img: 'assets/photos/bambinoo.site.png', url: 'https://bambinoo.site', org: 'bambinoo.site', desc: 'E-commerce store with QR-code ordering and a fully Arabic, right-to-left storefront.', kind_ar: 'متجر إلكتروني بطلب عبر QR، عربي RTL', tools_ar: 'React وNode.js وExpress وMongoDB', desc_ar: 'متجر إلكتروني بنظام طلب عبر رمز QR وواجهة عربية كاملة من اليمين إلى اليسار.' },
+    { num: '03', title: 'Bubbles Store', kind: 'E-commerce store with QR ordering, Arabic RTL', tools: 'React, Node.js, Express, MongoDB', img: 'assets/photos/bubbless.site.png', url: 'https://bubbless.site', org: 'bubbless.site', desc: 'E-commerce store with QR-code ordering and a fully Arabic, right-to-left storefront.', kind_ar: 'متجر إلكتروني بطلب عبر QR، عربي RTL', tools_ar: 'React وNode.js وExpress وMongoDB', desc_ar: 'متجر إلكتروني بنظام طلب عبر رمز QR وواجهة عربية كاملة من اليمين إلى اليسار.' },
+    { num: '04', title: 'Baby Land', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, product-code search, cart & invoicing', img: 'assets/photos/babyland.site.png', url: 'https://babyland.site', org: 'babyland.site', desc: 'In-store ordering web app: scan a product QR code or search by code to build the cart and invoice, fully Arabic RTL.', kind_ar: 'تطبيق ويب للطلب داخل المحل عبر QR، عربي RTL', tools_ar: 'مسح QR وبحث بكود المنتج وسلة وفواتير', desc_ar: 'تطبيق طلب داخل المحل: امسح رمز QR الخاص بالمنتج أو ابحث بالكود لبناء السلة والفاتورة، عربي بالكامل RTL.' },
+    { num: '05', title: 'Modern Kids', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, search by code or name, cart & invoicing', img: 'assets/photos/modernkids.store.png', url: 'https://modernkids.store', org: 'modernkids.store', desc: 'In-store ordering web app: QR scanning plus product search by code or name, with cart and invoicing, fully Arabic RTL.', kind_ar: 'تطبيق ويب للطلب داخل المحل عبر QR، عربي RTL', tools_ar: 'مسح QR وبحث بالكود أو الاسم وسلة وفواتير', desc_ar: 'تطبيق طلب داخل المحل: مسح QR مع بحث بالكود أو الاسم، مع سلة وفواتير، عربي بالكامل RTL.' },
+    { num: '06', title: 'Bee Born', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, product-code search, cart & invoicing', img: 'assets/photos/beeborn.store.png', url: 'https://beeborn.store', org: 'beeborn.store', desc: 'In-store ordering web app: scan a product QR code or search by code to build the cart and invoice, fully Arabic RTL.', kind_ar: 'تطبيق ويب للطلب داخل المحل عبر QR، عربي RTL', tools_ar: 'مسح QR وبحث بكود المنتج وسلة وفواتير', desc_ar: 'تطبيق طلب داخل المحل: امسح رمز QR الخاص بالمنتج أو ابحث بالكود لبناء السلة والفاتورة، عربي بالكامل RTL.' },
+    { num: '07', title: "DiDutti Kid's", kind: "Children's atelier, in-store QR ordering web app, Arabic RTL", tools: 'QR scanning, product-code search, cart & invoice notes', img: 'assets/photos/didutti.store.png', url: 'https://didutti.store', org: 'didutti.store', desc: "Children's atelier storefront (EST. 2026, Cairo): scan a product QR code or search by code to build the cart, attach notes to the invoice, fully Arabic RTL.", kind_ar: 'مشغل أطفال، تطبيق طلب داخل المحل عبر QR، عربي RTL', tools_ar: 'مسح QR وبحث بكود المنتج وسلة وملاحظات الفاتورة', desc_ar: 'واجهة مشغل أطفال (تأسس 2026، القاهرة): امسح رمز QR أو ابحث بالكود لبناء السلة مع ملاحظات على الفاتورة، عربي بالكامل RTL.' },
+    { num: '08', title: 'Ember & Oak', kind: 'Concept: specialty coffee roastery, cinematic dark storefront', tools: 'Single-file HTML/CSS/JS, scroll reveals, floating beans, add-to-cart UI', img: 'assets/photos/demo-emberoak.png', url: 'https://yassin2580yb.github.io/demos/ember-oak/', org: 'Concept project', desc: 'Concept storefront for a small-batch coffee roastery: cinematic dark theme, ember glow, floating beans, roast cards with add-to-cart feedback and a brew guide. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: محمصة قهوة مختصة، واجهة سينمائية داكنة', tools_ar: 'ملف HTML/CSS/JS واحد، ظهور عند التمرير، حبوب عائمة، سلة شراء', desc_ar: 'واجهة مفاهيمية لمحمصة قهوة بدفعات صغيرة: ثيم داكن سينمائي، توهج جمر، حبوب عائمة، بطاقات تحميص مع إضافة للسلة ودليل تخمير. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
+    { num: '09', title: 'Pulse', kind: 'Concept: SaaS analytics landing, live dashboard hero', tools: 'Single-file HTML/CSS/JS, animated SVG charts, count-up stats', img: 'assets/photos/demo-pulse.png', url: 'https://yassin2580yb.github.io/demos/pulse/', org: 'Concept project', desc: 'Concept landing page for a real-time analytics product: glass pill nav, animated live chart with count-up stats, feature cards and pricing. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: صفحة هبوط SaaS للتحليلات مع لوحة حية', tools_ar: 'ملف واحد، رسوم SVG متحركة، عدّادات إحصائية', desc_ar: 'صفحة هبوط مفاهيمية لمنتج تحليلات فورية: شريط تنقل زجاجي، رسم بياني حي متحرك مع عدّادات، بطاقات مميزات وأسعار. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
+    { num: '10', title: 'Anbar (\u0639\u064e\u0646\u0628\u064e\u0631)', kind: 'Concept: Arabic RTL luxury perfume house, dark & gold', tools: 'Single-file HTML/CSS/JS, Amiri/Tajawal type, RTL marquee, CSS bottle', img: 'assets/photos/demo-anbar.png', url: 'https://yassin2580yb.github.io/demos/anbar/', org: 'Concept project', desc: 'Concept site for a luxury Arabic perfume house: fully RTL, dark and gold, Amiri display type, CSS-drawn bottle, scent cards and a notes pyramid with Arabic-Indic pricing. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: دار عطور عربية فاخرة RTL، أسود وذهبي', tools_ar: 'ملف واحد، خطا أميري وتجوال، شريط متحرك RTL، زجاجة CSS', desc_ar: 'موقع مفاهيمي لدار عطور عربية فاخرة: RTL بالكامل، أسود وذهبي، خط أميري للعناوين، زجاجة مرسومة بـCSS، بطاقات عطور وهرم نوتات بأسعار بالأرقام العربية. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي', title_ar: 'عَنبَر (Anbar)' },
+    { num: '11', title: 'Sage & Stone', kind: 'Concept: farm-to-table restaurant, editorial cream & forest', tools: 'Single-file HTML/CSS/JS, Fraunces type, reservation builder, CSS plate illustration', img: 'assets/photos/demo-sagestone.png', url: 'https://yassin2580yb.github.io/demos/sage-stone/', org: 'Concept project', desc: 'Concept site for a farm-to-table restaurant: editorial cream and forest palette, arched hero illustration, seasonal menu with dotted leaders and an interactive reservation builder. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: مطعم مزرعة إلى المائدة، أسلوب تحريري كريمي وأخضر', tools_ar: 'ملف واحد، خط Fraunces، نموذج حجز تفاعلي، رسم طبق بـCSS', desc_ar: 'موقع مفاهيمي لمطعم مزرعة إلى المائدة: لوحة كريمية وخضراء، رسم مقوس في الواجهة، قائمة موسمية ونموذج حجز تفاعلي. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
+    { num: '12', title: 'Meridian Estates', kind: 'Concept: real-estate listings, modern slate & blue', tools: 'Single-file HTML/CSS/JS, search bar with filters, count-up stats, save-to-favorites', img: 'assets/photos/demo-meridian.png', url: 'https://yassin2580yb.github.io/demos/meridian/', org: 'Concept project', desc: 'Concept real-estate site: hero search with buy/rent and bedroom filters, animated stats, listing cards with favorite toggles and a skyline backdrop. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: عقارات، أسلوب عصري أردوازي وأزرق', tools_ar: 'ملف واحد، بحث بفلاتر، إحصائيات متحركة، حفظ بالمفضلة', desc_ar: 'موقع عقارات مفاهيمي: بحث بفلاتر شراء أو إيجار وعدد الغرف، إحصائيات متحركة، بطاقات عقارات مع مفضلة وخلفية أفق مدينة. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
+    { num: '13', title: 'Lumen Clinic', kind: 'Concept: clinic booking, mint & teal medical', tools: 'Single-file HTML/CSS/JS, appointment slot picker, doctor cards, service grid', img: 'assets/photos/demo-lumenclinic.png', url: 'https://yassin2580yb.github.io/demos/lumen-clinic/', org: 'Concept project', desc: 'Concept clinic site: appointment booking flow with service, day and time-slot pickers and a confirmation state, plus doctor and service cards in a calm mint palette. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: حجز عيادات، أسلوب طبي نعناعي هادئ', tools_ar: 'ملف واحد، منتقي مواعيد، بطاقات أطباء، شبكة خدمات', desc_ar: 'موقع عيادة مفاهيمي: رحلة حجز موعد كاملة (الخدمة واليوم والوقت) مع شاشة تأكيد، وبطاقات أطباء وخدمات بلوحة نعناعية هادئة. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
+    { num: '14', title: 'Wayfarer', kind: 'Concept: expedition travel, night-sky navy & coral', tools: 'Single-file HTML/CSS/JS, trip filters, CSS mountain scenes, itinerary timeline', img: 'assets/photos/demo-wayfarer.png', url: 'https://yassin2580yb.github.io/demos/wayfarer/', org: 'Concept project', desc: 'Concept site for a small-group expedition travel company: moonlit navy hero with layered CSS ridges, filterable trip cards, a day-by-day itinerary and seat-hold interactions. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: رحلات استكشافية، كحلي ليلي ومرجاني', tools_ar: 'ملف واحد، فلاتر رحلات، مشاهد جبال بـCSS، خط زمني للبرنامج', desc_ar: 'موقع مفاهيمي لشركة رحلات بمجموعات صغيرة: واجهة كحلية مقمّرة مع تلال CSS متراكبة، بطاقات رحلات قابلة للفلترة، برنامج يوم بيوم وأزرار حجز مقعد. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
+    { num: '15', title: 'LOUD Studio', kind: 'Concept: brutalist creative agency, black & acid', tools: 'Single-file HTML/CSS/JS, outlined display type, tilted ticker, services accordion', img: 'assets/photos/demo-loudstudio.png', url: 'https://yassin2580yb.github.io/demos/loud-studio/', org: 'Concept project', desc: 'Concept site for a creative agency with a brutalist voice: giant solid and outlined type, an acid-yellow tilted ticker, hover-inverting project rows and a services accordion. Self-initiated design study, not client work.', kind_ar: 'مشروع مفاهيمي: وكالة إبداعية بروتاليست، أسود وأصفر حمضي', tools_ar: 'ملف واحد، عناوين ضخمة ومفرّغة، شريط مائل، أكورديون خدمات', desc_ar: 'موقع مفاهيمي لوكالة إبداعية بصوت بروتاليست: حروف ضخمة مصمتة ومفرّغة، شريط أصفر مائل، صفوف مشاريع تنقلب عند التحويم، وأكورديون خدمات. دراسة تصميم ذاتية، وليست عملاً لعميل.', org_ar: 'مشروع مفاهيمي' },
 ];
 
 const stack = [
-    { name: 'HTML5', logo: 'assets/logos/html5.png', size: 0.95, color: '#f06529', desc: 'Semantic markup that structures every page.' },
-    { name: 'CSS3', logo: 'assets/logos/css3.png', size: 0.85, color: '#2965f1', desc: 'Layouts, animations and the pretty parts.' },
-    { name: 'JavaScript', logo: 'assets/logos/javascript.png', size: 1.1, color: '#f7df1e', desc: 'The language that makes pages come alive.' },
-    { name: 'TypeScript', logo: 'assets/logos/typescript.png', size: 0.88, color: '#3178c6', desc: 'JavaScript with types and fewer surprises.' },
-    { name: 'React', logo: 'assets/logos/react.png', size: 1.2, color: '#61dafb', desc: 'Component-driven interfaces that scale.' },
-    { name: 'Next.js', logo: 'assets/logos/nextjs.png', size: 0.92, color: '#e8e8e8', desc: 'React with routing, SSR and speed baked in.' },
-    { name: 'Node.js', logo: 'assets/logos/nodejs.png', size: 1.15, color: '#8cc84b', desc: 'JavaScript on the server side.' },
-    { name: 'Express', logo: 'assets/logos/express.png', size: 0.82, color: '#cbd5e1', desc: 'Minimal Node framework for clean APIs.' },
-    { name: 'PHP', logo: 'assets/logos/php.png', size: 1.0, color: '#8892bf', desc: 'The classic server-side workhorse.' },
-    { name: 'Laravel', logo: 'assets/logos/laravel.png', size: 0.9, color: '#ff4a3d', desc: 'Elegant PHP framework for web apps.' },
-    { name: 'MySQL', logo: 'assets/logos/mysql.png', size: 1.08, color: '#4f7ea8', desc: 'Relational database, battle-tested.' },
-    { name: 'MongoDB', logo: 'assets/logos/mongodb.png', size: 0.85, color: '#4faa41', desc: 'Flexible document database.' },
-    { name: 'Tailwind CSS', logo: 'assets/logos/tailwindcss.png', size: 0.97, color: '#38bdf8', desc: 'Utility-first styling, fast to build with.' },
-    { name: 'Git', logo: 'assets/logos/git.png', size: 0.8, color: '#f05133', desc: 'Version control for everything.' },
-    { name: 'WordPress', logo: 'assets/logos/wordpress.png', size: 1.03, color: '#3858e9', desc: 'The CMS that powers a third of the web.' },
-    { name: 'Python', logo: 'assets/logos/python.png', size: 0.93, color: '#4b8bbe', desc: 'Scripting, automation and more.' },
+    { name: 'HTML5', logo: 'assets/logos/html5.png', size: 0.95, color: '#f06529', desc: 'Semantic markup that structures every page.', desc_ar: 'ترميز دلالي يبني هيكل كل صفحة.' },
+    { name: 'CSS3', logo: 'assets/logos/css3.png', size: 0.85, color: '#2965f1', desc: 'Layouts, animations and the pretty parts.', desc_ar: 'التنسيقات والحركات وكل الأجزاء الجميلة.' },
+    { name: 'JavaScript', logo: 'assets/logos/javascript.png', size: 1.1, color: '#f7df1e', desc: 'The language that makes pages come alive.', desc_ar: 'اللغة التي تجعل الصفحات تنبض بالحياة.' },
+    { name: 'TypeScript', logo: 'assets/logos/typescript.png', size: 0.88, color: '#3178c6', desc: 'JavaScript with types and fewer surprises.', desc_ar: 'جافاسكريبت بأنواع بيانات ومفاجآت أقل.' },
+    { name: 'React', logo: 'assets/logos/react.png', size: 1.2, color: '#61dafb', desc: 'Component-driven interfaces that scale.', desc_ar: 'واجهات مبنية بالمكوّنات وقابلة للتوسع.' },
+    { name: 'Next.js', logo: 'assets/logos/nextjs.png', size: 0.92, color: '#e8e8e8', desc: 'React with routing, SSR and speed baked in.', desc_ar: 'رياكت مع توجيه وSSR وسرعة جاهزة.' },
+    { name: 'Node.js', logo: 'assets/logos/nodejs.png', size: 1.15, color: '#8cc84b', desc: 'JavaScript on the server side.', desc_ar: 'جافاسكريبت على جهة الخادم.' },
+    { name: 'Express', logo: 'assets/logos/express.png', size: 0.82, color: '#cbd5e1', desc: 'Minimal Node framework for clean APIs.', desc_ar: 'إطار Node بسيط لبناء APIs نظيفة.' },
+    { name: 'PHP', logo: 'assets/logos/php.png', size: 1.0, color: '#8892bf', desc: 'The classic server-side workhorse.', desc_ar: 'المحرك الكلاسيكي لجهة الخادم.' },
+    { name: 'Laravel', logo: 'assets/logos/laravel.png', size: 0.9, color: '#ff4a3d', desc: 'Elegant PHP framework for web apps.', desc_ar: 'إطار PHP أنيق لتطبيقات الويب.' },
+    { name: 'MySQL', logo: 'assets/logos/mysql.png', size: 1.08, color: '#4f7ea8', desc: 'Relational database, battle-tested.', desc_ar: 'قاعدة بيانات علائقية مجربة وموثوقة.' },
+    { name: 'MongoDB', logo: 'assets/logos/mongodb.png', size: 0.85, color: '#4faa41', desc: 'Flexible document database.', desc_ar: 'قاعدة بيانات مستندات مرنة.' },
+    { name: 'Tailwind CSS', logo: 'assets/logos/tailwindcss.png', size: 0.97, color: '#38bdf8', desc: 'Utility-first styling, fast to build with.', desc_ar: 'تنسيق بالأدوات الجاهزة، سريع البناء.' },
+    { name: 'Git', logo: 'assets/logos/git.png', size: 0.8, color: '#f05133', desc: 'Version control for everything.', desc_ar: 'إدارة نسخ لكل شيء.' },
+    { name: 'WordPress', logo: 'assets/logos/wordpress.png', size: 1.03, color: '#3858e9', desc: 'The CMS that powers a third of the web.', desc_ar: 'نظام إدارة المحتوى الذي يشغّل ثلث الويب.' },
+    { name: 'Python', logo: 'assets/logos/python.png', size: 0.93, color: '#4b8bbe', desc: 'Scripting, automation and more.', desc_ar: 'سكريبتات وأتمتة وأكثر.' },
 ];
 
 const root = document.getElementById('root');
@@ -57,41 +57,132 @@ if (fastForward) {
     document.head.appendChild(st);
 }
 
-/* ---------- dynamic DOM: work cards + filmstrip timeline ---------- */
+/* ---------- i18n: English / Arabic toggle ---------- */
+const I18N = {
+    en: {
+        'doc-title': "Yassin Bassem - Full-Stack Developer Portfolio (Cinematic)",
+        'doc-desc': 'Yassin Bassem is a full-stack developer building online stores, dashboards and custom web apps from first sketch to deployed link. Portfolio in six scenes.',
+        i1: 'A Yassin Bassem Production', i2: 'a portfolio in six scenes', i3: 'click anywhere to skip',
+        pt: 'Yassin Bassem - Portfolio', 'amb-on': 'AMBIENCE ON', 'amb-off': 'AMBIENCE OFF',
+        nl1: 'who', nl2: 'work', nl3: 'contact',
+        sn1: 'SCENE 01', sn2: 'SCENE 02', sn3: 'SCENE 03', sn4: 'SCENE 04', sn5: 'SCENE 05', sn6: 'FINAL SCENE',
+        sl1: 'THE DEVELOPER', sl2: 'THE CRAFT', sl3: 'THE JOURNEY', sl4: 'SELECTED WORK', sl5: 'THE STACK', sl6: 'THE END',
+        hello: "Hello! I'm", creative: 'A Creative', 'role-top': 'Full-Stack', roleWords: ['DEVELOPER', 'DESIGNER'],
+        cue: 'scroll to play', outline: 'DEVELOPER',
+        'wd-title': 'What I<br><span class="pf-grad-text">Do</span>',
+        sk1h: 'Development', sk1p: 'Fast, clean websites and web apps, end to end. React and Next.js on the front, Node.js, Express, PHP and Laravel on the back, MySQL or MongoDB tying it all together.',
+        sk2h: 'Design', sk2p: 'Started as a hobby and sneaked into my profession. Interfaces that feel smooth, look sharp and sell. If it lives on a screen, I can make it beautiful.',
+        'car-title': 'My career<br><span class="pf-grad-text">&amp; experience</span>',
+        'car-role': 'Freelance Full-Stack Developer', 'car-org': 'Mostaql & direct clients',
+        'car-desc': 'Building online stores, dashboards and custom web apps for clients, from the first sketch to a deployed link.',
+        'work-title': 'My Work', 'work-hint': 'keep scrolling or use the arrows - the reel moves sideways',
+        'tools-label': 'Tools and features', visit: 'Visit the live site', 'prev-aria': 'Previous project', 'next-aria': 'Next project',
+        'stack-title': 'My Digital <span class="pf-grad-text">Stack</span>',
+        'stack-p': 'I focus on clean, maintainable code and interfaces people actually enjoy using.',
+        'stack-note': '( tip: press any key - or poke a pad below )',
+        'ct-title': "Let's Work<br><span class=\"pf-grad-text\">Together</span>",
+        'c-l1': 'Email', 'c-l2': 'Phone / WhatsApp', 'c-l3': 'Based in', 'c-v3': 'Giza, Egypt - working with clients worldwide',
+        'f-n': 'Your Name', 'f-e': 'Your Email', 'f-m': 'Your Message',
+        'f-n-ph': "What's your name?", 'f-e-ph': "What's your email?", 'f-m-ph': 'What do you want to say?',
+        'f-send': 'Send Message', 'f-note': 'Opens your mail app, addressed to yassinbassem1980@gmail.com. Your details stay yours.',
+        'cr-big': 'THE END', 'cr-1': 'Directed, designed &amp; coded by <b>Yassin Bassem</b>',
+        'cr-4': 'Made in Giza, Egypt - working with the world',
+        'cr-5': 'For inquiries: <a href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a>',
+        'cr-6': 'Phone / WhatsApp: <a href="tel:+201033110143">01033110143</a>',
+        'cr-7': 'No pixels were harmed in the making of this portfolio.',
+        'cr-8': '&copy; Yassin Bassem - Freelance Full-Stack Developer',
+        foot: 'Yassin Bassem, full-stack developer. Available for freelance.',
+    },
+    ar: {
+        'doc-title': 'ياسين باسم — مطوّر فل ستاك (بورتفوليو سينمائي)',
+        'doc-desc': 'ياسين باسم، مطوّر فل ستاك يبني متاجر إلكترونية ولوحات تحكم وتطبيقات ويب مخصصة، من الفكرة الأولى حتى رابط يعمل. بورتفوليو في ستة مشاهد.',
+        i1: 'إنتاج ياسين باسم', i2: 'بورتفوليو في ستة مشاهد', i3: 'اضغط في أي مكان للتخطّي',
+        pt: 'ياسين باسم — البورتفوليو', 'amb-on': 'الأجواء: شغّالة', 'amb-off': 'الأجواء: مطفأة',
+        nl1: 'من أنا', nl2: 'أعمالي', nl3: 'تواصل',
+        sn1: 'المشهد 01', sn2: 'المشهد 02', sn3: 'المشهد 03', sn4: 'المشهد 04', sn5: 'المشهد 05', sn6: 'المشهد الأخير',
+        sl1: 'المطوّر', sl2: 'الحِرفة', sl3: 'الرحلة', sl4: 'أعمال مختارة', sl5: 'عدّة الشغل', sl6: 'الختام',
+        hello: 'أهلاً! أنا', creative: 'مبدع', 'role-top': 'فل ستاك', roleWords: ['مطوّر', 'مصمّم'],
+        cue: 'مرّر للتشغيل', outline: 'مطوّر',
+        'wd-title': 'ماذا<br><span class="pf-grad-text">أفعل</span>',
+        sk1h: 'التطوير', sk1p: 'أبني مواقع وتطبيقات ويب سريعة ونظيفة من البداية للنهاية: React وNext.js في الواجهة الأمامية، وNode.js وExpress وPHP وLaravel في الخلفية، مع MySQL أو MongoDB تربط كل شيء معاً.',
+        sk2h: 'التصميم', sk2p: 'بدأ كهواية ثم تسلل إلى مهنتي: واجهات سلسة الإحساس، أنيقة المظهر، وتبيع. إذا كان يظهر على شاشة، أستطيع أن أجعله جميلاً.',
+        'car-title': 'مسيرتي<br><span class="pf-grad-text">وخبرتي</span>',
+        'car-role': 'مطوّر فل ستاك مستقل', 'car-org': 'مستقل وعملاء مباشرون',
+        'car-desc': 'أبني متاجر إلكترونية ولوحات تحكم وتطبيقات ويب مخصصة للعملاء، من الفكرة الأولى حتى رابط يعمل.',
+        'work-title': 'أعمالي', 'work-hint': 'كمّل التمرير أو استخدم الأسهم، الشريط يتحرك بالعرض',
+        'tools-label': 'الأدوات والمميزات', visit: 'زيارة الموقع المباشر', 'prev-aria': 'المشروع السابق', 'next-aria': 'المشروع التالي',
+        'stack-title': 'عدّتي <span class="pf-grad-text">التقنية</span>',
+        'stack-p': 'أركّز على كود نظيف قابل للصيانة وواجهات يستمتع الناس باستخدامها فعلاً.',
+        'stack-note': '( تلميح: اضغط أي مفتاح، أو المس زرّاً من الأزرار )',
+        'ct-title': 'لنعمل<br><span class="pf-grad-text">معاً</span>',
+        'c-l1': 'البريد الإلكتروني', 'c-l2': 'الهاتف / واتساب', 'c-l3': 'المقر', 'c-v3': 'الجيزة، مصر، وأعمل مع عملاء حول العالم',
+        'f-n': 'اسمك', 'f-e': 'بريدك الإلكتروني', 'f-m': 'رسالتك',
+        'f-n-ph': 'ما اسمك؟', 'f-e-ph': 'ما بريدك الإلكتروني؟', 'f-m-ph': 'ماذا تريد أن تقول؟',
+        'f-send': 'أرسل الرسالة', 'f-note': 'يفتح تطبيق البريد لديك موجّهاً إلى yassinbassem1980@gmail.com. بياناتك تبقى لك.',
+        'cr-big': 'النهاية', 'cr-1': 'إخراج وتصميم وتطوير <b>ياسين باسم</b>',
+        'cr-4': 'صُنع في الجيزة، مصر، والعمل مع العالم',
+        'cr-5': 'للمراسلة: <a href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a>',
+        'cr-6': 'الهاتف / واتساب: <a href="tel:+201033110143">01033110143</a>',
+        'cr-7': 'لم تتأذَ أي بكسلات أثناء صناعة هذا البورتفوليو.',
+        'cr-8': '© ياسين باسم — مطوّر فل ستاك مستقل',
+        foot: 'ياسين باسم، مطوّر فل ستاك. متاح لأعمال الفريلانس.',
+    },
+};
+const _langParam = new URLSearchParams(location.search).get('lang');
+let curLang = _langParam || localStorage.getItem('pf-lang') || 'en';
+if (!I18N[curLang]) curLang = 'en';
+const T = (k) => I18N[curLang][k];
+const pf = (o, f) => (curLang === 'ar' && o[f + '_ar']) || o[f];
+
+const langBtn = document.getElementById('lang-toggle');
 const workRow = document.getElementById('work-row');
-projects.forEach((p, i) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'pf-work-reveal';
-    wrap.setAttribute('data-reveal', '');
-    wrap.style.setProperty('--rd', `${(i % 3) * 0.12}s`);
-    wrap.innerHTML = `
+const timeline = document.querySelector('.pf-timeline');
+
+function applyStatic() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = T(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = T(el.dataset.i18nPh); });
+}
+
+/* ---------- dynamic DOM: work cards + filmstrip timeline ---------- */
+function renderWork() {
+    workRow.innerHTML = '';
+    projects.forEach((p, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'pf-work-reveal';
+        wrap.setAttribute('data-reveal', '');
+        wrap.style.setProperty('--rd', `${(i % 3) * 0.12}s`);
+        wrap.innerHTML = `
         <article class="pf-work-card">
-            <img class="pf-work-img" src="${p.img}" alt="${p.title} website" loading="lazy">
+            <img class="pf-work-img" src="${p.img}" alt="${pf(p, 'title')} website" loading="lazy">
             <div class="pf-work-meta">
                 <span class="pf-work-num">${p.num}</span>
                 <div class="pf-work-text">
-                    <h3>${p.title}</h3>
-                    <p class="pf-work-kind">${p.kind}</p>
-                    <p class="pf-work-tools"><span>Tools and features</span>${p.tools}</p>
-                    <a href="${p.url}" target="_blank" rel="noopener">Visit the live site</a>
+                    <h3>${pf(p, 'title')}</h3>
+                    <p class="pf-work-kind">${pf(p, 'kind')}</p>
+                    <p class="pf-work-tools"><span>${T('tools-label')}</span>${pf(p, 'tools')}</p>
+                    <a href="${p.url}" target="_blank" rel="noopener">${T('visit')}</a>
                 </div>
             </div>
         </article>`;
-    workRow.appendChild(wrap);
-});
+        workRow.appendChild(wrap);
+    });
+    observeReveals(workRow);
+}
 
-const timeline = document.querySelector('.pf-timeline');
-const careerRows = [
-    { role: 'Freelance Full-Stack Developer', org: 'Mostaql & direct clients', desc: 'Building online stores, dashboards and custom web apps for clients, from the first sketch to a deployed link.' },
-    ...projects.map((p) => ({ role: p.title, org: p.org, desc: p.desc })),
-];
-careerRows.forEach((c, i) => {
-    const row = document.createElement('div');
-    row.className = 'pf-timeline-row';
-    row.setAttribute('data-reveal', '');
-    row.style.setProperty('--rd', `${0.15 + (i % 4) * 0.12}s`);
-    const fr = String(i + 1).padStart(2, '0');
-    row.innerHTML = `
+function renderTimeline() {
+    timeline.querySelectorAll('.pf-timeline-row').forEach((n) => n.remove());
+    const careerRows = [
+        { role: T('car-role'), org: T('car-org'), desc: T('car-desc') },
+        ...projects.map((p) => ({ role: pf(p, 'title'), org: pf(p, 'org'), desc: pf(p, 'desc') })),
+    ];
+    careerRows.forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'pf-timeline-row';
+        row.setAttribute('data-reveal', '');
+        row.style.setProperty('--rd', `${0.15 + (i % 4) * 0.12}s`);
+        const fr = String(i + 1).padStart(2, '0');
+        row.innerHTML = `
         <span class="pf-timeline-frame">REEL A · <b>FR ${fr}</b></span>
         <div class="pf-timeline-role">
             <span class="pf-timeline-job">${c.role}</span>
@@ -99,8 +190,50 @@ careerRows.forEach((c, i) => {
         </div>
         <div class="pf-timeline-node" aria-hidden="true"></div>
         <p class="pf-timeline-desc">${c.desc}</p>`;
-    timeline.appendChild(row);
-});
+        timeline.appendChild(row);
+    });
+    observeReveals(timeline);
+}
+
+function setName() {
+    const name = document.querySelector('.pf-name');
+    if (!name) return;
+    if (curLang === 'ar') {
+        name.innerHTML = 'ياسين<br>باسم';
+        delete name.dataset.split;
+    } else {
+        name.innerHTML = 'YASSIN<br>BASSEM';
+        delete name.dataset.split;
+        splitName();
+    }
+}
+
+function setLang(lang) {
+    curLang = I18N[lang] ? lang : 'en';
+    try { localStorage.setItem('pf-lang', curLang); } catch (e) { /* private mode */ }
+    document.documentElement.lang = curLang;
+    document.documentElement.dir = curLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = T('doc-title');
+    const md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', T('doc-desc'));
+    applyStatic();
+    setName();
+    renderWork();
+    renderTimeline();
+    const amb = document.getElementById('ambience');
+    if (amb) amb.textContent = ambOn ? T('amb-on') : T('amb-off');
+    const pv = document.getElementById('work-prev');
+    const nx = document.getElementById('work-next');
+    if (pv) pv.setAttribute('aria-label', T('prev-aria'));
+    if (nx) nx.setAttribute('aria-label', T('next-aria'));
+    const rw = document.getElementById('role-word');
+    if (rw) rw.textContent = I18N[curLang].roleWords[0];
+    if (langBtn) {
+        langBtn.classList.toggle('ar', curLang === 'ar');
+        langBtn.querySelectorAll('.pf-lang-opt').forEach((o) =>
+            o.classList.toggle('on', o.dataset.l === curLang));
+    }
+}
 
 /* duplicate the credits roll so it loops seamlessly */
 const roll = document.getElementById('credits-roll');
@@ -113,7 +246,8 @@ let introDone = false;
 
 function splitName() {
     const name = document.querySelector('.pf-name');
-    if (!name) return;
+    if (!name || name.dataset.split) return;
+    name.dataset.split = '1';
     const lines = name.innerHTML.split('<br>');
     name.innerHTML = lines.map((line) =>
         line.split('').map((ch, ci) =>
@@ -159,17 +293,24 @@ function startIntro() {
 startIntro();
 
 /* ---------- scroll reveals ---------- */
-const els = document.querySelectorAll('[data-reveal]');
+let revIo = null;
 if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
+    revIo = new IntersectionObserver((entries) => {
         entries.forEach((en) => {
-            if (en.isIntersecting) { en.target.classList.add('pf-in'); io.unobserve(en.target); }
+            if (en.isIntersecting) {
+                en.target.classList.add('pf-in');
+                revIo.unobserve(en.target);
+            }
         });
     }, { threshold: 0.12 });
-    els.forEach((el) => io.observe(el));
-} else {
-    els.forEach((el) => el.classList.add('pf-in'));
 }
+function observeReveals(scope) {
+    scope.querySelectorAll('[data-reveal]:not(.pf-in)').forEach((el) => {
+        if (revIo) revIo.observe(el);
+        else el.classList.add('pf-in');
+    });
+}
+observeReveals(document);
 
 /* scene fade-from-black veils */
 const scenes = document.querySelectorAll('.pf-scene');
@@ -303,7 +444,7 @@ ambBtn.addEventListener('click', async () => {
         ambMaster.gain.linearRampToValueAtTime(0.055, t + 1.6);
     }
     ambOn = !ambOn;
-    ambBtn.textContent = ambOn ? 'AMBIENCE ON' : 'AMBIENCE OFF';
+    ambBtn.textContent = ambOn ? T('amb-on') : T('amb-off');
     ambBtn.setAttribute('aria-pressed', String(ambOn));
 });
 
@@ -360,7 +501,7 @@ function thock(i) {
 function showTip(i) {
     if (!tipEl) return;
     document.getElementById('key-tip-name').textContent = stack[i].name;
-    document.getElementById('key-tip-desc').textContent = stack[i].desc;
+    document.getElementById('key-tip-desc').textContent = stack[i][curLang === 'ar' && stack[i].desc_ar ? 'desc_ar' : 'desc'];
     tipEl.classList.add('on');
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => tipEl.classList.remove('on'), 2400);
@@ -795,9 +936,9 @@ if (chips) {
 /* ---------- hero role flip: DEVELOPER <-> DESIGNER ---------- */
 const roleWord = document.getElementById('role-word');
 if (roleWord && !reduceMotion) {
-    const words = ['DEVELOPER', 'DESIGNER'];
     let wi = 0;
     setInterval(() => {
+        const words = I18N[curLang].roleWords;
         roleWord.classList.remove('pf-w-in');
         roleWord.classList.add('pf-w-out');
         setTimeout(() => {
@@ -841,7 +982,7 @@ if (contactForm) {
         const name = (fd.get('name') || '').toString().trim();
         const from = (fd.get('email') || '').toString().trim();
         const msg = (fd.get('message') || '').toString().trim();
-        const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
+        const subject = encodeURIComponent(curLang === 'ar' ? `استفسار من البورتفوليو: ${name}` : `Portfolio inquiry from ${name}`);
         const body = encodeURIComponent(`${msg}\n\n— ${name} (${from})`);
         window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
     });
@@ -894,3 +1035,9 @@ if (fastForward) {
         }, 80);
     }
 }
+
+/* ---------- language toggle ---------- */
+if (langBtn) {
+    langBtn.addEventListener('click', () => setLang(curLang === 'ar' ? 'en' : 'ar'));
+}
+setLang(curLang);

@@ -7,8 +7,8 @@
 <meta name="description" content="Yassin Bassem, full-stack developer: online stores, dashboards and custom web apps, from the first sketch to a deployed link. A portfolio in six scenes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&family=Cairo:wght@400;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -19,14 +19,14 @@
 <div class="pf-bar pf-bar-bottom" aria-hidden="true"></div>
 
 <div class="pf-intro" id="intro" aria-hidden="true">
-    <p class="pf-intro-card pf-intro-1">A YASSIN BASSEM PRODUCTION</p>
-    <p class="pf-intro-card pf-intro-2">A PORTFOLIO IN SIX SCENES</p>
-    <p class="pf-intro-skip">CLICK ANYWHERE TO SKIP</p>
+    <p class="pf-intro-card pf-intro-1" data-i18n="i1">A YASSIN BASSEM PRODUCTION</p>
+    <p class="pf-intro-card pf-intro-2" data-i18n="i2">A PORTFOLIO IN SIX SCENES</p>
+    <p class="pf-intro-skip" data-i18n="i3">CLICK ANYWHERE TO SKIP</p>
 </div>
 
 <div class="pf-player" id="player">
     <div class="pf-player-top">
-        <span class="pf-player-title">YASSIN&nbsp;BASSEM — PORTFOLIO</span>
+        <span class="pf-player-title" data-i18n="pt">YASSIN&nbsp;BASSEM — PORTFOLIO</span>
         <button class="pf-amb" id="ambience" type="button" aria-pressed="false">AMBIENCE&nbsp;OFF</button>
         <span class="pf-tc" id="timecode">00:00&nbsp;/&nbsp;03:00</span>
     </div>
@@ -40,19 +40,24 @@
         <span class="pf-logo">yassin<span class="pf-grad-text">.dev</span></span>
         <a class="pf-nav-mail" href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a>
         <div class="pf-nav-links">
-            <a href="#about">ABOUT</a>
-            <a href="#work">WORK</a>
-            <a href="#contact">CONTACT</a>
+            <a href="#about" data-i18n="nl1">ABOUT</a>
+            <a href="#work" data-i18n="nl2">WORK</a>
+            <a href="#contact" data-i18n="nl3">CONTACT</a>
+            <button class="pf-lang" id="lang-toggle" type="button" aria-label="Switch language / تغيير اللغة">
+                <span class="pf-lang-thumb" aria-hidden="true"></span>
+                <span class="pf-lang-opt on" data-l="en">EN</span>
+                <span class="pf-lang-opt" data-l="ar">عربي</span>
+            </button>
         </div>
     </nav>
 
     <section class="pf-hero pf-scene" data-chapter="INTRO">
-        <span class="pf-slate"><i>SCENE 01</i>THE DEVELOPER</span>
+        <span class="pf-slate"><i data-i18n="sn1">SCENE 01</i><span data-i18n="sl1">THE DEVELOPER</span></span>
         <div class="pf-hero-glow" aria-hidden="true"></div>
-        <div class="pf-hero-outline" aria-hidden="true">DEVELOPER</div>
+        <div class="pf-hero-outline" aria-hidden="true" data-i18n="outline">DEVELOPER</div>
         <div class="pf-hero-grid">
             <div class="pf-hero-left" data-reveal>
-                <span class="pf-hello">Hello! I'm</span>
+                <span class="pf-hello" data-i18n="hello">Hello! I'm</span>
                 <span class="pf-name">YASSIN<br>BASSEM</span>
             </div>
             <div class="pf-hero-avatar-par" data-reveal style="--rd:0.18s">
@@ -60,22 +65,22 @@
                 <span class="pf-avatar-zoom"><video class="pf-hero-avatar" src="assets/photos/avatar-idle.mp4" poster="assets/photos/avatar-hero.png" autoplay muted loop playsinline preload="auto" aria-label="Animated 3D avatar of Yassin Bassem"></video></span>
             </div>
             <div class="pf-hero-right" data-reveal style="--rd:0.32s">
-                <span class="pf-creative">A Creative</span>
-                <span class="pf-grad-text pf-role-top">FULL-STACK</span>
+                <span class="pf-creative" data-i18n="creative">A Creative</span>
+                <span class="pf-grad-text pf-role-top" data-i18n="role-top">FULL-STACK</span>
                 <span class="pf-role-bottom"><span class="pf-role-flip" id="role-word">DEVELOPER</span></span>
             </div>
         </div>
-        <div class="pf-scroll-cue" aria-hidden="true"><span>SCROLL TO PLAY</span><b></b></div>
+        <div class="pf-scroll-cue" aria-hidden="true"><span data-i18n="cue">SCROLL TO PLAY</span><b></b></div>
     </section>
 
     <section class="pf-whatido pf-scene" id="about" data-chapter="CRAFT">
-        <span class="pf-slate"><i>SCENE 02</i>THE CRAFT</span>
+        <span class="pf-slate"><i data-i18n="sn2">SCENE 02</i><span data-i18n="sl2">THE CRAFT</span></span>
         <div class="pf-whatido-cols">
             <div class="pf-whatido-left" data-reveal>
                 <div class="pf-desk-par">
                     <img class="pf-desk" src="assets/photos/avatar-desk.png" alt="Yassin coding at his desk">
                 </div>
-                <h2 class="pf-big-title">WHAT<br><span class="pf-grad-text">I DO</span></h2>
+                <h2 class="pf-big-title" data-i18n-html="wd-title">WHAT<br><span class="pf-grad-text">I DO</span></h2>
             </div>
             <div class="pf-whatido-card" data-reveal style="--rd:0.2s">
                 <span class="pf-corner pf-corner-tl">+</span>
@@ -83,20 +88,20 @@
                 <span class="pf-corner pf-corner-bl">+</span>
                 <span class="pf-corner pf-corner-br">+</span>
                 <div class="pf-skill">
-                    <h3>DEVELOP</h3>
-                    <p>I build fast, clean websites and web apps end to end: React and Next.js on the front, Node.js, Express, PHP and Laravel on the back, with MySQL or MongoDB holding it all together.</p>
+                    <h3 data-i18n="sk1h">DEVELOP</h3>
+                    <p data-i18n="sk1p">I build fast, clean websites and web apps end to end: React and Next.js on the front, Node.js, Express, PHP and Laravel on the back, with MySQL or MongoDB holding it all together.</p>
                 </div>
                 <div class="pf-skill">
-                    <h3>DESIGN</h3>
-                    <p>It started as a hobby and crept into my career: UI that feels smooth, looks sharp and sells. If it lives on a screen, I can make it beautiful.</p>
+                    <h3 data-i18n="sk2h">DESIGN</h3>
+                    <p data-i18n="sk2p">It started as a hobby and crept into my career: UI that feels smooth, looks sharp and sells. If it lives on a screen, I can make it beautiful.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <section class="pf-career pf-scene" data-chapter="JOURNEY">
-        <span class="pf-slate"><i>SCENE 03</i>THE JOURNEY</span>
-        <h2 class="pf-section-title" data-reveal>My career &amp;<br><span class="pf-grad-text">experience</span></h2>
+        <span class="pf-slate"><i data-i18n="sn3">SCENE 03</i><span data-i18n="sl3">THE JOURNEY</span></span>
+        <h2 class="pf-section-title" data-reveal data-i18n-html="car-title">My career &amp;<br><span class="pf-grad-text">experience</span></h2>
         <div class="pf-timeline" data-reveal>
             <div class="pf-timeline-line" aria-hidden="true"><span class="pf-timeline-dot"></span></div>
         </div>
@@ -104,26 +109,26 @@
 
     <section class="pf-work pf-scene" id="work" data-chapter="WORK">
         <div class="pf-work-pin" id="work-pin">
-            <span class="pf-slate"><i>SCENE 04</i>SELECTED WORKS</span>
-            <h2 class="pf-section-title" data-reveal>My Work</h2>
+            <span class="pf-slate"><i data-i18n="sn4">SCENE 04</i><span data-i18n="sl4">SELECTED WORKS</span></span>
+            <h2 class="pf-section-title" data-reveal data-i18n="work-title">My Work</h2>
             <div class="pf-work-row" id="work-row"></div>
             <div class="pf-work-nav" data-reveal>
                 <button type="button" class="pf-work-arrow" id="work-prev" aria-label="Previous project">&#8249;</button>
                 <button type="button" class="pf-work-arrow" id="work-next" aria-label="Next project">&#8250;</button>
             </div>
-            <p class="pf-work-hint" aria-hidden="true">KEEP SCROLLING OR USE THE ARROWS — THE REEL ROLLS SIDEWAYS</p>
+            <p class="pf-work-hint" aria-hidden="true" data-i18n="work-hint">KEEP SCROLLING OR USE THE ARROWS — THE REEL ROLLS SIDEWAYS</p>
         </div>
     </section>
 
     <section class="pf-stack pf-scene" data-chapter="TOOLKIT">
-        <span class="pf-slate"><i>SCENE 05</i>THE TOOLKIT</span>
+        <span class="pf-slate"><i data-i18n="sn5">SCENE 05</i><span data-i18n="sl5">THE TOOLKIT</span></span>
         <div class="pf-stars" aria-hidden="true"></div>
-        <h2 class="pf-section-title pf-stack-title" data-reveal>MY TECH <span class="pf-grad-text">STACK</span></h2>
+        <h2 class="pf-section-title pf-stack-title" data-reveal data-i18n-html="stack-title">MY TECH <span class="pf-grad-text">STACK</span></h2>
         <div class="pf-chip-card" data-reveal>
-            <p>Focused on clean, maintainable code and interfaces that people actually enjoy using.</p>
+            <p data-i18n="stack-p">Focused on clean, maintainable code and interfaces that people actually enjoy using.</p>
             <div class="pf-chips" id="stack-chips"></div>
         </div>
-        <p class="pf-stack-note" data-reveal>( hint: press a key — or tap a keycap )</p>
+        <p class="pf-stack-note" data-reveal data-i18n="stack-note">( hint: press a key — or tap a keycap )</p>
         <div class="pf-stack-canvas-wrap" data-reveal>
             <div class="pf-key-tip" id="key-tip" role="status"><b id="key-tip-name"></b><span id="key-tip-desc"></span></div>
             <svg id="bongo-cat" class="pf-cat" viewBox="0 0 220 150" aria-hidden="true">
@@ -150,53 +155,53 @@
     </section>
 
     <section class="pf-contact pf-scene" id="contact" data-chapter="CREDITS">
-        <span class="pf-slate"><i>FINAL SCENE</i>CREDITS</span>
-        <h2 class="pf-big-title pf-contact-title" data-reveal>LET'S WORK<br><span class="pf-grad-text">TOGETHER</span></h2>
+        <span class="pf-slate"><i data-i18n="sn6">FINAL SCENE</i><span data-i18n="sl6">CREDITS</span></span>
+        <h2 class="pf-big-title pf-contact-title" data-reveal data-i18n-html="ct-title">LET'S WORK<br><span class="pf-grad-text">TOGETHER</span></h2>
         <div class="pf-contact-grid" data-reveal style="--rd:0.18s">
             <div class="pf-contact-item">
-                <span class="pf-contact-label">Email</span>
+                <span class="pf-contact-label" data-i18n="c-l1">Email</span>
                 <a href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a>
             </div>
             <div class="pf-contact-item">
-                <span class="pf-contact-label">Phone / WhatsApp</span>
+                <span class="pf-contact-label" data-i18n="c-l2">Phone / WhatsApp</span>
                 <a href="tel:+201033110143">01033110143</a>
             </div>
             <div class="pf-contact-item">
-                <span class="pf-contact-label">Based in</span>
-                <span class="pf-contact-value">Giza, Egypt, working worldwide</span>
+                <span class="pf-contact-label" data-i18n="c-l3">Based in</span>
+                <span class="pf-contact-value" data-i18n="c-v3">Giza, Egypt, working worldwide</span>
             </div>
         </div>
 
         <div class="pf-contact-cta" data-reveal style="--rd:0.22s">
             <div class="pf-stars" aria-hidden="true"></div>
             <form class="pf-form" id="contact-form">
-                <label>Your Name<input type="text" name="name" placeholder="What's your name?" autocomplete="name" required></label>
-                <label>Your Email<input type="email" name="email" placeholder="What's your email?" autocomplete="email" required></label>
-                <label>Your Message<textarea name="message" rows="4" placeholder="What do you want to say?" required></textarea></label>
-                <button type="submit" class="pf-form-send">SEND MESSAGE</button>
-                <p class="pf-form-note">Opens your mail app, addressed to yassinbassem1980@gmail.com. Your data stays yours.</p>
+                <label><span data-i18n="f-n">Your Name</span><input type="text" name="name" placeholder="What's your name?" data-i18n-ph="f-n-ph" autocomplete="name" required></label>
+                <label><span data-i18n="f-e">Your Email</span><input type="email" name="email" placeholder="What's your email?" data-i18n-ph="f-e-ph" autocomplete="email" required></label>
+                <label><span data-i18n="f-m">Your Message</span><textarea name="message" rows="4" placeholder="What do you want to say?" data-i18n-ph="f-m-ph" required></textarea></label>
+                <button type="submit" class="pf-form-send" data-i18n="f-send">SEND MESSAGE</button>
+                <p class="pf-form-note" data-i18n="f-note">Opens your mail app, addressed to yassinbassem1980@gmail.com. Your data stays yours.</p>
             </form>
             <div class="pf-orb-wrap"><canvas id="orb-canvas"></canvas></div>
         </div>
 
         <div class="pf-credits" data-reveal style="--rd:0.3s">
             <div class="pf-credits-roll" id="credits-roll">
-                <p class="pf-credit-big">THE&nbsp;END</p>
-                <p class="pf-credit-gap">Directed, designed &amp; built by <b>YASSIN BASSEM</b></p>
+                <p class="pf-credit-big" data-i18n="cr-big">THE&nbsp;END</p>
+                <p class="pf-credit-gap" data-i18n-html="cr-1">Directed, designed &amp; built by <b>YASSIN BASSEM</b></p>
                 <p>Starring HTML5 · CSS3 · JavaScript · TypeScript · React · Next.js</p>
                 <p>Node.js · Express · PHP · Laravel · MySQL · MongoDB · Tailwind CSS</p>
                 <p>Git · WordPress · Python — and a Three.js physics engine</p>
-                <p class="pf-credit-gap">Shot on location in Giza, Egypt — working worldwide</p>
-                <p>Fan mail: <a href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a></p>
-                <p>Phone / WhatsApp: <a href="tel:+201033110143">01033110143</a></p>
-                <p class="pf-credit-gap">No pixels were harmed in the making of this portfolio.</p>
-                <p>© Yassin Bassem — Freelance Full-Stack Developer</p>
+                <p class="pf-credit-gap" data-i18n="cr-4">Shot on location in Giza, Egypt — working worldwide</p>
+                <p data-i18n-html="cr-5">Fan mail: <a href="mailto:yassinbassem1980@gmail.com">yassinbassem1980@gmail.com</a></p>
+                <p data-i18n-html="cr-6">Phone / WhatsApp: <a href="tel:+201033110143">01033110143</a></p>
+                <p class="pf-credit-gap" data-i18n="cr-7">No pixels were harmed in the making of this portfolio.</p>
+                <p data-i18n="cr-8">© Yassin Bassem — Freelance Full-Stack Developer</p>
             </div>
         </div>
 
-        <p class="pf-footer">Yassin Bassem, Full-Stack Developer. Available for freelance work.</p>
+        <p class="pf-footer" data-i18n="foot">Yassin Bassem, Full-Stack Developer. Available for freelance work.</p>
     </section>
 </div>
-<script type="module" src="main.js?v=7"></script>
+<script type="module" src="main.js?v=8"></script>
 </body>
 </html>
