@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>الكلاب السبعة | المطاردة</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="bar"><span>العربية</span><i><b id="hpCar"></b></i></div>
+    <div class="mid"><div id="timer">100</div><div id="gap"></div></div>
+    <div class="bar"><span>الشاحنة</span><i class="enemy"><b id="hpTgt"></b></i></div>
+  </div>
+  <div id="speed">0</div>
+  <div class="nitro"><i><b id="nitro"></b></i><span>نيترو</span></div>
+  <div id="sub"></div>
+</div>
+<div id="touch" class="hidden">
+  <div class="grp"><button id="bL">◀</button><button id="bR">▶</button></div>
+  <div class="grp"><button id="bB">فرامل</button><button id="bN">نيترو</button></div>
+</div>
+<div id="menu" class="panel">
+  <div class="tag">مرحلة 1 · لعبة مستوحاة من فيلم 7DOGS (شخصيات وعربيات أصلية)</div>
+  <h1>المطاردة</h1>
+  <p>عميل إنتربول وعضو من عصابة "الكلاب السبعة" اتجبروا يشتغلوا مع بعض. شاحنة الشحنة هربت ناحية الميناء، وإنتو في عربية واحدة وراها.</p>
+  <ul>
+    <li>الشاحنة قدامك: قرّب منها واخبط فيها لحد ما تقف.</li>
+    <li>اتفادى العربيات والبراميل اللي بتقع منها.</li>
+    <li>عندك 100 ثانية.</li>
+  </ul>
+  <p class="keys">كيبورد: الأسهم أو A / D للتوجيه · W نيترو · S فرامل · لموبايل: الأزرار على الشاشة</p>
+  <button id="start">ابدأ المطاردة</button>
+</div>
+<div id="end" class="panel hidden"><h1 id="endT"></h1><p id="endP"></p><button id="again">جرّب تاني</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
