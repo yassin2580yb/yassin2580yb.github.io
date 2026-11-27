@@ -9,6 +9,7 @@ const projects = [
     { num: '04', title: 'Baby Land', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, product-code search, cart & invoicing', img: 'assets/photos/babyland.site.png', url: 'https://babyland.site', org: 'babyland.site', desc: 'In-store ordering web app: scan a product QR code or search by code to build the cart and invoice, fully Arabic RTL.' },
     { num: '05', title: 'Modern Kids', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, search by code or name, cart & invoicing', img: 'assets/photos/modernkids.store.png', url: 'https://modernkids.store', org: 'modernkids.store', desc: 'In-store ordering web app: QR scanning plus product search by code or name, with cart and invoicing, fully Arabic RTL.' },
     { num: '06', title: 'Bee Born', kind: 'In-store QR ordering web app, Arabic RTL', tools: 'QR scanning, product-code search, cart & invoicing', img: 'assets/photos/beeborn.store.png', url: 'https://beeborn.store', org: 'beeborn.store', desc: 'In-store ordering web app: scan a product QR code or search by code to build the cart and invoice, fully Arabic RTL.' },
+    { num: '07', title: "DiDutti Kid's", kind: "Children's atelier, in-store QR ordering web app, Arabic RTL", tools: 'QR scanning, product-code search, cart & invoice notes', img: 'assets/photos/didutti.store.png', url: 'https://didutti.store', org: 'didutti.store', desc: "Children's atelier storefront (EST. 2026, Cairo): scan a product QR code or search by code to build the cart, attach notes to the invoice, fully Arabic RTL." },
 ];
 
 const stack = [
@@ -30,7 +31,25 @@ const stack = [
     { name: 'Python', logo: 'assets/logos/python.png', size: 0.93 },
 ];
 
-/* ---------- dynamic DOM: work cards + timeline ---------- */
+const root = document.getElementById('root');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+root.classList.add('pf-js');
+
+/* test hook: ?ff fast-forwards all transitions/animations for screenshots */
+const fastForward = new URLSearchParams(location.search).has('ff');
+if (fastForward) {
+    const st = document.createElement('style');
+    st.textContent = `.pf-js [data-reveal]{opacity:1 !important;transform:none !important}
+.pf-scene::after{display:none !important}
+.pf-intro{display:none !important}
+.pf-js .pf-name .pf-ch{opacity:1 !important;transform:none !important}
+.pf-player{opacity:1 !important;transform:none !important;pointer-events:auto !important}
+.pf-bar{display:none !important}
+.pf-js .pf-timeline-line{transform:none !important}`;
+    document.head.appendChild(st);
+}
+
+/* ---------- dynamic DOM: work cards + filmstrip timeline ---------- */
 const workRow = document.getElementById('work-row');
 projects.forEach((p, i) => {
     const wrap = document.createElement('div');
@@ -63,7 +82,9 @@ careerRows.forEach((c, i) => {
     row.className = 'pf-timeline-row';
     row.setAttribute('data-reveal', '');
     row.style.setProperty('--rd', `${0.15 + (i % 4) * 0.12}s`);
+    const fr = String(i + 1).padStart(2, '0');
     row.innerHTML = `
+        <span class="pf-timeline-frame">REEL A · <b>FR ${fr}</b></span>
         <div class="pf-timeline-role">
             <span class="pf-timeline-job">${c.role}</span>
             <span class="pf-timeline-org">${c.org}</span>
@@ -73,15 +94,63 @@ careerRows.forEach((c, i) => {
     timeline.appendChild(row);
 });
 
-/* ---------- motion: mouse parallax, reveals, tilt ---------- */
-const root = document.getElementById('root');
-root.classList.add('pf-js');
-let tx = 0, ty = 0, mx = 0, my = 0;
-window.addEventListener('mousemove', (e) => {
-    tx = (e.clientX / window.innerWidth) * 2 - 1;
-    ty = (e.clientY / window.innerHeight) * 2 - 1;
-}, { passive: true });
+/* duplicate the credits roll so it loops seamlessly */
+const roll = document.getElementById('credits-roll');
+if (roll && !reduceMotion) roll.innerHTML += roll.innerHTML;
 
+/* ---------- intro sequence ---------- */
+const intro = document.getElementById('intro');
+const introTimers = [];
+let introDone = false;
+
+function splitName() {
+    const name = document.querySelector('.pf-name');
+    if (!name) return;
+    const lines = name.innerHTML.split('<br>');
+    name.innerHTML = lines.map((line) =>
+        line.split('').map((ch, ci) =>
+            `<span class="pf-ch" style="--cd:${(ci * 0.055).toFixed(3)}s">${ch}</span>`
+        ).join('')
+    ).join('<br>');
+    // stagger the second line after the first
+    const perLine = lines[0].length;
+    name.querySelectorAll('.pf-ch').forEach((el, i) => {
+        const line = i >= perLine ? 1 : 0;
+        const idx = line ? i - perLine : i;
+        el.style.setProperty('--cd', `${(line * 0.34 + idx * 0.055).toFixed(3)}s`);
+    });
+}
+
+function endIntro() {
+    if (introDone) return;
+    introDone = true;
+    introTimers.forEach(clearTimeout);
+    intro.classList.add('pf-intro-out');
+    root.classList.add('pf-play');
+    setTimeout(() => { intro.style.display = 'none'; }, 1000);
+}
+
+function startIntro() {
+    splitName();
+    if (reduceMotion || fastForward) {
+        intro.style.display = 'none';
+        root.classList.add('pf-play');
+        introDone = true;
+        return;
+    }
+    root.classList.add('pf-letterbox');
+    const c1 = intro.querySelector('.pf-intro-1');
+    const c2 = intro.querySelector('.pf-intro-2');
+    introTimers.push(setTimeout(() => c1.classList.add('pf-show'), 250));
+    introTimers.push(setTimeout(() => c2.classList.add('pf-show'), 1750));
+    introTimers.push(setTimeout(endIntro, 3350));
+    ['click', 'wheel', 'touchstart', 'keydown'].forEach((ev) =>
+        window.addEventListener(ev, endIntro, { once: true, passive: true })
+    );
+}
+startIntro();
+
+/* ---------- scroll reveals ---------- */
 const els = document.querySelectorAll('[data-reveal]');
 if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
@@ -93,6 +162,149 @@ if ('IntersectionObserver' in window) {
 } else {
     els.forEach((el) => el.classList.add('pf-in'));
 }
+
+/* scene fade-from-black veils */
+const scenes = document.querySelectorAll('.pf-scene');
+if ('IntersectionObserver' in window && !reduceMotion) {
+    const sio = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+            if (en.isIntersecting) { en.target.classList.add('pf-scene-in'); sio.unobserve(en.target); }
+        });
+    }, { threshold: 0.04 });
+    scenes.forEach((s) => sio.observe(s));
+} else {
+    scenes.forEach((s) => s.classList.add('pf-scene-in'));
+}
+
+/* ---------- playback bar: progress, timecode, chapter ticks ---------- */
+const fill = document.getElementById('player-fill');
+const tc = document.getElementById('timecode');
+const bar = document.getElementById('player-bar');
+const RUNTIME = 180; // fake 3-minute runtime
+const chapters = [];
+scenes.forEach((s) => {
+    if (s.dataset.chapter) chapters.push({ el: s, label: s.dataset.chapter });
+});
+const ticks = chapters.map((c) => {
+    const t = document.createElement('span');
+    t.className = 'pf-tick';
+    t.innerHTML = `<i>${c.label}</i>`;
+    bar.appendChild(t);
+    return t;
+});
+
+/* ---------- pinned horizontal work reel ---------- */
+const workSection = document.querySelector('.pf-work');
+const workPin = document.getElementById('work-pin');
+let pinMax = 0;
+let pinEnabled = false;
+
+function layoutPin() {
+    pinEnabled = window.innerWidth >= 1024 && !reduceMotion;
+    if (!pinEnabled) {
+        workSection.classList.add('pf-pin-off');
+        workSection.style.height = '';
+        workRow.style.transform = '';
+        return;
+    }
+    workSection.classList.remove('pf-pin-off');
+    workRow.style.transform = '';
+    const overflow = workRow.scrollWidth - workRow.parentElement.clientWidth;
+    pinMax = Math.max(overflow, 0);
+    workSection.style.height = `${workPin.offsetHeight + pinMax}px`;
+}
+
+/* ---------- unified scroll handler ---------- */
+let ticking = false;
+function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+        ticking = false;
+        const doc = document.documentElement;
+        const max = Math.max(doc.scrollHeight - window.innerHeight, 1);
+        const p = Math.min(Math.max(window.scrollY / max, 0), 1);
+        fill.style.transform = `scaleX(${p.toFixed(4)})`;
+
+        const secs = Math.round(p * RUNTIME);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        tc.textContent = `${mm}:${ss} / 03:00`;
+
+        const vhMid = window.scrollY + window.innerHeight * 0.5;
+        chapters.forEach((c, i) => {
+            const top = c.el.offsetTop;
+            ticks[i].style.left = `${(top / doc.scrollHeight) * 100}%`;
+            ticks[i].classList.toggle('pf-tick-on', vhMid >= top);
+        });
+
+        if (pinEnabled && pinMax > 0) {
+            const start = workSection.offsetTop;
+            const range = workSection.offsetHeight - window.innerHeight;
+            const wp = Math.min(Math.max((window.scrollY - start) / Math.max(range, 1), 0), 1);
+            workRow.style.transform = `translateX(${(-wp * pinMax).toFixed(1)}px)`;
+        }
+    });
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', () => { layoutPin(); onScroll(); }, { passive: true });
+layoutPin();
+onScroll();
+// images change scrollWidth once loaded
+window.addEventListener('load', () => { layoutPin(); onScroll(); });
+
+/* ---------- ambience (WebAudio pad, user toggled) ---------- */
+const ambBtn = document.getElementById('ambience');
+let actx = null, ambMaster = null, ambNodes = null, ambOn = false;
+
+function buildPad() {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const master = actx.createGain();
+    master.gain.value = 0;
+    const filter = actx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+    filter.Q.value = 0.7;
+    filter.connect(master);
+    master.connect(actx.destination);
+
+    const o1 = actx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 110;
+    const o2 = actx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 164.81; o2.detune.value = 5;
+    const o3 = actx.createOscillator(); o3.type = 'triangle'; o3.frequency.value = 55;
+    const g3 = actx.createGain(); g3.gain.value = 0.4;
+    o1.connect(filter); o2.connect(filter); o3.connect(g3); g3.connect(filter);
+
+    const lfo = actx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.07;
+    const lfoGain = actx.createGain(); lfoGain.gain.value = 160;
+    lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+
+    [o1, o2, o3, lfo].forEach((o) => o.start());
+    return { master, oscs: [o1, o2, o3, lfo] };
+}
+
+ambBtn.addEventListener('click', async () => {
+    if (!ambNodes) { ambNodes = buildPad(); ambMaster = ambNodes.master; }
+    await actx.resume();
+    const t = actx.currentTime;
+    ambMaster.gain.cancelScheduledValues(t);
+    if (ambOn) {
+        ambMaster.gain.setValueAtTime(ambMaster.gain.value, t);
+        ambMaster.gain.linearRampToValueAtTime(0, t + 0.8);
+    } else {
+        ambMaster.gain.setValueAtTime(ambMaster.gain.value, t);
+        ambMaster.gain.linearRampToValueAtTime(0.055, t + 1.6);
+    }
+    ambOn = !ambOn;
+    ambBtn.textContent = ambOn ? 'AMBIENCE ON' : 'AMBIENCE OFF';
+    ambBtn.setAttribute('aria-pressed', String(ambOn));
+});
+
+/* ---------- mouse parallax + card tilt ---------- */
+let tx = 0, ty = 0, mx = 0, my = 0;
+window.addEventListener('mousemove', (e) => {
+    tx = (e.clientX / window.innerWidth) * 2 - 1;
+    ty = (e.clientY / window.innerHeight) * 2 - 1;
+}, { passive: true });
 
 document.querySelectorAll('.pf-work-card').forEach((card) => {
     card.addEventListener('mousemove', (e) => {
@@ -268,4 +480,48 @@ if (renderer) {
         par.innerHTML = `<div class="pf-ball" style="width:${60 + (i % 5) * 8}px;height:${60 + (i % 5) * 8}px;animation-delay:${(i % 7) * 0.45}s"><img src="${t.logo}" alt="${t.name}"></div>`;
         fb.appendChild(par);
     });
+    // keep mouse-parallax vars alive without WebGL
+    const tick = () => {
+        mx += (tx - mx) * 0.075;
+        my += (ty - my) * 0.075;
+        root.style.setProperty('--mx', mx.toFixed(4));
+        root.style.setProperty('--my', my.toFixed(4));
+        requestAnimationFrame(tick);
+    };
+    tick();
+}
+
+/* test hook: ?ff&to=<sel>&dx=<screens> scrolls instantly for screenshots */
+if (fastForward) {
+    const q = new URLSearchParams(location.search);
+    const to = q.get('to');
+    if (to) {
+        setTimeout(() => {
+            const el = document.querySelector(to);
+            if (!el) return;
+            const dx = parseFloat(q.get('dx') || '0');
+            window.scrollTo({ top: el.offsetTop + dx * window.innerHeight, behavior: 'auto' });
+        }, 60);
+    }
+}
+
+/* test hook: ?ff&only=<sel> isolates one scene at the top for screenshots */
+if (fastForward) {
+    const q2 = new URLSearchParams(location.search);
+    const only = q2.get('only');
+    if (only) {
+        setTimeout(() => {
+            document.querySelectorAll('.pf-root > *').forEach((el) => {
+                if (!el.matches(only)) el.style.display = 'none';
+            });
+            const t = document.querySelector(only);
+            if (t && t.classList.contains('pf-work')) {
+                t.classList.add('pf-pin-off');
+                t.style.height = 'auto';
+                const st2 = document.createElement('style');
+                st2.textContent = '.pf-work-row{flex-wrap:wrap !important;justify-content:center}';
+                document.head.appendChild(st2);
+            }
+        }, 80);
+    }
 }
