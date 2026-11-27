@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عَنبَر — عطور فاخرة مصنوعة يدوياً</title>
+<meta name="description" content="موقع تجريبي: متجر عطور فاخر باللغة العربية. من تصميم وتطوير ياسين باسم.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #0a0a0c; --bg2: #121216; --ink: #f2ead8; --mut: #9b917c;
+    --gold: #d4af37; --gold2: #f0d98c; --card: #141419;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: Tajawal, sans-serif; overflow-x: hidden; }
+h1, h2, .amiri { font-family: Amiri, serif; }
+::selection { background: var(--gold); color: #161207; }
+
+.veil { position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+        radial-gradient(60vw 50vh at 85% -10%, rgba(212,175,55,.14), transparent 60%),
+        radial-gradient(50vw 40vh at 8% 110%, rgba(212,175,55,.08), transparent 60%); }
+
+nav { position: fixed; top: 0; right: 0; left: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 5vw; backdrop-filter: blur(10px); background: rgba(10,10,12,.6); border-bottom: 1px solid rgba(212,175,55,.16); }
+.logo { font-family: Amiri, serif; font-size: 26px; font-weight: 700; color: var(--gold2); letter-spacing: .02em; }
+nav .links { display: flex; gap: 26px; }
+nav a { color: var(--mut); text-decoration: none; font-size: 14.5px; font-weight: 500; transition: color .25s; }
+nav a:hover { color: var(--gold2); }
+.cart-pill { border: 1px solid var(--gold); color: var(--gold2) !important; border-radius: 999px; padding: 8px 20px !important; }
+@media (max-width: 640px) { nav .links a:not(.cart-pill) { display: none; } }
+
+header { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 130px 5vw 70px; position: relative; }
+.bottle { width: 130px; height: 220px; margin-bottom: 34px; position: relative; animation: float 6s ease-in-out infinite alternate; filter: drop-shadow(0 24px 44px rgba(212,175,55,.25)); }
+@keyframes float { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-16px) rotate(1.5deg); } }
+.bottle .cap { width: 44px; height: 34px; margin: 0 auto; background: linear-gradient(135deg, var(--gold), #8a6d1c); border-radius: 8px 8px 3px 3px; }
+.bottle .neck { width: 26px; height: 16px; margin: 0 auto; background: #2a2a30; }
+.bottle .body { width: 130px; height: 160px; margin: 0 auto; border-radius: 18px 18px 26px 26px; position: relative; overflow: hidden;
+    background: linear-gradient(160deg, rgba(212,175,55,.28), rgba(20,20,25,.9) 45%); border: 1px solid rgba(212,175,55,.5); }
+.bottle .body::after { content: ''; position: absolute; inset: auto 0 0; height: 62%;
+    background: linear-gradient(180deg, rgba(212,175,55,.5), rgba(138,109,28,.85)); animation: swish 5s ease-in-out infinite alternate; }
+@keyframes swish { from { transform: translateY(0); } to { transform: translateY(4px); } }
+.bottle .shine { position: absolute; top: 8px; right: 14px; width: 14px; height: 120px; border-radius: 10px; background: rgba(255,255,255,.16); transform: rotate(6deg); }
+
+.eyebrow { color: var(--gold); letter-spacing: .3em; font-size: 13px; font-weight: 500; margin-bottom: 20px; }
+h1 { font-size: clamp(46px, 9vw, 104px); font-weight: 700; line-height: 1.15; }
+h1 span { color: var(--gold2); }
+.sub { margin-top: 22px; max-width: 540px; color: var(--mut); font-size: 17px; line-height: 2; font-weight: 300; }
+.btn-row { margin-top: 36px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.btn { text-decoration: none; font-weight: 800; font-size: 14.5px; padding: 15px 32px; border-radius: 999px; transition: transform .25s, box-shadow .25s; }
+.btn-gold { background: linear-gradient(135deg, var(--gold), #b8912a); color: #171204; box-shadow: 0 10px 30px rgba(212,175,55,.3); }
+.btn-gold:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(212,175,55,.42); }
+.btn-line { border: 1px solid rgba(242,234,216,.28); color: var(--ink); }
+.btn-line:hover { border-color: var(--gold); transform: translateY(-3px); }
+
+.strip { border-block: 1px solid rgba(212,175,55,.18); background: var(--bg2); padding: 15px 0; overflow: hidden; }
+.strip-track { display: flex; gap: 40px; width: max-content; animation: marq 24s linear infinite; }
+.strip span { font-family: Amiri, serif; font-size: 19px; color: var(--mut); white-space: nowrap; }
+.strip b { color: var(--gold2); font-weight: 700; }
+@keyframes marq { to { transform: translateX(50%); } }
+
+section { max-width: 1150px; margin: 0 auto; padding: 105px 5vw 20px; position: relative; z-index: 1; }
+.sec-head { text-align: center; margin-bottom: 56px; }
+.sec-head .kick { color: var(--gold); font-size: 13px; letter-spacing: .26em; font-weight: 500; }
+h2 { margin-top: 14px; font-size: clamp(32px, 5.4vw, 52px); font-weight: 700; }
+h2 span { color: var(--gold2); }
+
+.scents { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 26px; }
+.scent { background: var(--card); border: 1px solid rgba(212,175,55,.16); border-radius: 22px; padding: 30px; position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.2,.7,.3,1), border-color .35s; }
+.scent::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.06) 45%, transparent 60%); transform: translateX(120%); transition: transform .8s ease; }
+.scent:hover::after { transform: translateX(-120%); }
+.scent:hover { transform: translateY(-8px); border-color: rgba(212,175,55,.55); }
+.scent .no { font-family: Amiri, serif; color: rgba(212,175,55,.4); font-size: 44px; line-height: 1; }
+.scent h3 { font-family: Amiri, serif; font-size: 28px; margin: 12px 0 4px; color: var(--gold2); }
+.scent .fam { color: var(--gold); font-size: 12.5px; letter-spacing: .18em; font-weight: 500; }
+.scent p { color: var(--mut); font-size: 14.5px; line-height: 1.9; margin: 12px 0 22px; font-weight: 300; }
+.scent .row { display: flex; justify-content: space-between; align-items: center; }
+.price { font-family: Amiri, serif; font-size: 23px; color: var(--ink); }
+.add { border: 1px solid rgba(212,175,55,.5); background: none; color: var(--gold2); border-radius: 999px; padding: 9px 20px; font-size: 13px; font-family: Tajawal, sans-serif; font-weight: 500; cursor: pointer; transition: all .25s; }
+.add:hover { background: var(--gold); color: #171204; }
+
+/* notes pyramid */
+.pyramid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+.note { border-right: 2px solid rgba(212,175,55,.4); padding: 6px 22px 6px 0; }
+.note h4 { font-family: Amiri, serif; font-size: 21px; color: var(--gold2); margin-bottom: 6px; }
+.note p { color: var(--mut); font-size: 14px; line-height: 1.9; font-weight: 300; }
+
+.quote { text-align: center; padding-block: 120px; }
+.quote p { font-family: Amiri, serif; font-size: clamp(24px, 4.4vw, 42px); max-width: 760px; margin: 0 auto; line-height: 1.9; }
+.quote b { color: var(--gold2); font-weight: 700; }
+
+footer { margin-top: 100px; border-top: 1px solid rgba(212,175,55,.16); background: var(--bg2); padding: 54px 5vw 36px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: center; position: relative; z-index: 1; }
+footer .big { font-family: Amiri, serif; font-size: 32px; color: var(--gold2); }
+footer p { color: var(--mut); font-size: 13.5px; font-weight: 300; }
+
+[data-rv] { opacity: 0; transform: translateY(32px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.3,1); transition-delay: var(--d, 0s); }
+[data-rv].in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-rv] { opacity: 1; transform: none; } .strip-track, .bottle { animation: none; } }
+</style>
+</head>
+<body>
+<div class="veil"></div>
+
+<nav>
+    <span class="logo">عَنبَر</span>
+    <div class="links">
+        <a href="#scents">المجموعة</a>
+        <a href="#notes">النفحات</a>
+        <a href="#house">الدار</a>
+        <a href="#scents" class="cart-pill">اطلب الآن</a>
+    </div>
+</nav>
+
+<header>
+    <div class="bottle" aria-hidden="true">
+        <div class="cap"></div><div class="neck"></div>
+        <div class="body"><div class="shine"></div></div>
+    </div>
+    <p class="eyebrow" data-rv>دار عطور · تصنيع يدوي · دفعات محدودة</p>
+    <h1 data-rv style="--d:.1s">عطرٌ يُروى<br><span>كما تُروى الحكايات</span></h1>
+    <p class="sub" data-rv style="--d:.2s">نقطّر العود والعنبر والزهور البيضاء في دفعات صغيرة لا تتجاوز مئة قارورة. كل عطر يحمل رقمه وتاريخ تقطيره، ولا يُعاد إنتاجه أبداً.</p>
+    <div class="btn-row" data-rv style="--d:.3s">
+        <a class="btn btn-gold" href="#scents">اكتشف المجموعة</a>
+        <a class="btn btn-line" href="#house">قصة الدار</a>
+    </div>
+</header>
+
+<div class="strip"><div class="strip-track">
+    <span>عود <b>كمبودي</b></span><span>·</span><span>عنبر <b>رمادي</b></span><span>·</span><span>ورد <b>طائفي</b></span><span>·</span><span>مسك <b>أبيض</b></span><span>·</span><span>زعفران <b>إيراني</b></span><span>·</span>
+    <span>عود <b>كمبودي</b></span><span>·</span><span>عنبر <b>رمادي</b></span><span>·</span><span>ورد <b>طائفي</b></span><span>·</span><span>مسك <b>أبيض</b></span><span>·</span><span>زعفران <b>إيراني</b></span><span>·</span>
+</div></div>
+
+<section id="scents">
+    <div class="sec-head" data-rv>
+        <span class="kick">المجموعة الحالية</span>
+        <h2>ثلاث دفعات، <span>مئة قارورة لكلٍّ منها</span></h2>
+    </div>
+    <div class="scents">
+        <article class="scent" data-rv>
+            <span class="no">٠١</span>
+            <h3>ليل العود</h3>
+            <p class="fam">شرقي · خشبي</p>
+            <p>عود كمبودي معتّق عشر سنوات على قاعدة من الجلد والبخور. عطر المساءات الطويلة والمجالس الهادئة.</p>
+            <div class="row"><span class="price">٨٥٠ ج.م</span><button class="add" type="button">أضِف إلى السلة</button></div>
+        </article>
+        <article class="scent" data-rv style="--d:.1s">
+            <span class="no">٠٢</span>
+            <h3>فجر الطائف</h3>
+            <p class="fam">زهري · ناعم</p>
+            <p>ورد طائفي يُقطف قبل شروق الشمس، يعانقه المسك الأبيض ولمسة من الزعفران. نقاءٌ يشبه أول النهار.</p>
+            <div class="row"><span class="price">٦٤٠ ج.م</span><button class="add" type="button">أضِف إلى السلة</button></div>
+        </article>
+        <article class="scent" data-rv style="--d:.2s">
+            <span class="no">٠٣</span>
+            <h3>عنبر الصحراء</h3>
+            <p class="fam">عنبري · دافئ</p>
+            <p>عنبر رمادي وفانيليا مدخّنة ورمال دافئة بعد الغروب. الأثر يبقى على المعطف أياماً.</p>
+            <div class="row"><span class="price">٧٢٠ ج.م</span><button class="add" type="button">أضِف إلى السلة</button></div>
+        </article>
+    </div>
+</section>
+
+<section id="notes">
+    <div class="sec-head" data-rv>
+        <span class="kick">هرم العطر</span>
+        <h2>كيف يتنفس العطر <span>على الجلد</span></h2>
+    </div>
+    <div class="pyramid">
+        <div class="note" data-rv><h4>الافتتاحية</h4><p>برغموت وزعفران: شرارة أولى تختفي خلال ربع ساعة وتترك الباب مفتوحاً.</p></div>
+        <div class="note" data-rv style="--d:.1s"><h4>القلب</h4><p>ورد طائفي وياسمين: شخصية العطر الحقيقية، تسكن الجلد أربع ساعات.</p></div>
+        <div class="note" data-rv style="--d:.2s"><h4>القاعدة</h4><p>عود وعنبر ومسك: الذاكرة التي يتركها العطر في الغرفة بعد رحيلك.</p></div>
+    </div>
+</section>
+
+<section class="quote" id="house">
+    <p data-rv>«بدأنا بقطارةٍ واحدة وورثةٍ من العطّارين. اليوم تغيّرت الأدوات — <b>والصبر هو هو.</b>»</p>
+</section>
+
+<footer>
+    <div>
+        <p class="big">عَنبَر</p>
+        <p>تُقطَّر كل خميس · شحن لكل المحافظات</p>
+    </div>
+    <p>موقع تجريبي من تصميم وتطوير <b style="color:var(--gold2)">ياسين باسم</b> · yassin2580yb.github.io</p>
+</footer>
+
+<script>
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('[data-rv]').forEach((el) => io.observe(el));
+document.querySelectorAll('.add').forEach((b) => b.addEventListener('click', () => {
+    const t = b.textContent;
+    b.textContent = 'تمت الإضافة ✓'; b.style.background = 'var(--gold)'; b.style.color = '#171204';
+    setTimeout(() => { b.textContent = t; b.style.background = ''; b.style.color = ''; }, 1400);
+}));
+</script>
+</body>
+</html>

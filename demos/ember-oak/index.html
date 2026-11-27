@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember & Oak — Small-Batch Coffee Roasters</title>
+<meta name="description" content="Concept site: a cinematic landing page for a small-batch coffee roastery. Built by Yassin Bassem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600;9..144,900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #0d0806; --bg2: #17100b; --ink: #f3e9dd; --mut: #a89880;
+    --ember: #ff7a3d; --ember2: #ffb15e; --card: #1c130d;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: Inter, sans-serif; overflow-x: hidden; }
+::selection { background: var(--ember); color: #14090a; }
+h1, h2, .serif { font-family: Fraunces, serif; }
+
+/* grain + ember glow */
+.grain { position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .5; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.glow { position: fixed; left: 50%; top: -30vh; width: 90vw; height: 80vh; transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(255,122,61,.22), transparent 60%); pointer-events: none; z-index: 0; }
+
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 5vw; backdrop-filter: blur(10px); background: rgba(13,8,6,.55); border-bottom: 1px solid rgba(243,233,221,.07); }
+.logo { font-family: Fraunces, serif; font-weight: 900; font-size: 20px; letter-spacing: .02em; }
+.logo em { color: var(--ember); font-style: normal; }
+nav .links { display: flex; gap: 26px; }
+nav a { color: var(--mut); text-decoration: none; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; transition: color .25s; }
+nav a:hover { color: var(--ember2); }
+.cta-nav { border: 1px solid var(--ember); border-radius: 999px; padding: 8px 18px !important; color: var(--ember2) !important; }
+@media (max-width: 640px) { nav .links a:not(.cta-nav) { display: none; } }
+
+/* hero */
+header { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: relative; padding: 120px 5vw 60px; }
+.eyebrow { color: var(--ember2); letter-spacing: .34em; font-size: 12px; text-transform: uppercase; margin-bottom: 22px; }
+h1 { font-size: clamp(44px, 9vw, 110px); font-weight: 900; line-height: .98; letter-spacing: -0.01em; }
+h1 .thin { font-weight: 300; font-style: italic; color: var(--ember2); }
+.sub { margin-top: 26px; max-width: 520px; color: var(--mut); font-size: 16px; line-height: 1.7; }
+.btn-row { margin-top: 38px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.btn { text-decoration: none; font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; padding: 15px 30px; border-radius: 999px; transition: transform .25s, box-shadow .25s, background .25s; }
+.btn-fire { background: linear-gradient(135deg, var(--ember), #ff5f2e); color: #1a0d07; box-shadow: 0 8px 30px rgba(255,122,61,.35); }
+.btn-fire:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(255,122,61,.5); }
+.btn-ghost { border: 1px solid rgba(243,233,221,.25); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--ember); transform: translateY(-3px); }
+
+/* steam beans */
+.bean { position: absolute; width: 26px; height: 36px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: linear-gradient(160deg, #3a2417, #241309); box-shadow: inset -3px -4px 8px rgba(0,0,0,.5), inset 2px 3px 6px rgba(255,150,80,.18); opacity: .8; }
+.bean::after { content: ''; position: absolute; left: 50%; top: 8%; bottom: 8%; width: 3px; transform: translateX(-50%);
+    border-radius: 3px; background: var(--bg); }
+.b1 { left: 12%; top: 26%; animation: drift 11s ease-in-out infinite alternate; }
+.b2 { right: 14%; top: 20%; transform: rotate(40deg); animation: drift 13s ease-in-out infinite alternate-reverse; }
+.b3 { left: 22%; bottom: 16%; transform: rotate(-30deg); animation: drift 9s ease-in-out infinite alternate; }
+.b4 { right: 24%; bottom: 22%; transform: rotate(15deg); animation: drift 12s ease-in-out infinite alternate-reverse; }
+@keyframes drift { from { translate: 0 0; rotate: -4deg; } to { translate: 14px -26px; rotate: 8deg; } }
+
+.scroll-cue { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); color: var(--mut); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.scroll-cue span { width: 1px; height: 42px; background: linear-gradient(var(--ember), transparent); animation: drip 1.8s ease-in-out infinite; }
+@keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+/* marquee */
+.marquee { border-block: 1px solid rgba(243,233,221,.1); padding: 16px 0; overflow: hidden; background: var(--bg2); }
+.marquee-track { display: flex; gap: 44px; width: max-content; animation: marq 22s linear infinite; }
+.marquee span { font-family: Fraunces, serif; font-size: 20px; color: var(--mut); white-space: nowrap; }
+.marquee b { color: var(--ember2); font-weight: 600; }
+@keyframes marq { to { transform: translateX(-50%); } }
+
+/* sections */
+section { padding: 110px 5vw; max-width: 1200px; margin: 0 auto; position: relative; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 54px; }
+h2 { font-size: clamp(30px, 5vw, 52px); font-weight: 600; }
+h2 em { color: var(--ember2); font-style: italic; font-weight: 300; }
+.sec-head p { color: var(--mut); font-size: 14px; letter-spacing: .1em; text-transform: uppercase; }
+
+/* roast cards */
+.roasts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 26px; }
+.roast { background: var(--card); border: 1px solid rgba(243,233,221,.08); border-radius: 22px; padding: 30px; position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.2,.7,.3,1), border-color .35s; }
+.roast:hover { transform: translateY(-8px); border-color: rgba(255,122,61,.45); }
+.roast::before { content: ''; position: absolute; inset: -40% -20% auto; height: 200px; background: radial-gradient(ellipse, var(--rc, rgba(255,122,61,.2)), transparent 70%); transition: opacity .4s; opacity: .7; }
+.roast:hover::before { opacity: 1; }
+.roast .tag { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ember2); }
+.roast h3 { font-family: Fraunces, serif; font-size: 28px; margin: 10px 0 4px; position: relative; }
+.roast .notes { color: var(--mut); font-size: 14px; line-height: 1.6; margin: 10px 0 22px; position: relative; }
+.roast .row { display: flex; justify-content: space-between; align-items: center; position: relative; }
+.price { font-family: Fraunces, serif; font-size: 24px; color: var(--ember2); }
+.add { border: 1px solid rgba(243,233,221,.2); background: none; color: var(--ink); border-radius: 999px; padding: 9px 18px; font-size: 12px; letter-spacing: .1em; cursor: pointer; transition: all .25s; font-family: Inter, sans-serif; }
+.add:hover { background: var(--ember); border-color: var(--ember); color: #1a0d07; }
+
+/* brew steps */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px; counter-reset: step; }
+.step { border-left: 2px solid rgba(255,122,61,.35); padding: 6px 0 6px 22px; }
+.step::before { counter-increment: step; content: '0' counter(step); font-family: Fraunces, serif; font-size: 40px; color: var(--ember); display: block; margin-bottom: 8px; font-weight: 300; }
+.step h4 { font-size: 17px; margin-bottom: 6px; }
+.step p { color: var(--mut); font-size: 13.5px; line-height: 1.65; }
+
+/* big quote */
+.quote { text-align: center; padding-block: 130px; }
+.quote p { font-family: Fraunces, serif; font-size: clamp(24px, 4.4vw, 44px); font-weight: 300; font-style: italic; max-width: 800px; margin: 0 auto; line-height: 1.4; }
+.quote b { color: var(--ember2); font-weight: 600; font-style: normal; }
+
+/* footer */
+footer { border-top: 1px solid rgba(243,233,221,.1); padding: 60px 5vw 40px; display: flex; justify-content: space-between; gap: 30px; flex-wrap: wrap; align-items: center; background: var(--bg2); }
+footer .big { font-family: Fraunces, serif; font-size: clamp(26px, 4vw, 40px); font-weight: 900; }
+footer .big em { color: var(--ember); font-style: normal; }
+footer p { color: var(--mut); font-size: 13px; }
+
+/* reveal */
+[data-rv] { opacity: 0; transform: translateY(34px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.3,1); transition-delay: var(--d, 0s); }
+[data-rv].in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-rv] { opacity: 1; transform: none; } .marquee-track, .bean, .scroll-cue span { animation: none; } }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="glow"></div>
+
+<nav>
+    <span class="logo">Ember<em>&</em>Oak</span>
+    <div class="links">
+        <a href="#roasts">Roasts</a>
+        <a href="#brew">Brew Guide</a>
+        <a href="#story">Story</a>
+        <a href="#roasts" class="cta-nav">Order Beans</a>
+    </div>
+</nav>
+
+<header>
+    <div class="bean b1"></div><div class="bean b2"></div><div class="bean b3"></div><div class="bean b4"></div>
+    <p class="eyebrow" data-rv>Small-batch · Roasted weekly · Shipped fresh</p>
+    <h1 data-rv style="--d:.1s">COFFEE THAT<br><span class="thin">tastes like fire</span></h1>
+    <p class="sub" data-rv style="--d:.2s">We roast single-origin lots in 12-kilo batches, dial every curve by hand, and ship within 24 hours of the roast. Nothing sits on a shelf.</p>
+    <div class="btn-row" data-rv style="--d:.3s">
+        <a class="btn btn-fire" href="#roasts">Shop the Roasts</a>
+        <a class="btn btn-ghost" href="#brew">Learn to Brew</a>
+    </div>
+    <div class="scroll-cue">Scroll<span></span></div>
+</header>
+
+<div class="marquee"><div class="marquee-track">
+    <span>ETHIOPIA <b>GUJI</b></span><span>·</span><span>COLOMBIA <b>HUILA</b></span><span>·</span><span>BRAZIL <b>CERRADO</b></span><span>·</span><span>KENYA <b>AA</b></span><span>·</span><span>ROASTED <b>WEEKLY</b></span><span>·</span>
+    <span>ETHIOPIA <b>GUJI</b></span><span>·</span><span>COLOMBIA <b>HUILA</b></span><span>·</span><span>BRAZIL <b>CERRADO</b></span><span>·</span><span>KENYA <b>AA</b></span><span>·</span><span>ROASTED <b>WEEKLY</b></span><span>·</span>
+</div></div>
+
+<section id="roasts">
+    <div class="sec-head" data-rv>
+        <h2>This week's <em>roasts</em></h2>
+        <p>3 lots · roasted Thursday</p>
+    </div>
+    <div class="roasts">
+        <article class="roast" style="--rc:rgba(255,122,61,.22)" data-rv>
+            <span class="tag">Light Roast · Ethiopia</span>
+            <h3>Guji Sunrise</h3>
+            <p class="notes">Jasmine, apricot and bergamot. A washed heirloom lot that drinks like tea and finishes like honey.</p>
+            <div class="row"><span class="price">$19</span><button class="add" type="button">Add to cart</button></div>
+        </article>
+        <article class="roast" style="--rc:rgba(255,177,94,.2)" data-rv style="--d:.1s">
+            <span class="tag">Medium Roast · Colombia</span>
+            <h3>Huila Ember</h3>
+            <p class="notes">Caramelized sugar, red apple and cocoa. The everyday cup that never gets boring, hot or iced.</p>
+            <div class="row"><span class="price">$17</span><button class="add" type="button">Add to cart</button></div>
+        </article>
+        <article class="roast" style="--rc:rgba(200,90,40,.22)" data-rv style="--d:.2s">
+            <span class="tag">Dark Roast · Brazil</span>
+            <h3>Cerrado Smoke</h3>
+            <p class="notes">Dark chocolate, toasted hazelnut and a whisper of smoke. Built for espresso and moka pots.</p>
+            <div class="row"><span class="price">$16</span><button class="add" type="button">Add to cart</button></div>
+        </article>
+    </div>
+</section>
+
+<section id="brew">
+    <div class="sec-head" data-rv>
+        <h2>The four-minute <em>pour-over</em></h2>
+        <p>No gear beyond a dripper</p>
+    </div>
+    <div class="steps">
+        <div class="step" data-rv><h4>Bloom</h4><p>22g of coffee, medium-coarse. Wet with 50g of water at 94°C and swirl. Wait 45 seconds.</p></div>
+        <div class="step" data-rv style="--d:.08s"><h4>First pour</h4><p>Pour slow spirals to 200g. Keep the bed level, never touch the paper walls.</p></div>
+        <div class="step" data-rv style="--d:.16s"><h4>Second pour</h4><p>At 1:30, top up to 350g. A gentle spin of the dripper settles the grounds.</p></div>
+        <div class="step" data-rv style="--d:.24s"><h4>Drawdown</h4><p>Total time near 4:00. The bed should look flat. Sip black first, then judge it.</p></div>
+    </div>
+</section>
+
+<section class="quote" id="story">
+    <p data-rv>"We started with a popcorn popper in a garage. Ten years later the roaster is bigger — <b>the obsession is the same size.</b>"</p>
+</section>
+
+<footer>
+    <div>
+        <p class="big">Ember<em>&</em>Oak</p>
+        <p>Roasted every Thursday. Shipped everywhere.</p>
+    </div>
+    <p>Concept site designed & built by <b style="color:var(--ember2)">Yassin Bassem</b> · hello@yassin2580yb.github.io</p>
+</footer>
+
+<script>
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('[data-rv]').forEach((el) => io.observe(el));
+document.querySelectorAll('.add').forEach((b) => b.addEventListener('click', () => {
+    b.textContent = 'Added ✓'; b.style.background = 'var(--ember)'; b.style.borderColor = 'var(--ember)'; b.style.color = '#1a0d07';
+    setTimeout(() => { b.textContent = 'Add to cart'; b.style.background = ''; b.style.borderColor = ''; b.style.color = ''; }, 1400);
+}));
+</script>
+</body>
+</html>
