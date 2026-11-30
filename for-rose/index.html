@@ -53,7 +53,7 @@ img,video{display:block;max-width:100%}
   animation:kenburns 26s ease-in-out infinite alternate;will-change:transform}
 @keyframes kenburns{from{transform:scale(1) translateY(0)}to{transform:scale(1.12) translateY(-2%)}}
 #hero .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,5,8,.55) 0%,rgba(12,5,8,.05) 35%,rgba(12,5,8,.25) 62%,rgba(12,5,8,.92) 100%)}
-#hero .content{position:relative;z-index:2;text-align:center;padding:0 24px calc(48px + env(safe-area-inset-bottom));width:100%}
+#hero .content{position:relative;z-index:2;text-align:center;padding:0 24px calc(76px + env(safe-area-inset-bottom));width:100%}
 #hero .names{font-size:11px;letter-spacing:.5em;text-transform:uppercase;color:var(--blush);margin-bottom:14px;opacity:0}
 #hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(64px,21vw,120px);line-height:.95;
   background:linear-gradient(160deg,#fff 20%,var(--blush) 60%,var(--rose) 100%);
@@ -121,7 +121,10 @@ h2{font-family:var(--serif);font-weight:700;font-size:clamp(30px,8vw,44px);text-
 #letter{text-align:center}
 .env{position:relative;width:min(320px,84vw);height:210px;margin:56px auto 0;cursor:pointer;filter:drop-shadow(0 24px 50px rgba(0,0,0,.55))}
 .env .body{position:absolute;inset:0;background:linear-gradient(160deg,#2a121b,#1a0b11);border:1px solid rgba(244,184,193,.28);border-radius:10px}
-.env .flap{position:absolute;left:0;right:0;top:0;height:105px;z-index:3;
+.env .pocket{position:absolute;inset:0;z-index:3;border-radius:10px;
+  background:linear-gradient(160deg,#2a121b,#1a0b11);border:1px solid rgba(244,184,193,.28);
+  clip-path:polygon(0 0,50% 62%,100% 0,100% 100%,0 100%)}
+.env .flap{position:absolute;left:0;right:0;top:0;height:105px;z-index:4;
   background:linear-gradient(180deg,#3a1a26,#24101a);border:1px solid rgba(244,184,193,.28);
   clip-path:polygon(0 0,100% 0,50% 100%);border-radius:10px 10px 0 0;
   transform-origin:top;transition:transform .9s cubic-bezier(.4,0,.2,1)}
@@ -131,8 +134,8 @@ h2{font-family:var(--serif);font-weight:700;font-size:clamp(30px,8vw,44px);text-
 .env .paper .script{font-family:var(--script);font-size:24px;color:var(--rose-deep)}
 .env .paper .sig{font-family:var(--script);font-size:26px;color:var(--rose-deep);text-align:right;margin-top:10px}
 .env.open .flap{transform:rotateX(178deg)}
-.env.open .paper{transform:translateY(-118%) rotate(-1.5deg);max-height:none}
-.env .seal{position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:4;width:52px;height:52px;border-radius:50%;
+.env.open .paper{transform:translateY(-118%) rotate(-1.5deg);max-height:none;z-index:6}
+.env .seal{position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:5;width:52px;height:52px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#ff7d92,var(--rose-deep) 70%);display:flex;align-items:center;justify-content:center;
   font-family:var(--script);color:#fff;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:opacity .5s,transform .5s}
 .env.open .seal{opacity:0;transform:translateX(-50%) scale(.4)}
@@ -286,6 +289,7 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
       <p style="margin-top:8px">I love you. Yesterday, today, and every day after.</p>
       <div class="sig">Yassin</div>
     </div>
+    <div class="pocket"></div>
     <div class="flap"></div>
     <div class="seal">R</div>
   </div>
