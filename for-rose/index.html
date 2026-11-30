@@ -390,7 +390,6 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
     <p class="sub">Whatever you write here goes straight to him. No one else can ever read it.</p>
   </div>
   <div class="form reveal">
-    <input type="text" id="wName" maxlength="60" placeholder="Your name (or leave it a mystery)" autocomplete="off">
     <textarea id="wMsg" maxlength="1200" placeholder="Tell him anything&hellip;"></textarea>
     <button class="send" id="wSend" type="button">Send to Yassin</button>
     <div class="status" id="wStatus"></div>
@@ -521,7 +520,6 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
   var wBusy = false;
   wSend.addEventListener('click', function(){
     if (wBusy) return;
-    var name = document.getElementById('wName').value.trim();
     var msg = document.getElementById('wMsg').value.trim();
     if (!msg){
       wStatus.textContent = 'write something first, beautiful';
@@ -533,7 +531,7 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
       method: 'POST',
       headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY,
                  'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-      body: JSON.stringify({ name: name || 'Rose', message: msg })
+      body: JSON.stringify({ name: 'Rose', message: msg })
     }).then(function(r){
       if (!r.ok) throw new Error('bad');
       wStatus.textContent = 'on its way to Yassin';
