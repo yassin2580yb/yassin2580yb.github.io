@@ -8,7 +8,7 @@
 <meta name="description" content="A love letter, built as a place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Great+Vibes&family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Great+Vibes&family=Inter:wght@200;300;400;500&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0c0508; --bg2:#160a10; --rose:#e5566f; --rose-deep:#a62b44;
@@ -203,6 +203,46 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.2s !important}
 }
+/* ---------- remembrance ---------- */
+#remembrance{--gold:#d8b26a;text-align:center;background:radial-gradient(90% 60% at 50% 0%,#171008 0%,var(--bg) 70%)}
+#remembrance .ar{font-family:'Amiri',serif;direction:rtl}
+.rem-kicker{color:var(--gold)!important}
+.candle{width:26px;height:40px;margin:0 auto 22px;position:relative}
+.candle .flame{position:absolute;left:50%;top:0;width:14px;height:22px;transform:translateX(-50%);
+  background:radial-gradient(50% 60% at 50% 65%,#fff7d6 0%,#f5c86a 45%,rgba(216,178,106,0) 75%);
+  border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:flick 2.4s ease-in-out infinite;transform-origin:50% 100%}
+.candle .glow{position:absolute;left:50%;top:-24px;width:90px;height:90px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(216,178,106,.28) 0%,rgba(216,178,106,0) 65%)}
+.candle .wick{position:absolute;left:50%;top:21px;width:2px;height:5px;background:#5a4632;transform:translateX(-50%)}
+.candle .body{position:absolute;left:50%;bottom:0;width:16px;height:14px;transform:translateX(-50%);
+  background:linear-gradient(#efe3cd,#cbb591);border-radius:2px 2px 4px 4px}
+@keyframes flick{0%,100%{transform:translateX(-50%) scale(1)}25%{transform:translateX(-52%) scale(.96,1.04)}50%{transform:translateX(-48%) scale(1.03,.97)}75%{transform:translateX(-51%) scale(.98,1.02)}}
+.rem-title{font-family:'Amiri',serif;font-size:32px;font-weight:700;line-height:1.7}
+.rem-sub{margin-top:10px;color:var(--dim);font-size:19px}
+.rem-date{margin-top:8px;color:var(--gold);font-size:16px}
+.rem-photo{max-width:270px;margin:26px auto 0;padding:8px;background:#f5efe4;border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.rem-photo img{border-radius:2px}
+.rem-photo figcaption{font-family:'Amiri',serif;direction:rtl;color:#4a3a28;font-size:15px;padding-top:7px}
+.khatma{margin:44px auto 0;background:var(--bg2);border:1px solid rgba(216,178,106,.22);border-radius:18px;padding:28px 20px;max-width:430px}
+.khatma h3{font-family:'Amiri',serif;direction:rtl;font-size:24px;font-weight:700}
+.khatma .hint{color:var(--dim);font-size:15px;margin-top:6px}
+.pagebox{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:20px;direction:rtl}
+.pagebox button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(216,178,106,.45);background:transparent;color:var(--gold);font-size:22px;line-height:1;cursor:pointer}
+.pagebox button:active{background:rgba(216,178,106,.15)}
+.pageno input{width:84px;background:transparent;border:none;border-bottom:1px solid rgba(216,178,106,.45);color:var(--cream);font-family:'Amiri',serif;font-size:34px;text-align:center;outline:none;-moz-appearance:textfield}
+.pageno input::-webkit-outer-spin-button,.pageno input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pageno span{display:block;color:var(--dim);font-size:13px;margin-top:2px;font-family:'Amiri',serif}
+.kwho{margin-top:16px;font-size:16px;color:var(--blush)}
+.kwho:empty{display:none}
+.kbtnrow{display:flex;gap:10px;justify-content:center;margin-top:16px;direction:rtl}
+.kbtnrow button{flex:1;max-width:160px;padding:12px 8px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-family:'Amiri',serif;font-size:16px;cursor:pointer}
+.kbtnrow button:active{background:rgba(216,178,106,.15)}
+.kread{display:inline-block;margin-top:16px;padding:12px 26px;border-radius:999px;background:var(--gold);color:#1c1206;font-family:'Amiri',serif;font-size:16px;font-weight:700;text-decoration:none}
+.kstat{margin-top:12px;font-size:13px;color:var(--gold);min-height:18px}
+.kdone{margin-top:8px;font-size:15px;color:var(--dim)}
+.dua{margin-top:40px;padding:0 8px}
+.dua p{font-family:'Amiri',serif;direction:rtl;font-size:21px;line-height:2.2;color:#e8dcc4}
+.dua .ameen{margin-top:14px;color:var(--gold);font-size:22px;font-family:'Amiri',serif}
 </style>
 </head>
 <body>
@@ -382,6 +422,45 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
   </div>
 </section>
 
+<!-- remembrance -->
+<section id="remembrance">
+  <div class="reveal">
+    <div class="candle"><div class="glow"></div><div class="flame"></div><div class="wick"></div><div class="body"></div></div>
+    <div class="kicker rem-kicker">in loving memory</div>
+    <h2 class="rem-title ar">على روح والدكِ الغالي</h2>
+    <p class="rem-sub ar">رحمه الله وتغمّده بواسع رحمته، وأسكنه فسيح جناته</p>
+    <p class="rem-date ar" id="remDate"></p>
+    <figure class="rem-photo">
+      <img src="father.jpg" alt="رزان مع والدها" loading="lazy">
+      <figcaption>مع بابا، رحمة الله عليه</figcaption>
+    </figure>
+  </div>
+  <div class="khatma reveal">
+    <h3 class="ar">ختمة قرآن على روحه</h3>
+    <p class="hint ar">كل واحد فينا يكمّل من آخر صفحة التاني وصلها</p>
+    <div class="pagebox">
+      <button id="kPlus" type="button" aria-label="زيادة">+</button>
+      <div class="pageno">
+        <input id="kPage" type="number" min="0" max="604" inputmode="numeric" value="0">
+        <span>صفحة من ٦٠٤</span>
+      </div>
+      <button id="kMinus" type="button" aria-label="نقصان">−</button>
+    </div>
+    <div class="kwho ar" id="kWho"></div>
+    <div class="kbtnrow">
+      <button id="kRazan" type="button">رزان قريت لحد هنا</button>
+      <button id="kYassin" type="button">ياسين قريت لحد هنا</button>
+    </div>
+    <a class="kread ar" id="kRead" href="#" target="_blank" rel="noopener">كمّل القراية من الصفحة الجاية</a>
+    <div class="kstat ar" id="kStat"></div>
+    <div class="kdone ar" id="kDone"></div>
+  </div>
+  <div class="dua reveal">
+    <p>اللهم اغفر له وارحمه، وعافِه واعفُ عنه، وأكرم نزله ووسّع مدخله، واغسله بالماء والثلج والبرد، ونقِّه من الخطايا كما يُنقَّى الثوب الأبيض من الدنس. اللهم أبدله داراً خيراً من داره، وأهلاً خيراً من أهله، وأدخله الجنة بغير حساب. اللهم اجعل قبره روضة من رياض الجنة، وارفع درجته في علّيين، واجمعنا به في جنات النعيم.</p>
+    <div class="ameen">آمين</div>
+  </div>
+</section>
+
 <!-- write to yassin -->
 <section id="write">
   <div class="reveal">
@@ -547,6 +626,66 @@ footer .script{font-family:var(--script);font-size:20px;text-transform:none;lett
       wBusy = false; wSend.disabled = false;
     });
   });
+
+  /* remembrance: shared quran khatma */
+  (function(){
+    var K_URL = SB_URL + '/rest/v1/rose_khatmah';
+    var K_H = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+    var kPage = document.getElementById('kPage'), kWho = document.getElementById('kWho'),
+        kStat = document.getElementById('kStat'), kDone = document.getElementById('kDone'),
+        kRead = document.getElementById('kRead');
+    var state = { page: 0, last_reader: '', khatmas: 0 }, kBusy = false;
+    function toAr(n){ return String(n).replace(/\d/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+    (function(){
+      var now = new Date(), y = now.getFullYear() - 2020;
+      if (now.getMonth() < 11 || (now.getMonth() === 11 && now.getDate() < 1)) y--;
+      var d = document.getElementById('remDate');
+      if (now.getMonth() === 11 && now.getDate() === 1)
+        d.textContent = 'النهاردة ذكراه · ' + toAr(y) + ' سنين في القلب';
+      else
+        d.textContent = '١ ديسمبر ٢٠٢٠ · ' + toAr(y) + ' سنين في القلب';
+    })();
+    function render(){
+      kPage.value = state.page;
+      if (state.last_reader === 'yassin') kWho.textContent = 'آخر قراية: ياسين · يا رزان، كمّلي من صفحة ' + toAr(state.page + 1);
+      else if (state.last_reader === 'razan') kWho.textContent = 'آخر قراية: رزان · يا ياسين، كمّل من صفحة ' + toAr(state.page + 1);
+      else kWho.textContent = 'أول صفحة مستنياكم';
+      kRead.href = 'https://quran.com/page/' + Math.min(604, state.page + 1);
+      kDone.textContent = state.khatmas > 0 ? 'ختمات مكتملة على روحه: ' + toAr(state.khatmas) + ' · تقبّل الله' : '';
+    }
+    function load(){
+      fetch(K_URL + '?id=eq.1&select=page,last_reader,khatmas', { headers: K_H })
+        .then(function(r){ return r.json(); })
+        .then(function(rows){ if (rows && rows[0]){ state = rows[0]; render(); } })
+        .catch(function(){});
+    }
+    function save(reader){
+      if (kBusy) return;
+      var p = parseInt(kPage.value, 10);
+      if (isNaN(p) || p < 0) p = 0; if (p > 604) p = 604;
+      kBusy = true;
+      var done = (p >= 604);
+      var body = { page: done ? 0 : p, last_reader: reader, khatmas: state.khatmas + (done ? 1 : 0), updated_at: new Date().toISOString() };
+      fetch(K_URL + '?id=eq.1', { method: 'PATCH',
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify(body) })
+      .then(function(r){
+        if (!r.ok) throw new Error('bad');
+        state.page = body.page; state.last_reader = reader; state.khatmas = body.khatmas;
+        render();
+        kStat.textContent = done ? 'تمت الختمة كاملة، تقبّل الله منكم · بدأت ختمة جديدة على روحه' : 'اتسجّلت · صفحة ' + toAr(p);
+        setTimeout(function(){ kStat.textContent = ''; }, 6000);
+      })
+      .catch(function(){ kStat.textContent = 'محصلتش، جرب تاني'; })
+      .finally(function(){ kBusy = false; });
+    }
+    document.getElementById('kPlus').addEventListener('click', function(){ kPage.value = Math.min(604, (parseInt(kPage.value, 10) || 0) + 1); });
+    document.getElementById('kMinus').addEventListener('click', function(){ kPage.value = Math.max(0, (parseInt(kPage.value, 10) || 0) - 1); });
+    document.getElementById('kYassin').addEventListener('click', function(){ save('yassin'); });
+    document.getElementById('kRazan').addEventListener('click', function(){ save('razan'); });
+    load();
+    setInterval(load, 30000);
+  })();
 
   /* falling petals in finale */
   var pc = document.getElementById('petals'), pctx = pc.getContext('2d');
