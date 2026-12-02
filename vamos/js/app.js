@@ -1,16 +1,16 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js';
-import * as P from './player.js';
-import * as S from './staff.js';
-import { landing } from './landing.js';
-import { login, signup, pending } from './auth.js';
-import { welcome } from './onboard.js';
-import { detect, foreground } from './push.js';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js';
-import * as T from './team.js';
-import * as C from './coach.js';
-import { playerDetail } from './records.js';
-import { setPasswordPage } from './auth.js';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796246851';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796246851';
+import * as P from './player.js?v=1796246851';
+import * as S from './staff.js?v=1796246851';
+import { landing } from './landing.js?v=1796246851';
+import { login, signup, pending } from './auth.js?v=1796246851';
+import { welcome } from './onboard.js?v=1796246851';
+import { detect, foreground } from './push.js?v=1796246851';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796246851';
+import * as T from './team.js?v=1796246851';
+import * as C from './coach.js?v=1796246851';
+import { playerDetail } from './records.js?v=1796246851';
+import { setPasswordPage } from './auth.js?v=1796246851';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
