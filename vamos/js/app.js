@@ -4,6 +4,7 @@ import * as P from './player.js';
 import * as S from './staff.js';
 import { landing } from './landing.js';
 import { login, signup, pending } from './auth.js';
+import { welcome } from './onboard.js';
 import { detect, foreground } from './push.js';
 
 const PLAYER_NAV = [
@@ -77,6 +78,8 @@ async function route() {
     app.querySelector('#o').onclick = async () => { await signOut(); go('#/'); };
     return;
   }
+  if (path === '/welcome') { mounted = welcome(); app.appendChild(mounted); window.scrollTo(0, 0); return; }
+  if (!state.me.onboarded_at && (path.startsWith('/app') || path.startsWith('/staff'))) { location.replace('#/welcome'); return; }
   if (isStaffRoute && !staffish) { location.replace('#/app'); return; }
   if (path === '/staff' && role === 'player') { location.replace('#/app'); return; }
   if (path.startsWith('/app') && staffish && !path.startsWith('/app/profile')) { location.replace('#/staff'); return; }

@@ -1,4 +1,4 @@
-import { signIn, signUp, state } from './db.js';
+import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported } from './db.js';
 import { esc, icon, go, toast } from './ui.js';
 
 function art() {
@@ -6,6 +6,17 @@ function art() {
     <div class="c"><span class="kicker">Vamos Padel Academy</span>
     <div class="disp" style="font-size:52px;margin-top:14px;line-height:.86">CAME FOR PADEL.<br><span class="lime">STAYED FOR<br>THE PEOPLE.</span></div>
     <p class="muted" style="max-width:340px;margin-top:16px;line-height:1.6;font-size:14px">Book sessions, pay with InstaPay and read your coach's notes, all from your phone.</p></div></div>`;
+}
+
+const G = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.7l7.8 6.1C12.3 13.7 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.4 28.2a14.5 14.5 0 0 1 0-8.4l-7.8-6.1a23.9 23.9 0 0 0 0 20.6l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.5-2.1 15.5-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.9 2.3-6.4 0-11.7-4.2-13.6-10.1l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>`;
+
+function socialBlock() {
+  const pk = passkeySupported();
+  return `<div class="socials">
+    <button class="btn ghost wide social" id="gbtn">${G}<span>Continue with Google</span></button>
+    ${pk ? `<button class="btn ghost wide social" id="pkbtn"><span class="pki">◎</span><span>Sign in with Face ID</span></button>` : ''}
+    <div class="or"><span>or use your email</span></div>
+  </div>`;
 }
 
 export function login(params) {
@@ -16,6 +27,7 @@ export function login(params) {
       <img class="logo" src="img/logo.png" alt="Vamos">
       <h1>Welcome back</h1>
       <p class="sub">Sign in to book, pay and track your progress.</p>
+      ${socialBlock()}
       <form id="f">
         <label class="field"><span>Email</span><input class="inp" id="em" type="email" autocomplete="email" required placeholder="you@email.com"></label>
         <label class="field"><span>Password</span><input class="inp" id="pw" type="password" autocomplete="current-password" required placeholder="••••••••"></label>
@@ -43,6 +55,27 @@ export function login(params) {
       btn.disabled = false; btn.textContent = 'Sign in';
     }
   };
+  const gb = root.querySelector('#gbtn');
+  gb.onclick = async () => {
+    gb.disabled = true;
+    try { await signInWithGoogle(); }
+    catch (err) { toast(err.message || 'Google sign-in did not start', 'bad'); gb.disabled = false; }
+  };
+  const pkb = root.querySelector('#pkbtn');
+  if (pkb) pkb.onclick = async () => {
+    pkb.disabled = true;
+    try {
+      await signInPasskey();
+      const next = params?.get('next');
+      const dest = next || (state.me?.role === 'admin' || state.me?.role === 'coach' ? '/staff' : '/app');
+      location.hash = '#' + dest;
+      window.dispatchEvent(new CustomEvent('vamos-auth'));
+    } catch (err) {
+      toast(err.message, 'bad');
+      pkb.disabled = false;
+    }
+  };
+
   root.querySelector('#fp').onclick = async (e) => {
     e.preventDefault();
     const em = root.querySelector('#em').value.trim();
@@ -61,6 +94,8 @@ export function signup() {
       <img class="logo" src="img/logo.png" alt="Vamos">
       <h1>Join the academy</h1>
       <p class="sub">Create your account. The academy approves new players, usually the same day.</p>
+      <button class="btn ghost wide social" id="gbtn" style="margin-bottom:16px">${G}<span>Sign up with Google</span></button>
+      <div class="or" style="margin-bottom:16px"><span>or with your details</span></div>
       <form id="f">
         <label class="field"><span>Full name</span><input class="inp" id="nm" required autocomplete="name" placeholder="Your name"></label>
         <label class="field"><span>Email</span><input class="inp" id="em" type="email" required autocomplete="email" placeholder="you@email.com"></label>
@@ -72,6 +107,13 @@ export function signup() {
       <p class="alt">Already have an account? <a href="#/login">Sign in</a></p>
       <p class="alt" style="margin-top:22px"><a href="#/" style="color:var(--dim)">← Back to the academy</a></p>
     </div></div>`;
+
+  const gb2 = root.querySelector('#gbtn');
+  gb2.onclick = async () => {
+    gb2.disabled = true;
+    try { await signInWithGoogle(); }
+    catch (err) { toast(err.message || 'Google sign-in did not start', 'bad'); gb2.disabled = false; }
+  };
 
   root.querySelector('#f').onsubmit = async (e) => {
     e.preventDefault();

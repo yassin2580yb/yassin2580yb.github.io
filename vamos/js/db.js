@@ -1,7 +1,14 @@
 import { CFG } from './config.js';
 
 export const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'vamos-auth' },
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce',
+    storageKey: 'vamos-auth',
+    experimental: { passkey: true },
+  },
 });
 
 export const state = { session: null, me: null, settings: {}, unread: 0 };
@@ -36,6 +43,53 @@ export async function signUp(email, password, fullName, phone) {
   state.session = data.session;
   await loadMe();
   return state.me;
+}
+
+export async function signInWithGoogle() {
+  const redirectTo = location.origin + location.pathname;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw new Error(friendly(error.message));
+}
+
+export const passkeySupported = () =>
+  typeof window.PublicKeyCredential !== 'undefined' && !!(navigator.credentials && navigator.credentials.get) && typeof sb.auth.signInWithPasskey === 'function';
+
+export async function signInPasskey() {
+  const { data, error } = await sb.auth.signInWithPasskey();
+  if (error) throw new Error(passkeyMsg(error.message));
+  state.session = data.session;
+  await loadMe();
+  return state.me;
+}
+
+export async function registerPasskey() {
+  const { data, error } = await sb.auth.registerPasskey();
+  if (error) throw new Error(passkeyMsg(error.message));
+  return data;
+}
+
+export async function hasPasskey() {
+  try {
+    const { data, error } = await sb.auth.passkey.list();
+    return !error && (data || []).length > 0;
+  } catch { return false; }
+}
+
+export async function markOnboarded() {
+  if (!state.session) return;
+  const { error } = await sb.from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('id', state.session.user.id);
+  if (error) console.warn('onboard', error.message);
+  if (state.me) state.me.onboarded_at = new Date().toISOString();
+}
+
+function passkeyMsg(m = '') {
+  const s = m.toLowerCase();
+  if (s.includes('cancel') || s.includes('abort') || s.includes('not allowed')) return 'No passkey was used. You can still sign in with your password.';
+  if (s.includes('not supported')) return 'This browser cannot use passkeys. Sign in with your password instead.';
+  return m;
 }
 
 export async function signOut() {
