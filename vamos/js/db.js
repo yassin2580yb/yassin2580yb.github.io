@@ -1,4 +1,4 @@
-import { CFG } from './config.js?v=1796247738';
+import { CFG } from './config.js?v=1796249040';
 
 export const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
   auth: {
@@ -113,6 +113,8 @@ function passkeyMsg(err) {
   if (name === 'NotAllowedError' || s.includes('not allowed') || s.includes('timed out') || s.includes('cancel') || s.includes('abort'))
     return 'Face ID was dismissed or timed out. Tap again, or sign in with your password.';
   if (s.includes('passkey support is disabled') || s.includes('passkeys are disabled')) return 'Passkeys are switched off in the Supabase auth settings.';
+  if (s.includes('credential verification failed') || (err && err.code === 'webauthn_verification_failed'))
+    return 'This Face ID passkey is not registered with the academy any more. Delete it in your phone Passwords for yassin2580yb.github.io, sign in with your password, then add Face ID again from your profile.';
   if (s.includes('invalid') || s.includes('verif') || s.includes('challenge')) return 'The server rejected the passkey (' + raw.slice(0, 90) + ').';
   return raw ? (name ? name + ': ' : '') + raw.slice(0, 120) : 'Passkey sign-in failed for an unknown reason.';
 }

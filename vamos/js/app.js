@@ -1,16 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796247738';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796247738';
-import * as P from './player.js?v=1796247738';
-import * as S from './staff.js?v=1796247738';
-import { landing } from './landing.js?v=1796247738';
-import { login, signup, pending } from './auth.js?v=1796247738';
-import { welcome } from './onboard.js?v=1796247738';
-import { detect, foreground } from './push.js?v=1796247738';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796247738';
-import * as T from './team.js?v=1796247738';
-import * as C from './coach.js?v=1796247738';
-import { playerDetail } from './records.js?v=1796247738';
-import { setPasswordPage } from './auth.js?v=1796247738';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796249040';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796249040';
+import * as P from './player.js?v=1796249040';
+import * as S from './staff.js?v=1796249040';
+import { landing } from './landing.js?v=1796249040';
+import { login, signup, pending } from './auth.js?v=1796249040';
+import { welcome } from './onboard.js?v=1796249040';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796249040';
+import { detect, foreground } from './push.js?v=1796249040';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796249040';
+import * as T from './team.js?v=1796249040';
+import * as C from './coach.js?v=1796249040';
+import { playerDetail } from './records.js?v=1796249040';
+import { setPasswordPage } from './auth.js?v=1796249040';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -180,11 +181,19 @@ function mountShell(app, { title, sub, node }, path) {
     openModal({
       title: 'Menu',
       body: `<div class="list">${nav.slice(4).map(([h, l, i]) => `<a class="item" href="#${h}" data-close>${icon(i, 18)}<div class="body"><b>${l}</b></div></a>`).join('')}
+        <a class="item" href="#" id="mpk">${icon('user', 18)}<div class="body"><b>Face ID / passkey</b></div></a>
         <a class="item" href="#/" data-close>${icon('home', 18)}<div class="body"><b>Academy site</b></div></a>
         <a class="item" href="#" id="mo">${icon('logout', 18)}<div class="body"><b>Sign out</b></div></a></div>`,
     });
     setTimeout(() => {
       document.querySelectorAll('[data-close]').forEach((a) => a.addEventListener('click', () => document.querySelector('.modal')?.remove()));
+      const mpk = document.querySelector('#mpk');
+      if (mpk) mpk.onclick = (ev) => {
+        ev.preventDefault();
+        document.querySelector('.modal')?.remove();
+        openModal({ title: 'Face ID / passkey', body: passkeyCardHTML() });
+        setTimeout(() => wirePasskeyCard(document), 0);
+      };
       const mo = document.querySelector('#mo');
       if (mo) mo.onclick = async (ev) => { ev.preventDefault(); await signOut(); go('#/'); };
     }, 0);
