@@ -1,0 +1,53 @@
+/* Vamos service worker: Firebase Cloud Messaging background push + light offline shell */
+importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+firebase.initializeApp({ apiKey: "AIzaSyAe8ZsNisPc2Gnu3O-d9_rXV-L0mBJ9T-0", authDomain: "vamos-padel-ed577.firebaseapp.com", projectId: "vamos-padel-ed577", storageBucket: "vamos-padel-ed577.firebasestorage.app", messagingSenderId: "478749806649", appId: "1:478749806649:web:71ef2fbd5db8c4872efde8" });
+const messaging = firebase.messaging();
+const SCOPE = self.registration.scope;
+
+messaging.onBackgroundMessage((payload) => {
+  const d = payload.data || {};
+  const title = d.title || "Vamos";
+  return self.registration.showNotification(title, {
+    body: d.body || "",
+    icon: d.icon || SCOPE + "icons/icon-192.png",
+    badge: d.badge || SCOPE + "icons/badge.png",
+    tag: d.nid || undefined,
+    data: { link: d.link || SCOPE, nid: d.nid },
+    vibrate: [120, 60, 120],
+    renotify: false,
+  });
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const link = (event.notification.data && event.notification.data.link) || SCOPE;
+  event.waitUntil((async () => {
+    const all = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.startsWith(SCOPE)) {
+        await c.focus();
+        c.postMessage({ type: "vamos-open", link });
+        return;
+      }
+    }
+    await clients.openWindow(link);
+  })());
+});
+
+const CACHE = "vamos-shell-v1";
+self.addEventListener("install", (e) => { self.skipWaiting(); });
+self.addEventListener("activate", (e) => { e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  await clients.claim();
+})()); });
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    const hit = await c.match(e.request);
+    const net = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    return hit || net;
+  })());
+});
