@@ -364,14 +364,14 @@ export async function paymentsPage() {
     </div>` : ''}
     <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
       <div><h3 style="margin:0;font-size:16px">Waiting for confirmation (${pending.length})</h3>
-        <p class="tiny muted" style="margin:4px 0 0">InstaPay payments need the transfer screenshot before they can be confirmed.</p></div>
+        <p class="tiny muted" style="margin:4px 0 0">Check the InstaPay transfer on WhatsApp, then confirm here. Nothing is uploaded or stored.</p></div>
       <button class="btn ghost sm" id="manual">${icon('plus', 15)} Record cash payment</button>
     </div>
     <div class="list">${pending.length ? pending.map((p) => `
       <div class="item" style="flex-wrap:wrap"><div class="body"><b>${money(p.amount)} EGP · ${esc(nameOf(profs.map, p.player_id))}</b>
       <span>${esc(p.method)}${p.reference ? ' · ref ' + esc(p.reference) : ''}${p.note ? ' · ' + esc(p.note) : ''} · ${rel(p.created_at)}</span>
-      <span class="tiny muted">${p.proof_path ? 'Screenshot attached' : 'No screenshot yet'}${p.proof_checked ? ' · checked' : ''}</span></div>
-      <div class="acts"><button class="btn xs lime" data-c="${p.id}">${p.method === 'instapay' ? 'Check & confirm' : 'Confirm'}</button><button class="btn xs ghost" data-r="${p.id}">Reject</button></div></div>`).join('')
+      </div>
+      <div class="acts"><button class="btn xs lime" data-c="${p.id}">Confirm</button><button class="btn xs ghost" data-r="${p.id}">Reject</button></div></div>`).join('')
       : `<div class="empty"><b>Nothing pending</b>Player payment reports land here.</div>`}</div>
     <h3 style="margin:26px 0 12px;font-size:15px">History</h3>
     <div class="card tight tblwrap"><table class="tbl"><thead><tr><th>When</th><th>Player</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
@@ -382,9 +382,9 @@ export async function paymentsPage() {
     </tbody></table></div>`;
 
   node.querySelectorAll('[data-c]').forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
       const pay = pending.find((x) => x.id === b.dataset.c);
-      if (pay && pay.method === 'instapay') return proofModal(pay, profs.map, () => refresh());
+      if (pay && pay.method === 'instapay' && !(await confirmBox('Confirm this InstaPay payment?', `${money(pay.amount)} EGP from ${nameOf(profs.map, pay.player_id)}${pay.reference ? ' · ref ' + pay.reference : ''}. Confirm only after you checked the transfer on WhatsApp.`, 'Confirm payment'))) return;
       act(b.dataset.c, 'confirmed');
     };
   });
@@ -409,45 +409,6 @@ export async function paymentsPage() {
     });
   };
   return { title: 'Payments', sub: 'Confirm InstaPay, record cash', node };
-}
-
-function proofModal(pay, people, done) {
-  const m = openModal({
-    title: 'Confirm InstaPay payment', hint: `${money(pay.amount)} EGP from ${nameOf(people, pay.player_id)}`,
-    body: `
-      <div class="card" style="padding:12px;margin-bottom:12px">
-        <div class="tiny muted">Reference</div><b>${esc(pay.reference || 'none given')}</b>
-        ${pay.note ? `<div class="tiny muted" style="margin-top:6px">${esc(pay.note)}</div>` : ''}
-      </div>
-      <label class="field"><span>Transfer screenshot</span>
-        <input class="inp" type="file" id="pf" accept="image/*,application/pdf"></label>
-      <p class="tiny muted" id="pfs" style="margin:0 0 10px">${pay.proof_path ? 'A screenshot is already attached.' : 'Attach the screenshot the player sent on WhatsApp.'}</p>
-      <label class="row" style="gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="ok" ${pay.proof_checked ? 'checked' : ''} style="width:18px;height:18px">
-        I checked the screenshot and the amount matches</label>`,
-    actions: [{ label: 'Cancel', cls: 'ghost' }, {
-      label: 'Confirm payment', cls: 'lime', onClick: async (n) => {
-        const file = n.querySelector('#pf').files[0];
-        let proofPath = pay.proof_path || null;
-        if (file) {
-          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-          const path = `${pay.id}/${Date.now()}.${ext}`;
-          const up = await sb.storage.from('proofs').upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
-          if (up.error) { toast(up.error.message, 'bad'); return false; }
-          proofPath = path;
-        }
-        if (!n.querySelector('#ok').checked) { toast('Tick that you checked the screenshot', 'bad'); return false; }
-        if (!proofPath) { toast('Attach the screenshot first', 'bad'); return false; }
-        const { error } = await sb.from('payments').update({ status: 'confirmed', proof_path: proofPath, proof_checked: true, confirmed_by: uid() }).eq('id', pay.id);
-        if (error) { toast(error.message, 'bad'); return false; }
-        toast('Payment confirmed, player notified', 'good'); done && done();
-      },
-    }],
-  });
-  const input = m.node.querySelector('#pf');
-  input.onchange = () => {
-    const f = input.files[0];
-    if (f) m.node.querySelector('#pfs').textContent = `Ready to attach: ${f.name}`;
-  };
 }
 
 /* =============================================================== evaluations */
