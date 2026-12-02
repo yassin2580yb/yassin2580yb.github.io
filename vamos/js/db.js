@@ -1,4 +1,4 @@
-import { CFG } from './config.js?v=1796247369';
+import { CFG } from './config.js?v=1796247738';
 
 export const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
   auth: {
@@ -64,20 +64,27 @@ export const isStandalone = () =>
   (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
 export const passkeySupported = () =>
-  typeof window.PublicKeyCredential !== 'undefined' && !!(navigator.credentials && navigator.credentials.get) && typeof sb.auth.signInWithPasskey === 'function';
+  window.isSecureContext === true &&
+  typeof window.PublicKeyCredential !== 'undefined' &&
+  !!(navigator.credentials && navigator.credentials.get && navigator.credentials.create) &&
+  typeof sb.auth.signInWithPasskey === 'function';
 
 export async function signInPasskey() {
-  const { data, error } = await sb.auth.signInWithPasskey();
-  if (error) throw new Error(passkeyMsg(error.message));
-  state.session = data.session;
-  await loadMe();
-  return state.me;
+  try {
+    const { data, error } = await sb.auth.signInWithPasskey();
+    if (error) throw error;
+    state.session = data.session;
+    await loadMe();
+    return state.me;
+  } catch (err) { throw new Error(passkeyMsg(err)); }
 }
 
 export async function registerPasskey() {
-  const { data, error } = await sb.auth.registerPasskey();
-  if (error) throw new Error(passkeyMsg(error.message));
-  return data;
+  try {
+    const { data, error } = await sb.auth.registerPasskey();
+    if (error) throw error;
+    return data;
+  } catch (err) { throw new Error(passkeyMsg(err)); }
 }
 
 export async function hasPasskey() {
@@ -94,12 +101,20 @@ export async function markOnboarded() {
   if (state.me) state.me.onboarded_at = new Date().toISOString();
 }
 
-function passkeyMsg(m = '') {
-  const s = m.toLowerCase();
-  if (s.includes('passkeys are disabled') || s.includes('passkey support is disabled')) return 'Passkeys are not switched on for this academy yet. Sign in with your password.';
-  if (s.includes('cancel') || s.includes('abort') || s.includes('not allowed')) return 'No passkey was used. You can still sign in with your password.';
-  if (s.includes('not supported')) return 'This browser cannot use passkeys. Sign in with your password instead.';
-  return m;
+function passkeyMsg(err) {
+  const name = (err && err.name) || '';
+  const raw = String((err && (err.message || err.error_description)) || err || '').trim();
+  const s = raw.toLowerCase();
+  try { console.warn('[passkey]', name, raw, 'origin=' + location.origin); } catch {}
+  if (name === 'SecurityError' || s.includes('relying party') || s.includes('rpid') || s.includes('rp id') || s.includes('registrable domain'))
+    return 'Passkey domain mismatch: this page is ' + location.origin + ' but the passkey domain is not yassin2580yb.github.io.';
+  if (name === 'InvalidStateError') return 'This device already has a passkey for that account. Use it, or sign in with your password.';
+  if (name === 'NotSupportedError' || s.includes('not supported')) return 'This browser cannot use passkeys. Sign in with your password.';
+  if (name === 'NotAllowedError' || s.includes('not allowed') || s.includes('timed out') || s.includes('cancel') || s.includes('abort'))
+    return 'Face ID was dismissed or timed out. Tap again, or sign in with your password.';
+  if (s.includes('passkey support is disabled') || s.includes('passkeys are disabled')) return 'Passkeys are switched off in the Supabase auth settings.';
+  if (s.includes('invalid') || s.includes('verif') || s.includes('challenge')) return 'The server rejected the passkey (' + raw.slice(0, 90) + ').';
+  return raw ? (name ? name + ': ' : '') + raw.slice(0, 120) : 'Passkey sign-in failed for an unknown reason.';
 }
 
 export async function signOut() {
