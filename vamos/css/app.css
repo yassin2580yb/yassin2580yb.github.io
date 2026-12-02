@@ -8,6 +8,9 @@
   --disp:"Barlow Condensed",Impact,"Arial Narrow",sans-serif;
   --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
@@ -235,7 +238,7 @@ textarea.inp{min-height:88px;resize:vertical}
 .side .who{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.04)}
 .side .who .av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;font-size:13px;color:#06121a;flex:none}
 .main{min-width:0;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 26px;background:rgba(10,13,18,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + var(--safe-t)) 26px 12px;background:rgba(10,13,18,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .topbar h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.01em}
 .topbar .sub{font-size:12px;color:var(--dim);margin-top:2px}
 .content{padding:24px 26px 90px;max-width:1100px;width:100%}
@@ -244,7 +247,8 @@ textarea.inp{min-height:88px;resize:vertical}
   .shell{grid-template-columns:1fr}
   .side{display:none}
   .content{padding:16px 14px calc(96px + var(--safe-b))}
-  .topbar{padding:10px 14px}
+  .topbar{padding:calc(10px + var(--safe-t)) calc(14px + var(--safe-r)) 10px calc(14px + var(--safe-l))}
+  .tagrow{flex-wrap:wrap}
   .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(12,16,22,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:8px 6px calc(8px + var(--safe-b))}
   .bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--dim2);font-size:10.5px;font-weight:600;padding:4px 0}
   .bottomnav a.on{color:var(--lime)}

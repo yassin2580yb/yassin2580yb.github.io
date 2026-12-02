@@ -1,7 +1,7 @@
-import { sb, state, setting, rpc } from './db.js?v=1796246851';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796246851';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796246851';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796246851';
+import { sb, state, setting, rpc } from './db.js?v=1796247369';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796247369';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796247369';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796247369';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -156,7 +156,7 @@ export async function slots() {
       return `<div class="item">
         <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
         <div class="body"><b>${esc(s.title)}</b><span>${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)} · ${esc(s.coach_name || 'Coach')}${s.court_name ? ' · ' + esc(s.court_name) : ''}</span>
-        <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${full ? 'r' : 'g'}">${full ? 'Full' : s.capacity - s.booked + ' spots left'}</span>${s.level ? `<span class="badge n">${esc(s.level)}</span>` : ''}<span class="badge n" style="text-transform:capitalize">${esc(s.kind)}</span></div></div>
+        <div class="tagrow" style="margin-top:6px"><span class="badge ${full ? 'r' : 'g'}">${full ? 'Full' : s.capacity - s.booked + ' spots left'}</span>${s.level ? `<span class="badge n">${esc(s.level)}</span>` : ''}<span class="badge n" style="text-transform:capitalize">${esc(s.kind)}</span></div></div>
         <div class="acts">${mine
           ? `<span class="badge ${badgeFor(mine)[0]}">${badgeFor(mine)[1]}</span>`
           : `<button class="btn sm ${full ? 'ghost' : 'lime'}" data-book="${s.id}" ${full ? 'disabled' : ''}>${full ? 'Full' : 'Book'}</button>`}</div>
@@ -177,9 +177,13 @@ export async function slots() {
 
 /* ---------------------------------------------------------------- sessions */
 export async function sessions(params) {
-  const bks = await myBookings();
-  const up = bks.filter(isUpcoming).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
-  const past = bks.filter((b) => !isUpcoming(b)).sort((a, b) => new Date(b.sessions?.starts_at || 0) - new Date(a.sessions?.starts_at || 0));
+  const [bks, attRows] = await Promise.all([
+    myBookings(),
+    sb.from('session_attendance').select('*').eq('player_id', uid()),
+  ]);
+  const att = Object.fromEntries((attRows.data || []).map((a) => [a.session_id, a]));
+  const up = bks.filter((b) => isUpcoming(b) && !att[b.session_id]).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
+  const past = bks.filter((b) => !up.includes(b)).sort((a, b) => new Date(b.sessions?.starts_at || 0) - new Date(a.sessions?.starts_at || 0));
   let tab = 'up';
   const node = document.createElement('div');
   const focus = params.get('b');
@@ -195,7 +199,7 @@ export async function sessions(params) {
         return `<div class="item" style="${hl ? 'border-color:rgba(212,240,0,.55);background:rgba(212,240,0,.05)' : ''}">
           <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
           <div class="body"><b>${esc(s.title || 'Session')}</b><span>${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}${s.level ? ' · ' + esc(s.level) : ''}</span>
-          <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${cls}">${label}</span>${b.attendance_confirmed ? `<span class="badge b">Attending</span>` : ''}</div></div>
+          <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.attendance_confirmed ? `<span class="badge b">Attending</span>` : ''}</div></div>
           <div class="acts">
             ${tab === 'up' && b.status === 'confirmed' && !b.attendance_confirmed ? `<button class="btn xs lime" data-att="${b.id}">Confirm</button>` : ''}
             ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
@@ -457,6 +461,6 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796246851')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796247369')).signOut(); go('#/'); };
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

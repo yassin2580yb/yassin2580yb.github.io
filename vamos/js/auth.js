@@ -1,5 +1,5 @@
-import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported, isStandalone } from './db.js?v=1796246851';
-import { esc, icon, go, toast } from './ui.js?v=1796246851';
+import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported, isStandalone } from './db.js?v=1796247369';
+import { esc, icon, go, toast } from './ui.js?v=1796247369';
 
 function art() {
   return `<div class="authart"><img src="img/f3.jpg" alt="">
@@ -82,7 +82,7 @@ export function login(params) {
     e.preventDefault();
     const em = root.querySelector('#em').value.trim();
     if (!em) return toast('Type your email first, then tap again', 'bad');
-    const { error } = await (await import('./db.js?v=1796246851')).sb.auth.resetPasswordForEmail(em);
+    const { error } = await (await import('./db.js?v=1796247369')).sb.auth.resetPasswordForEmail(em);
     toast(error ? error.message : 'If that email has an account, a reset link is on its way.', error ? 'bad' : 'good');
   };
   return root;
@@ -151,7 +151,7 @@ export function pending() {
       <p class="alt" style="margin-top:18px"><a href="#/" style="color:var(--dim)">← Back to the academy</a></p>
     </div></div>`;
   root.querySelector('#reload').onclick = () => window.dispatchEvent(new CustomEvent('vamos-auth'));
-  root.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796246851')).signOut(); go('#/'); };
+  root.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796247369')).signOut(); go('#/'); };
   return root;
 }
 
@@ -185,7 +185,7 @@ export function setPasswordPage() {
     if (p1 !== p2) { er.textContent = 'The two passwords do not match.'; return; }
     const btn = root.querySelector('#sb'); btn.disabled = true;
     try {
-      const { sb } = await import('./db.js?v=1796246851');
+      const { sb } = await import('./db.js?v=1796247369');
       const { error } = await sb.rpc('set_my_password', { p_password: p1 });
       if (error) throw error;
       if (state.me) state.me.must_change_password = false;

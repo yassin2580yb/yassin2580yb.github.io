@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796246851';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796246851';
-import { can } from './perms.js?v=1796246851';
+import { sb, state } from './db.js?v=1796247369';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796247369';
+import { can } from './perms.js?v=1796247369';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -17,7 +17,7 @@ export async function playerDetail({ id }) {
     sb.from('evaluations').select('*').eq('player_id', id).order('created_at', { ascending: false }).limit(10),
   ]);
   const a = acc.data;
-  const prof = await sb.from('profiles').select('id,full_name,email,phone,level,status,notes,coach_note').eq('id', id).maybeSingle();
+  const prof = await sb.from('profiles').select('id,full_name,email,phone,level,status,coach_note').eq('id', id).maybeSingle();
   const p = prof.data || {};
   const bookings = bk.data || [];
   const attendance = att.data || [];
