@@ -400,6 +400,9 @@ table.tbl tr:hover td{background:rgba(255,255,255,.02)}
   .pknote{margin:-2px 0 12px;font-size:12.5px;line-height:1.5;color:var(--dim);text-align:center}
 }
 
+/* ---------- passkey note ---------- */
+.pknote{margin:-2px 0 12px;font-size:12.5px;line-height:1.5;color:var(--dim);text-align:center}
+
 /* ---------- social sign-in + onboarding ---------- */
 .socials{margin-bottom:6px}
 .btn.social{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:14.5px;padding:13px 18px;margin-bottom:10px}

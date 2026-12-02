@@ -69,7 +69,7 @@ export function login(params) {
     try {
       await signInPasskey();
       const next = params?.get('next');
-      const dest = next || (state.me?.role === 'admin' || state.me?.role === 'coach' ? '/staff' : '/app');
+      const dest = next || destFor();
       location.hash = '#' + dest;
       window.dispatchEvent(new CustomEvent('vamos-auth'));
     } catch (err) {
@@ -152,5 +152,50 @@ export function pending() {
     </div></div>`;
   root.querySelector('#reload').onclick = () => window.dispatchEvent(new CustomEvent('vamos-auth'));
   root.querySelector('#out').onclick = async () => { await (await import('./db.js')).signOut(); go('#/'); };
+  return root;
+}
+
+
+function destFor() {
+  if (state.me?.must_change_password) return '/set-password';
+  return ['admin', 'operations', 'coach'].includes(state.me?.role) ? '/staff' : '/app';
+}
+
+export function setPasswordPage() {
+  const root = document.createElement('div');
+  root.className = 'authwrap';
+  root.innerHTML = `<div class="authform"><div class="authbox">
+    <img class="logo" src="img/logo.png" alt="Vamos">
+    <h1>Set your password</h1>
+    <p class="sub">Pick a password only you know, at least 8 characters. You will use it to sign in from now on.</p>
+    <form id="f">
+      <label class="field"><span>New password</span><input class="inp" id="p1" type="password" autocomplete="new-password" required minlength="8" placeholder="••••••••"></label>
+      <label class="field"><span>Repeat it</span><input class="inp" id="p2" type="password" autocomplete="new-password" required minlength="8" placeholder="••••••••"></label>
+      <p class="err" id="er"></p>
+      <button class="btn lime wide" type="submit" id="sb">Save and continue</button>
+    </form>
+    <p class="alt" style="margin-top:18px"><a href="#" id="skip" style="color:var(--dim)">I will do it later</a></p>
+  </div></div>`;
+  const er = root.querySelector('#er');
+  root.querySelector('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const p1 = root.querySelector('#p1').value, p2 = root.querySelector('#p2').value;
+    er.textContent = '';
+    if (p1.length < 8) { er.textContent = 'Use at least 8 characters.'; return; }
+    if (p1 !== p2) { er.textContent = 'The two passwords do not match.'; return; }
+    const btn = root.querySelector('#sb'); btn.disabled = true;
+    try {
+      const { sb } = await import('./db.js');
+      const { error } = await sb.rpc('set_my_password', { p_password: p1 });
+      if (error) throw error;
+      if (state.me) state.me.must_change_password = false;
+      toast('Password saved', 'good');
+      location.hash = '#' + destFor();
+    } catch (err) {
+      er.textContent = err.message || 'Could not save the password';
+      btn.disabled = false;
+    }
+  };
+  root.querySelector('#skip').onclick = (e) => { e.preventDefault(); location.hash = '#/'; };
   return root;
 }

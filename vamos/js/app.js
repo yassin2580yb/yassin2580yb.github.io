@@ -6,30 +6,49 @@ import { landing } from './landing.js';
 import { login, signup, pending } from './auth.js';
 import { welcome } from './onboard.js';
 import { detect, foreground } from './push.js';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js';
+import * as T from './team.js';
+import * as C from './coach.js';
+import { playerDetail } from './records.js';
+import { setPasswordPage } from './auth.js';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
   ['/app/pay', 'Payments', 'money'], ['/app/progress', 'Progress', 'chart'],
   ['/app/notifications', 'Notifications', 'bell'], ['/app/profile', 'Profile', 'user'],
 ];
-const ADMIN_NAV = [
-  ['/staff', 'Dashboard', 'grid'], ['/staff/sessions', 'Sessions', 'calendar'], ['/staff/bookings', 'Bookings', 'list'],
-  ['/staff/players', 'Players', 'users'], ['/staff/payments', 'Payments', 'money'], ['/staff/evaluations', 'Evaluations', 'star'],
-  ['/staff/packages', 'Packages', 'card'], ['/staff/courts', 'Courts', 'pin'], ['/staff/announcements', 'Announcements', 'megaphone'],
-  ['/staff/settings', 'Settings', 'settings'],
-];
-const COACH_NAV = [
-  ['/staff', 'Dashboard', 'grid'], ['/staff/sessions', 'Sessions', 'calendar'], ['/staff/bookings', 'Bookings', 'list'],
-  ['/staff/players', 'Players', 'users'], ['/staff/evaluations', 'Evaluations', 'star'],
+const NAV_DEF = [
+  ['/staff', 'Dashboard', 'grid', null],
+  ['/staff/sessions', 'Sessions', 'calendar', 'sessions.view'],
+  ['/staff/bookings', 'Bookings', 'list', 'bookings.view'],
+  ['/staff/players', 'Players', 'users', 'players.view'],
+  ['/staff/payments', 'Payments', 'money', 'payments.view'],
+  ['/staff/evaluations', 'Evaluations', 'star', 'evals.write'],
+  ['/staff/plans', 'Plans', 'target', 'plans.view'],
+  ['/staff/schedule', 'Coach schedule', 'clock', 'sessions.assign'],
+  ['/staff/team', 'Team', 'shield', 'staff.manage'],
+  ['/staff/packages', 'Packages', 'card', 'packages.manage'],
+  ['/staff/courts', 'Courts', 'pin', 'sessions.manage'],
+  ['/staff/announcements', 'Announcements', 'megaphone', 'announcements.manage'],
+  ['/staff/audit', 'Activity log', 'list', 'audit.view'],
+  ['/staff/settings', 'Settings', 'settings', 'settings.manage'],
 ];
 
 const PAGES = {
   '/app': P.home, '/app/slots': P.slots, '/app/sessions': P.sessions, '/app/pay': P.pay,
   '/app/progress': P.progress, '/app/notifications': P.notifications, '/app/profile': P.profile,
-  '/staff': S.dash, '/staff/sessions': S.sessionsPage, '/staff/bookings': S.bookingsPage,
+  '/staff': () => (roleOf() === 'coach' ? C.coachHome() : S.dash()),
+  '/staff/sessions': S.sessionsPage, '/staff/bookings': S.bookingsPage,
   '/staff/players': S.playersPage, '/staff/payments': S.paymentsPage, '/staff/evaluations': S.evalsPage,
   '/staff/packages': S.packagesPage, '/staff/courts': S.courtsPage, '/staff/announcements': S.announcePage,
-  '/staff/settings': S.settingsPage,
+  '/staff/settings': S.settingsPage, '/staff/team': T.teamPage, '/staff/schedule': T.schedulePage,
+  '/staff/plans': T.plansPage, '/staff/audit': T.auditPage, '/set-password': setPasswordPage,
+};
+const PAGE_PERM = {
+  '/staff/sessions': 'sessions.view', '/staff/bookings': 'bookings.view', '/staff/players': 'players.view',
+  '/staff/payments': 'payments.view', '/staff/evaluations': 'evals.write', '/staff/packages': 'packages.manage',
+  '/staff/courts': 'sessions.manage', '/staff/announcements': 'announcements.manage', '/staff/settings': 'settings.manage',
+  '/staff/team': 'staff.manage', '/staff/schedule': 'sessions.assign', '/staff/plans': 'plans.view', '/staff/audit': 'audit.view',
 };
 
 let mounted = null;
@@ -65,10 +84,13 @@ async function route() {
   if (!state.session) { location.replace('#/login?next=' + encodeURIComponent(raw)); return; }
   if (!state.me) await loadMe();
   if (!state.me) { location.replace('#/login'); return; }
+  await loadPerms();
+  if (path === '/set-password') { mounted = setPasswordPage(); app.appendChild(mounted); window.scrollTo(0, 0); return; }
+  if (state.me.must_change_password && path !== '/set-password' && !path.startsWith('/app/profile')) { location.replace('#/set-password'); return; }
 
   const isStaffRoute = path.startsWith('/staff');
   const role = state.me.role;
-  const staffish = role === 'admin' || role === 'coach';
+  const staffish = isStaffRole();
 
   if (state.me.status === 'pending' && role !== 'admin') { mounted = pending(); app.appendChild(mounted); return; }
   if (state.me.status === 'suspended') {
@@ -84,11 +106,18 @@ async function route() {
   if (path === '/staff' && role === 'player') { location.replace('#/app'); return; }
   if (path.startsWith('/app') && staffish && !path.startsWith('/app/profile')) { location.replace('#/staff'); return; }
 
-  const page = PAGES[path];
+  let page = PAGES[path];
+  let arg = params;
+  const mS = path.match(/^\/staff\/session\/([0-9a-fA-F-]{36})$/);
+  const mP = path.match(/^\/staff\/player\/([0-9a-fA-F-]{36})$/);
+  if (!page && mS) { page = C.sessionDetail; arg = { id: mS[1] }; }
+  if (!page && mP) { page = playerDetail; arg = { id: mP[1] }; }
   if (!page) { location.replace(staffish ? '#/staff' : '#/app'); return; }
+  const need = PAGE_PERM[path];
+  if (need && !can(need)) { toast('You do not have access to that', 'bad'); location.replace('#/staff'); return; }
 
   let res;
-  try { res = await page(params); }
+  try { res = await page(arg); }
   catch (e) {
     if (my !== seq) return;
     console.error(e);
@@ -103,7 +132,9 @@ async function route() {
 
 function navFor() {
   if (state.me.role === 'player') return PLAYER_NAV;
-  return state.me.role === 'admin' ? ADMIN_NAV : COACH_NAV;
+  const items = NAV_DEF.filter(([, , , perm]) => !perm || can(perm));
+  const seen = new Set(items.map(([h]) => h));
+  return items.map(([h, l, i]) => [h, l, i]);
 }
 
 function mountShell(app, { title, sub, node }, path) {
@@ -214,20 +245,20 @@ function subscribe() {
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_IN' && session && !state.session) {
     state.session = session;
-    loadMe().then(() => { subscribe(); route(); });
+    loadMe().then(async () => { await loadPerms(true); subscribe(); route(); });
   }
 });
 window.addEventListener('hashchange', route);
 window.addEventListener('vamos-refresh', () => route());
-window.addEventListener('vamos-auth', async () => { await loadMe(); await loadSettings(); subscribe(); route(); });
+window.addEventListener('vamos-auth', async () => { await loadMe(); await loadPerms(true); await loadSettings(); subscribe(); route(); });
 window.addEventListener('vamos-push', () => { unreadCount().then(paintBell); });
 
 const oauthReturn = /[?&](code|error|error_description)=/.test(location.search);
 
 function afterAuthDest() {
-  const staffish = state.me && (state.me.role === 'admin' || state.me.role === 'coach');
+  if (state.me && state.me.must_change_password) return '/set-password';
   if (state.me && !state.me.onboarded_at) return '/welcome';
-  return staffish ? '/staff' : '/app';
+  return state.me && ['admin', 'operations', 'coach'].includes(state.me.role) ? '/staff' : '/app';
 }
 
 (async function start() {
@@ -238,6 +269,7 @@ function afterAuthDest() {
     if (oauthReturn) {
       if (state.session) {
         if (!state.me) await loadMe();
+        await loadPerms(true);
         history.replaceState(null, '', location.pathname + '#/');
         location.hash = '#' + afterAuthDest();
         return;

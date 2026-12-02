@@ -251,6 +251,7 @@ export async function pay() {
   const owed = Math.max(Number(acc.charged) - Number(acc.paid), 0);
   const handle = setting('instapay_handle');
   const holder = setting('instapay_name');
+  const waNum = setting('instapay_whatsapp');
 
   const node = document.createElement('div');
   node.innerHTML = `
@@ -271,10 +272,14 @@ export async function pay() {
       </div>
       <ol class="steps" style="margin:16px 0 0;padding:0">
         <li>Open your bank app and send ${owed > 0 ? `<b>${money(owed)} EGP</b>` : 'the amount'} to the InstaPay handle above.</li>
-        <li>Come back here and tap <b>I've paid</b>. Enter the amount and the transfer reference.</li>
-        <li>The academy confirms it and your balance updates. You get a notification either way.</li>
+        <li>Send the transfer screenshot on WhatsApp to ${waNum ? `<b>${esc(waNum)}</b>` : 'the academy'}.</li>
+        <li>Come back here and tap <b>I've paid</b> with the amount and the reference, so it gets matched to you.</li>
+        <li>The academy checks the screenshot and confirms it. Your balance updates and you get a notification either way.</li>
       </ol>
-      <button class="btn lime wide" id="ipaid" style="margin-top:18px">I've paid</button>
+      <div class="row" style="gap:10px;margin-top:18px;flex-wrap:wrap">
+        <button class="btn lime" id="ipaid" style="flex:1">I've paid</button>
+        ${waNum ? `<button class="btn ghost" id="wa" style="flex:1">${icon('whatsapp', 16)} Send screenshot</button>` : ''}
+      </div>
     </div>
 
     <div class="grid2" style="margin-top:16px">
@@ -294,6 +299,8 @@ export async function pay() {
 
   const cp = node.querySelector('#cp');
   if (cp) cp.onclick = () => copyText(handle);
+  const waBtn = node.querySelector('#wa');
+  if (waBtn) waBtn.onclick = () => openWhatsApp({ amount: owed, ref: null });
   node.querySelector('#ipaid').onclick = () => paymentModal(owed);
   return { title: 'Payments', sub: 'InstaPay and balance', node };
 }
@@ -310,19 +317,38 @@ function paymentModal(owed) {
       { label: 'Send', cls: 'lime', onClick: async (node) => {
         const amount = Number(node.querySelector('#amt').value);
         if (!amount || amount <= 0) { toast('Enter the amount you sent', 'bad'); return false; }
-        const { error } = await sb.from('payments').insert({
+        const { data: row, error } = await sb.from('payments').insert({
           player_id: uid(), amount, method: 'instapay',
           reference: node.querySelector('#ref').value.trim() || null,
           note: node.querySelector('#note').value.trim() || null,
           status: 'pending', created_by: uid(),
-        });
+        }).select().single();
         if (error) { toast(error.message, 'bad'); return false; }
-        toast('Sent. The academy will confirm it shortly.', 'good');
+        toast('Reported. Now send the screenshot so it can be matched.', 'good');
         rerender();
+        if (setting('instapay_whatsapp')) {
+          openWhatsApp({ amount, ref: (row?.reference || String(row?.id || '').slice(0, 8)), paymentId: row?.id });
+        }
       } },
     ],
   });
   return m;
+}
+
+function openWhatsApp({ amount, ref, paymentId }) {
+  const raw = (setting('instapay_whatsapp') || '').replace(/[^0-9]/g, '');
+  if (!raw) { toast('The academy has not set a WhatsApp number yet', 'bad'); return; }
+  const me = state.me || {};
+  const code = ref || (paymentId ? String(paymentId).slice(0, 8) : '');
+  const lines = [
+    'InstaPay transfer',
+    `Name: ${me.full_name || me.email || ''}`,
+    amount ? `Amount: ${money(amount)} EGP` : null,
+    code ? `Reference: ${code}` : null,
+    'Screenshot attached below.',
+  ].filter(Boolean);
+  const url = `https://wa.me/${raw}?text=${encodeURIComponent(lines.join('\n'))}`;
+  window.open(url, '_blank', 'noopener');
 }
 
 /* ---------------------------------------------------------------- progress */
