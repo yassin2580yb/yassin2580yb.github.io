@@ -1,0 +1,565 @@
+import { sb, state, setting, loadSettings } from './db.js';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js';
+
+const uid = () => state.session.user.id;
+const isAdmin = () => state.me?.role === 'admin';
+const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
+const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
+
+async function pmap() {
+  const { data } = await sb.from('profiles').select('id,full_name,phone,level,role,status,email');
+  const rows = data || [];
+  return { rows, map: Object.fromEntries(rows.map((p) => [p.id, p])) };
+}
+const nameOf = (pm, id) => pm[id]?.full_name || pm[id]?.email || 'Player';
+
+function stat(label, value, unit = '', cls = '') {
+  return `<div class="stat ${cls}"><div class="lb">${esc(label)}</div><div class="v">${value}${unit ? `<small>${unit}</small>` : ''}</div></div>`;
+}
+const statusBadge = (s) => ({
+  requested: ['y', 'Requested'], confirmed: ['g', 'Confirmed'], attended: ['b', 'Attended'], cancelled: ['n', 'Cancelled'],
+  late_cancelled: ['r', 'Late cancel'], rejected: ['r', 'Rejected'], no_show: ['r', 'No show'],
+  pending: ['y', 'Pending'], active: ['g', 'Active'], suspended: ['r', 'Suspended'],
+}[s] || ['n', s || '']);
+
+/* =============================================================== dashboard */
+export async function dash() {
+  const day = todayStr();
+  const start = cairoISO(day, '00:00');
+  const end = new Date(new Date(start).getTime() + 864e5).toISOString();
+  const [ses, bks, pays, profs, accs] = await Promise.all([
+    sb.from('v_sessions').select('*').gte('starts_at', start).lt('starts_at', end).order('starts_at'),
+    sb.from('bookings').select('*, sessions(*)').eq('status', 'requested').order('created_at'),
+    sb.from('payments').select('*').eq('status', 'pending'),
+    pmap(),
+    sb.from('v_player_account').select('*'),
+  ]);
+  const accounts = accs.data || [];
+  const owed = accounts.reduce((a, x) => a + Math.max(Number(x.charged) - Number(x.paid), 0), 0);
+  const active = profs.rows.filter((p) => p.role === 'player' && p.status === 'active').length;
+  const pending = profs.rows.filter((p) => p.status === 'pending').length;
+  const today = ses.data || [];
+  const reqs = bks.data || [];
+  const pendingPays = pays.data || [];
+
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid4">
+      ${stat('Today on court', today.length, 'sessions')}
+      ${stat('Booking requests', reqs.length, '', reqs.length ? 'acc' : '')}
+      ${stat('Payments to confirm', pendingPays.length, '', pendingPays.length ? 'acc' : '')}
+      ${stat('Outstanding', money(owed), 'EGP')}
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Open schedule</a></div>
+        <div class="list">${today.length ? today.map((s) => `
+          <div class="item"><div class="date"><b>${hhmm(s.starts_at).slice(0, 2)}</b><span>${hhmm(s.starts_at).slice(3)}</span></div>
+          <div class="body"><b>${esc(s.title)}</b><span>${esc(s.coach_name || 'No coach')} · ${s.booked}/${s.capacity} booked${s.court_name ? ' · ' + esc(s.court_name) : ''}</span></div>
+          <span class="badge ${s.booked >= s.capacity ? 'r' : 'g'}">${s.booked >= s.capacity ? 'Full' : s.capacity - s.booked + ' left'}</span></div>`).join('')
+          : `<div class="empty"><b>No sessions today</b><a href="#/staff/sessions" style="color:var(--lime)">Add one</a></div>`}</div>
+      </div>
+      <div class="col" style="gap:16px">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px"><h3 style="margin:0">Waiting for you</h3></div>
+          <div class="list">
+            ${reqs.slice(0, 4).map((b) => `<div class="item"><div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(b.sessions?.title || 'Session')} · ${fmtDay(b.sessions?.starts_at || b.created_at)}</span></div><a class="btn xs lime" href="#/staff/bookings">Review</a></div>`).join('')}
+            ${pendingPays.slice(0, 3).map((p) => `<div class="item"><div class="body"><b>${money(p.amount)} EGP · ${esc(nameOf(profs.map, p.player_id))}</b><span>InstaPay payment to confirm</span></div><a class="btn xs ghost" href="#/staff/payments">Open</a></div>`).join('')}
+            ${pending ? `<div class="item"><div class="body"><b>${pending} signup${pending > 1 ? 's' : ''} pending</b><span>Approve new players</span></div><a class="btn xs ghost" href="#/staff/players">Review</a></div>` : ''}
+            ${!reqs.length && !pendingPays.length && !pending ? `<div class="empty"><b>All clear</b>Nothing needs your attention.</div>` : ''}
+          </div>
+        </div>
+        <div class="grid2" style="gap:12px">
+          <a class="card tight" href="#/staff/sessions" style="display:flex;gap:10px;align-items:center"><span style="color:var(--lime)">${icon('calendar', 18)}</span><b style="font-size:14px">New session</b></a>
+          <a class="card tight" href="#/staff/announcements" style="display:flex;gap:10px;align-items:center"><span style="color:var(--brand2)">${icon('megaphone', 18)}</span><b style="font-size:14px">Announce</b></a>
+        </div>
+      </div>
+    </div>`;
+  return { title: 'Dashboard', sub: `${active} active players · ${new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' })}`, node };
+}
+
+/* =============================================================== sessions */
+export async function sessionsPage() {
+  const start = cairoISO(todayStr(), '00:00');
+  const [ses, profs, courts] = await Promise.all([
+    sb.from('v_sessions').select('*').gte('starts_at', start).order('starts_at').limit(400),
+    pmap(),
+    sb.from('courts').select('*').eq('active', true).order('name'),
+  ]);
+  const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
+  const days = [...new Set(list.map((s) => dayKey(s.starts_at)))].slice(0, 21);
+  let active = days[0] || todayStr();
+  const coaches = profs.rows.filter((p) => p.role === 'coach' || p.role === 'admin');
+
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <div class="daystrip" id="days" style="flex:1"></div>
+      <button class="btn lime sm" id="new">${icon('plus', 15)} New session</button>
+    </div>
+    <div id="slist"></div>`;
+
+  const draw = () => {
+    node.querySelector('#days').innerHTML = days.map((d) => {
+      const dt = list.find((s) => dayKey(s.starts_at) === d);
+      return `<button data-d="${d}" class="${d === active ? 'on' : ''}"><span>${dow(dt.starts_at)}</span><b>${dnum(dt.starts_at)}</b><span>${dmon(dt.starts_at)}</span></button>`;
+    }).join('') || `<span class="small muted">No sessions scheduled yet</span>`;
+    const items = list.filter((s) => dayKey(s.starts_at) === active);
+    const box = node.querySelector('#slist');
+    if (!items.length) { box.innerHTML = `<div class="empty"><b>Nothing scheduled</b>Tap New session to open the court.</div>`; return; }
+    box.innerHTML = `<div class="list">${items.map((s) => `
+      <div class="item">
+        <div class="date"><b>${hhmm(s.starts_at).slice(0, 2)}</b><span>${hhmm(s.starts_at).slice(3)}</span></div>
+        <div class="body"><b>${esc(s.title)}</b><span>${esc(s.coach_name || 'No coach')}${s.court_name ? ' · ' + esc(s.court_name) : ''} · ${s.booked}/${s.capacity}${s.level ? ' · ' + esc(s.level) : ''}</span></div>
+        <div class="acts">
+          <button class="btn xs ghost" data-edit="${s.id}">Edit</button>
+          <button class="btn xs ghost" data-bookings="${s.id}">Players</button>
+          <button class="btn xs danger" data-cancel="${s.id}">Cancel</button>
+        </div></div>`).join('')}</div>`;
+    box.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => sessionModal(list.find((s) => s.id === b.dataset.edit), { coaches, courts: courts.data || [] }); });
+    box.querySelectorAll('[data-cancel]').forEach((b) => {
+      b.onclick = async () => {
+        const s = list.find((x) => x.id === b.dataset.cancel);
+        if (!(await confirmBox('Cancel this session?', `${s.title} on ${fmtDayLong(s.starts_at)}. Everyone booked gets a notification.`, 'Cancel session', 'danger'))) return;
+        const { error } = await sb.from('sessions').update({ status: 'cancelled' }).eq('id', s.id);
+        if (error) return toast(error.message, 'bad');
+        toast('Session cancelled, players notified', 'good'); refresh();
+      };
+    });
+    box.querySelectorAll('[data-bookings]').forEach((b) => { b.onclick = () => sessionPlayers(b.dataset.bookings, list.find((s) => s.id === b.dataset.bookings)); });
+  };
+  node.querySelector('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; active = b.dataset.d; draw(); };
+  node.querySelector('#new').onclick = () => sessionModal(null, { coaches, courts: courts.data || [], day: active });
+  draw();
+  return { title: 'Sessions', sub: 'Schedule, edit, cancel', node };
+}
+
+function sessionModal(s, { coaches, courts, day }) {
+  const d = s ? dayKey(s.starts_at) : (day || todayStr());
+  const t = s ? hhmm(s.starts_at) : '19:00';
+  const dur = s ? Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 60000) : 90;
+  openModal({
+    title: s ? 'Edit session' : 'New session', hint: s ? 'Changing the time or coach notifies everyone booked.' : 'Add one session, or repeat it weekly.',
+    body: `
+      <div class="grid2" style="gap:12px">
+        <label class="field"><span>Title</span><input class="inp" id="ti" value="${esc(s?.title || 'Group training')}"></label>
+        <label class="field"><span>Type</span><select class="inp" id="ki">${['group', 'private', 'clinic', 'match'].map((k) => `<option ${s?.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+        <label class="field"><span>Date</span><input class="inp" id="dt" type="date" value="${d}"></label>
+        <label class="field"><span>Start</span><input class="inp" id="tm" type="time" value="${t}"></label>
+        <label class="field"><span>Duration (min)</span><input class="inp" id="du" type="number" min="30" step="15" value="${dur}"></label>
+        <label class="field"><span>Capacity</span><input class="inp" id="ca" type="number" min="1" max="20" value="${s?.capacity || 4}"></label>
+        <label class="field"><span>Level</span><input class="inp" id="lv" value="${esc(s?.level || '')}" placeholder="Beginner / Intermediate / All"></label>
+        <label class="field"><span>Coach</span><select class="inp" id="co"><option value="">No coach</option>${coaches.map((c) => `<option value="${c.id}" ${s?.coach_id === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
+        <label class="field"><span>Court</span><select class="inp" id="ct"><option value="">No court</option>${courts.map((c) => `<option value="${c.id}" ${s?.court_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        ${s ? '' : `<label class="field"><span>Repeat weekly</span><select class="inp" id="wk">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n === 1 ? 'Once only' : n + ' weeks'}</option>`).join('')}</select></label>`}
+      </div>
+      <label class="field"><span>Notes (internal)</span><input class="inp" id="no" value="${esc(s?.notes || '')}"></label>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, {
+      label: s ? 'Save' : 'Create', cls: 'lime', onClick: async (node) => {
+        const v = (id) => node.querySelector('#' + id).value;
+        const starts = cairoISO(v('dt'), v('tm'));
+        const ends = new Date(new Date(starts).getTime() + Number(v('du')) * 60000).toISOString();
+        const base = {
+          title: v('ti').trim() || 'Session', kind: v('ki'), level: v('lv').trim() || null,
+          starts_at: starts, ends_at: ends, coach_id: v('co') || null, court_id: v('ct') || null,
+          capacity: Number(v('ca')) || 4, notes: v('no').trim() || null,
+        };
+        if (s) {
+          const { error } = await sb.from('sessions').update(base).eq('id', s.id);
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Session updated', 'good');
+        } else {
+          const weeks = Number(v('wk')) || 1;
+          const rows = Array.from({ length: weeks }, (_, i) => ({
+            ...base, created_by: uid(),
+            starts_at: new Date(new Date(starts).getTime() + i * 7 * 864e5).toISOString(),
+            ends_at: new Date(new Date(ends).getTime() + i * 7 * 864e5).toISOString(),
+          }));
+          const { error } = await sb.from('sessions').insert(rows);
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast(weeks > 1 ? `${weeks} sessions created` : 'Session created', 'good');
+        }
+        refresh();
+      },
+    }],
+  });
+}
+
+async function sessionPlayers(sessionId, s) {
+  const { data } = await sb.from('bookings').select('*').eq('session_id', sessionId).order('created_at');
+  const { map } = await pmap();
+  openModal({
+    title: s.title, hint: `${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)} · ${(data || []).length}/${s.capacity} booked`,
+    body: `<div class="list">${(data || []).length ? data.map((b) => {
+      const [c, l] = statusBadge(b.status);
+      return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span></div><span class="badge ${c}">${l}</span></div>`;
+    }).join('') : `<div class="empty"><b>Nobody booked yet</b></div>`}</div>`,
+  });
+}
+
+/* =============================================================== bookings */
+export async function bookingsPage() {
+  const [bks, profs] = await Promise.all([
+    sb.from('bookings').select('*, sessions(*)').order('created_at', { ascending: false }).limit(200),
+    pmap(),
+  ]);
+  const all = bks.data || [];
+  let tab = 'requested';
+  const node = document.createElement('div');
+
+  const act = async (id, status) => {
+    const { error } = await sb.from('bookings').update({ status }).eq('id', id);
+    if (error) return toast(error.message, 'bad');
+    toast(`Marked ${status.replace('_', ' ')}`, 'good'); refresh();
+  };
+
+  const draw = () => {
+    const rows = tab === 'all' ? all : all.filter((b) => b.status === tab);
+    node.innerHTML = `
+      <div class="tabs">
+        ${[['requested', `Requests (${all.filter((b) => b.status === 'requested').length})`], ['confirmed', 'Confirmed'], ['all', 'All']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}
+      </div>
+      <div class="list">${rows.length ? rows.map((b) => {
+        const [c, l] = statusBadge(b.status);
+        const s = b.sessions || {};
+        return `<div class="item">
+          <div class="date"><b>${dnum(s.starts_at || b.created_at)}</b><span>${dmon(s.starts_at || b.created_at)}</span></div>
+          <div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(s.title || 'Session')} · ${fmtDay(s.starts_at || b.created_at)} ${fmtTime(s.starts_at || b.created_at)}</span>
+          <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${b.attendance_confirmed ? `<span class="badge b">Attending</span>` : ''}</div></div>
+          <div class="acts">
+            ${b.status === 'requested' ? `<button class="btn xs lime" data-s="${b.id}:confirmed">Confirm</button><button class="btn xs ghost" data-s="${b.id}:rejected">Reject</button>` : ''}
+            ${b.status === 'confirmed' ? `<button class="btn xs ghost" data-s="${b.id}:attended">Attended</button><button class="btn xs ghost" data-s="${b.id}:no_show">No show</button><button class="btn xs danger" data-s="${b.id}:cancelled">Cancel</button>` : ''}
+          </div></div>`;
+      }).join('') : `<div class="empty"><b>Nothing here</b>New requests land in this list.</div>`}</div>`;
+    node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
+    node.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const [id, st] = b.dataset.s.split(':'); act(id, st); }; });
+  };
+  draw();
+  return { title: 'Bookings', sub: 'Confirm or reject requests', node };
+}
+
+/* =============================================================== players */
+export async function playersPage() {
+  const [profs, accs] = await Promise.all([pmap(), sb.from('v_player_account').select('*')]);
+  const acc = Object.fromEntries((accs.data || []).map((a) => [a.player_id, a]));
+  const rows = profs.rows.filter((p) => p.role !== 'admin').sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || (a.full_name || '').localeCompare(b.full_name || ''));
+  const node = document.createElement('div');
+  let q = '';
+
+  const draw = () => {
+    const list = rows.filter((p) => !q || (p.full_name || '').toLowerCase().includes(q) || (p.email || '').toLowerCase().includes(q) || (p.phone || '').includes(q));
+    node.innerHTML = `
+      <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">
+        <input class="inp" id="q" placeholder="Search name, email or phone" value="${esc(q)}" style="max-width:320px">
+        <span class="small muted">${list.length} people</span>
+      </div>
+      <div class="list">${list.map((p) => {
+        const a = acc[p.id] || {};
+        const owed = Math.max(Number(a.charged || 0) - Number(a.paid || 0), 0);
+        const left = Math.max(Number(a.total_sessions || 0) - Number(a.used_sessions || 0) - Number(a.booked_sessions || 0), 0);
+        const [c, l] = statusBadge(p.status);
+        return `<div class="item">
+          <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
+          <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
+          <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
+          <div class="acts">
+            ${p.status === 'pending' ? `<button class="btn xs lime" data-approve="${p.id}">Approve</button>` : ''}
+            ${isAdmin() && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-credits="${p.id}">Add sessions</button>` : ''}
+            ${isAdmin() && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-coach="${p.id}">Make coach</button>` : ''}
+            ${isAdmin() && p.status === 'active' && p.role === 'player' ? `<button class="btn xs danger" data-suspend="${p.id}">Suspend</button>` : ''}
+            ${isAdmin() && p.status === 'suspended' ? `<button class="btn xs ghost" data-approve="${p.id}">Reactivate</button>` : ''}
+          </div></div>`;
+      }).join('')}</div>`;
+
+    const qq = node.querySelector('#q');
+    qq.oninput = () => { q = qq.value.toLowerCase(); const pos = qq.selectionStart; draw(); const n2 = node.querySelector('#q'); n2.focus(); n2.setSelectionRange(pos, pos); };
+
+    const role = async (id, r, st) => {
+      const { error } = await sb.rpc('admin_set_role', { p_user: id, p_role: r, p_status: st });
+      if (error) return toast(error.message, 'bad');
+      toast('Updated', 'good'); refresh();
+    };
+    node.querySelectorAll('[data-approve]').forEach((b) => { b.onclick = () => role(b.dataset.approve, 'player', 'active'); });
+    node.querySelectorAll('[data-suspend]').forEach((b) => { b.onclick = () => role(b.dataset.suspend, 'player', 'suspended'); });
+    node.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = async () => { if (await confirmBox('Make this player a coach?', 'They get access to the staff area: sessions, bookings and evaluations.', 'Make coach')) role(b.dataset.coach, 'coach', 'active'); }; });
+    node.querySelectorAll('[data-credits]').forEach((b) => { b.onclick = () => creditsModal(b.dataset.credits, profs.map[b.dataset.credits]); });
+  };
+  draw();
+  return { title: 'Players', sub: 'Approvals, packages, roles', node };
+}
+
+async function creditsModal(playerId, p) {
+  const { data: packs } = await sb.from('packages').select('*').eq('active', true).order('sort');
+  openModal({
+    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance.`,
+    body: `
+      <label class="field"><span>Package</span><select class="inp" id="pk"><option value="">Custom</option>${(packs || []).map((k) => `<option value="${k.id}" data-s="${k.sessions}" data-p="${k.price}" data-n="${esc(k.name)}">${esc(k.name)} · ${k.sessions} sessions · ${money(k.price)} EGP</option>`).join('')}</select></label>
+      <div class="grid2" style="gap:12px">
+        <label class="field"><span>Label</span><input class="inp" id="lb" value="Package"></label>
+        <label class="field"><span>Sessions</span><input class="inp" id="se" type="number" min="1" value="8"></label>
+        <label class="field"><span>Price (EGP)</span><input class="inp" id="pr" type="number" min="0" step="50" value="0"></label>
+        <label class="field"><span>Pay by (optional)</span><input class="inp" id="du" type="date"></label>
+      </div>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, {
+      label: 'Add', cls: 'lime', onClick: async (node) => {
+        const pk = node.querySelector('#pk');
+        const opt = pk.selectedOptions[0];
+        const body = {
+          player_id: playerId,
+          package_id: pk.value || null,
+          label: pk.value ? opt.dataset.n : node.querySelector('#lb').value.trim() || 'Package',
+          sessions: Number(node.querySelector('#se').value) || 1,
+          price: Number(node.querySelector('#pr').value) || 0,
+          due_date: node.querySelector('#du').value || null,
+          created_by: uid(),
+        };
+        const { error } = await sb.from('credits').insert(body);
+        if (error) { toast(error.message, 'bad'); return false; }
+        toast('Sessions added, player notified', 'good'); refresh();
+      },
+    }],
+  }).node.querySelector('#pk').addEventListener('change', (e) => {
+    const o = e.target.selectedOptions[0];
+    if (!e.target.value) return;
+    const box = e.target.closest('.box');
+    box.querySelector('#lb').value = o.dataset.n; box.querySelector('#se').value = o.dataset.s; box.querySelector('#pr').value = o.dataset.p;
+  });
+}
+
+/* =============================================================== payments */
+export async function paymentsPage() {
+  const [pays, profs] = await Promise.all([
+    sb.from('payments').select('*').order('created_at', { ascending: false }).limit(200),
+    pmap(),
+  ]);
+  const all = pays.data || [];
+  const pending = all.filter((p) => p.status === 'pending');
+  const node = document.createElement('div');
+
+  const act = async (id, status) => {
+    const { error } = await sb.from('payments').update({ status }).eq('id', id);
+    if (error) return toast(error.message, 'bad');
+    toast(status === 'confirmed' ? 'Payment confirmed, player notified' : 'Payment rejected', 'good'); refresh();
+  };
+
+  node.innerHTML = `
+    <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <div><h3 style="margin:0;font-size:16px">Waiting for confirmation (${pending.length})</h3></div>
+      <button class="btn ghost sm" id="manual">${icon('plus', 15)} Record cash payment</button>
+    </div>
+    <div class="list">${pending.length ? pending.map((p) => `
+      <div class="item"><div class="body"><b>${money(p.amount)} EGP · ${esc(nameOf(profs.map, p.player_id))}</b>
+      <span>${esc(p.method)}${p.reference ? ' · ref ' + esc(p.reference) : ''}${p.note ? ' · ' + esc(p.note) : ''} · ${rel(p.created_at)}</span></div>
+      <div class="acts"><button class="btn xs lime" data-c="${p.id}">Confirm</button><button class="btn xs ghost" data-r="${p.id}">Reject</button></div></div>`).join('')
+      : `<div class="empty"><b>Nothing pending</b>Player payment reports land here.</div>`}</div>
+    <h3 style="margin:26px 0 12px;font-size:15px">History</h3>
+    <div class="card tight tblwrap"><table class="tbl"><thead><tr><th>When</th><th>Player</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
+      ${all.filter((p) => p.status !== 'pending').slice(0, 60).map((p) => {
+        const [c, l] = statusBadge(p.status);
+        return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
+      }).join('') || `<tr><td colspan="5" class="muted">No payments yet</td></tr>`}
+    </tbody></table></div>`;
+
+  node.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => act(b.dataset.c, 'confirmed'); });
+  node.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => act(b.dataset.r, 'rejected'); });
+  node.querySelector('#manual').onclick = () => {
+    const players = profs.rows.filter((p) => p.role === 'player');
+    openModal({
+      title: 'Record a payment', hint: 'Cash or bank transfer already received. This confirms immediately.',
+      body: `<label class="field"><span>Player</span><select class="inp" id="pl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
+        <div class="grid2" style="gap:12px"><label class="field"><span>Amount (EGP)</span><input class="inp" id="am" type="number" min="1" step="50" value=""></label>
+        <label class="field"><span>Method</span><select class="inp" id="me"><option value="cash">Cash</option><option value="bank">Bank</option><option value="instapay">InstaPay</option><option value="other">Other</option></select></label></div>
+        <label class="field"><span>Note</span><input class="inp" id="nt" placeholder="optional"></label>`,
+      actions: [{ label: 'Cancel', cls: 'ghost' }, {
+        label: 'Record', cls: 'lime', onClick: async (node) => {
+          const amount = Number(node.querySelector('#am').value);
+          if (!amount) { toast('Enter an amount', 'bad'); return false; }
+          const { error } = await sb.from('payments').insert({ player_id: node.querySelector('#pl').value, amount, method: node.querySelector('#me').value, note: node.querySelector('#nt').value.trim() || null, status: 'confirmed', created_by: uid(), confirmed_by: uid() });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Payment recorded', 'good'); refresh();
+        },
+      }],
+    });
+  };
+  return { title: 'Payments', sub: 'Confirm InstaPay, record cash', node };
+}
+
+/* =============================================================== evaluations */
+export async function evalsPage() {
+  const [profs, { data: evs }] = await Promise.all([
+    pmap(),
+    sb.from('evaluations').select('*').order('created_at', { ascending: false }).limit(40),
+  ]);
+  const players = profs.rows.filter((p) => p.role === 'player' && p.status === 'active');
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid2" style="align-items:start">
+      <div class="card">
+        <h3 style="margin:0 0 4px">New evaluation</h3>
+        <p class="hint">Rate the player and write what happened. They see it in their account straight away.</p>
+        <label class="field" style="margin-top:14px"><span>Player</span><select class="inp" id="pl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
+        <label class="field"><span>Overall <b id="ovl" style="color:var(--lime)">7</b>/10</span><input type="range" id="ov" min="1" max="10" value="7" style="width:100%"></label>
+        <div class="grid2" style="gap:10px">
+          ${SKILLS.map(([k, l]) => `<label class="field" style="margin:0"><span>${l} <b data-v="${k}" style="color:var(--lime)">6</b></span><input type="range" data-k="${k}" min="0" max="10" value="6" style="width:100%"></label>`).join('')}
+        </div>
+        <label class="field" style="margin-top:12px"><span>What happened</span><textarea class="inp" id="su" placeholder="Worked on the backhand return, movement improved, still late on the split step."></textarea></label>
+        <label class="field"><span>Focus next</span><textarea class="inp" id="fn" placeholder="Split step before the return, 10 minutes of wall work before every session."></textarea></label>
+        <label class="field"><span>Strengths (optional)</span><input class="inp" id="st" placeholder="Net play, first serve"></label>
+        <button class="btn lime wide" id="save">Save evaluation</button>
+      </div>
+      <div>
+        <h3 style="margin:0 0 12px;font-size:15px">Recent</h3>
+        <div class="list">${(evs || []).length ? (evs || []).map((e) => `
+          <div class="item"><div class="date"><b>${e.overall}</b><span>/10</span></div>
+          <div class="body"><b>${esc(nameOf(profs.map, e.player_id))}</b><span>${esc((e.focus_next || e.summary || '').slice(0, 90))}</span></div>
+          <span class="tiny muted">${rel(e.created_at)}</span></div>`).join('') : `<div class="empty"><b>No evaluations yet</b></div>`}</div>
+      </div>
+    </div>`;
+
+  const ov = node.querySelector('#ov');
+  ov.oninput = () => { node.querySelector('#ovl').textContent = ov.value; };
+  node.querySelectorAll('[data-k]').forEach((r) => { r.oninput = () => { node.querySelector(`[data-v="${r.dataset.k}"]`).textContent = r.value; }; });
+  node.querySelector('#save').onclick = async () => {
+    const btn = node.querySelector('#save'); btn.disabled = true;
+    const skills = {}; node.querySelectorAll('[data-k]').forEach((r) => { skills[r.dataset.k] = Number(r.value); });
+    const body = {
+      player_id: node.querySelector('#pl').value, coach_id: uid(),
+      overall: Number(ov.value), skills,
+      summary: node.querySelector('#su').value.trim() || null,
+      focus_next: node.querySelector('#fn').value.trim() || null,
+      strengths: node.querySelector('#st').value.trim() || null,
+    };
+    const { error } = await sb.from('evaluations').insert(body);
+    btn.disabled = false;
+    if (error) return toast(error.message, 'bad');
+    toast('Evaluation saved, player notified', 'good'); refresh();
+  };
+  return { title: 'Evaluations', sub: 'Rate players and set the next focus', node };
+}
+
+/* =============================================================== packages */
+export async function packagesPage() {
+  const { data } = await sb.from('packages').select('*').order('sort');
+  const list = data || [];
+  const node = document.createElement('div');
+  node.innerHTML = `<div class="between" style="margin-bottom:14px"><h3 style="margin:0;font-size:16px">Packages (${list.length})</h3><button class="btn lime sm" id="new">${icon('plus', 15)} New package</button></div>
+    <div class="list">${list.length ? list.map((p) => `
+      <div class="item"><div class="body"><b>${esc(p.name)} · ${p.sessions} sessions</b><span>${money(p.price)} EGP${p.description ? ' · ' + esc(p.description) : ''}</span></div>
+      <div class="acts"><span class="badge ${p.active ? 'g' : 'n'}">${p.active ? 'Active' : 'Hidden'}</span><button class="btn xs ghost" data-e="${p.id}">Edit</button></div></div>`).join('')
+      : `<div class="empty"><b>No packages yet</b>Add your first one, it appears on the site instantly.</div>`}</div>`;
+  const modal = (p) => openModal({
+    title: p ? 'Edit package' : 'New package',
+    body: `<label class="field"><span>Name</span><input class="inp" id="n" value="${esc(p?.name || '')}" placeholder="8 sessions"></label>
+      <div class="grid2" style="gap:12px"><label class="field"><span>Sessions</span><input class="inp" id="s" type="number" min="1" value="${p?.sessions || 8}"></label>
+      <label class="field"><span>Price (EGP)</span><input class="inp" id="p" type="number" min="0" step="50" value="${p?.price || 0}"></label></div>
+      <label class="field"><span>Description</span><input class="inp" id="d" value="${esc(p?.description || '')}" placeholder="Valid 8 weeks, group sessions"></label>
+      <label class="field"><span>Visible on site</span><select class="inp" id="a"><option value="true" ${p?.active !== false ? 'selected' : ''}>Yes</option><option value="false" ${p?.active === false ? 'selected' : ''}>No</option></select></label>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, {
+      label: 'Save', cls: 'lime', onClick: async (node) => {
+        const body = { name: node.querySelector('#n').value.trim(), sessions: Number(node.querySelector('#s').value), price: Number(node.querySelector('#p').value), description: node.querySelector('#d').value.trim() || null, active: node.querySelector('#a').value === 'true' };
+        if (!body.name) { toast('Give it a name', 'bad'); return false; }
+        const q = p ? sb.from('packages').update(body).eq('id', p.id) : sb.from('packages').insert(body);
+        const { error } = await q; if (error) { toast(error.message, 'bad'); return false; }
+        toast('Saved', 'good'); refresh();
+      },
+    }],
+  });
+  node.querySelector('#new').onclick = () => modal(null);
+  node.querySelectorAll('[data-e]').forEach((b) => { b.onclick = () => modal(list.find((x) => x.id === b.dataset.e)); });
+  return { title: 'Packages', sub: 'Pricing shown on the site', node };
+}
+
+/* =============================================================== courts */
+export async function courtsPage() {
+  const { data } = await sb.from('courts').select('*').order('name');
+  const list = data || [];
+  const node = document.createElement('div');
+  node.innerHTML = `<div class="between" style="margin-bottom:14px"><h3 style="margin:0;font-size:16px">Courts (${list.length})</h3><button class="btn lime sm" id="new">${icon('plus', 15)} Add court</button></div>
+    <div class="list">${list.map((c) => `<div class="item"><div class="body"><b>${esc(c.name)}</b><span>${c.active ? 'Active' : 'Hidden'}</span></div><button class="btn xs ghost" data-t="${c.id}" data-a="${c.active}">${c.active ? 'Hide' : 'Show'}</button></div>`).join('') || `<div class="empty"><b>No courts yet</b>Add the courts you play on.</div>`}</div>`;
+  node.querySelector('#new').onclick = () => openModal({
+    title: 'Add court', body: `<label class="field"><span>Name</span><input class="inp" id="n" placeholder="Court 1"></label>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Add', cls: 'lime', onClick: async (node) => {
+      const n = node.querySelector('#n').value.trim(); if (!n) { toast('Name it', 'bad'); return false; }
+      const { error } = await sb.from('courts').insert({ name: n }); if (error) { toast(error.message, 'bad'); return false; } refresh();
+    } }],
+  });
+  node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = async () => { await sb.from('courts').update({ active: b.dataset.a !== 'true' }).eq('id', b.dataset.t); refresh(); }; });
+  return { title: 'Courts', sub: 'Where you play', node };
+}
+
+/* =============================================================== announcements */
+export async function announcePage() {
+  const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(30);
+  const list = data || [];
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid2" style="align-items:start">
+      <div class="card">
+        <h3 style="margin:0 0 4px">Send an announcement</h3>
+        <p class="hint">Everyone active gets it in their notifications, and on their phone if they enabled push.</p>
+        <label class="field" style="margin-top:14px"><span>Type</span><select class="inp" id="k"><option value="announcement">Announcement</option><option value="offer">Offer</option><option value="schedule">Schedule change</option><option value="coach_court">Coach or court change</option></select></label>
+        <label class="field"><span>Title</span><input class="inp" id="t" placeholder="Friday match play is on"></label>
+        <label class="field"><span>Message</span><textarea class="inp" id="b" placeholder="Doors open at 6, first point at 6:30. Bring water."></textarea></label>
+        <button class="btn lime wide" id="send">Send to everyone</button>
+      </div>
+      <div><h3 style="margin:0 0 12px;font-size:15px">Sent</h3>
+      <div class="list">${list.length ? list.map((a) => `<div class="item"><div class="body"><b>${esc(a.title)}</b><span>${esc((a.body || '').slice(0, 100))}</span></div><span class="tiny muted">${rel(a.created_at)}</span></div>`).join('') : `<div class="empty"><b>Nothing sent yet</b></div>`}</div></div>
+    </div>`;
+  node.querySelector('#send').onclick = async () => {
+    const title = node.querySelector('#t').value.trim(), body = node.querySelector('#b').value.trim();
+    if (!title || !body) return toast('Title and message are required', 'bad');
+    if (!(await confirmBox('Send to everyone?', `${title} goes to every active player, coach and admin.`, 'Send', 'lime'))) return;
+    const { error } = await sb.from('announcements').insert({ kind: node.querySelector('#k').value, title, body, created_by: uid() });
+    if (error) return toast(error.message, 'bad');
+    toast('Sent', 'good'); refresh();
+  };
+  return { title: 'Announcements', sub: 'Talk to the whole academy', node };
+}
+
+/* =============================================================== settings */
+export async function settingsPage() {
+  await loadSettings();
+  const FIELDS = [
+    ['academy_name', 'Academy name', 'text'],
+    ['location', 'Location line', 'text'],
+    ['academy_phone', 'Phone number', 'tel'],
+    ['whatsapp', 'WhatsApp number (with country code)', 'tel'],
+    ['instapay_handle', 'InstaPay handle', 'text'],
+    ['instapay_name', 'InstaPay account name', 'text'],
+    ['cancel_hours', 'Free cancellation window (hours)', 'number'],
+    ['auto_confirm', 'Auto-confirm bookings', 'bool'],
+    ['allow_drop_in', 'Allow drop-in when a player has no sessions left', 'bool'],
+    ['drop_in_price', 'Drop-in price (EGP)', 'number'],
+  ];
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid2" style="align-items:start">
+      <div class="card">
+        <h3 style="margin:0 0 4px">Academy settings</h3>
+        <p class="hint">These drive what players see: the InstaPay handle on the payment page, the phone number on the site, and how bookings behave.</p>
+        <div style="margin-top:16px">
+          ${FIELDS.map(([k, l, t]) => t === 'bool'
+            ? `<label class="field"><span>${l}</span><select class="inp" data-k="${k}"><option value="true" ${setting(k) === 'true' ? 'selected' : ''}>Yes</option><option value="false" ${setting(k) !== 'true' ? 'selected' : ''}>No</option></select></label>`
+            : `<label class="field"><span>${l}</span><input class="inp" data-k="${k}" type="${t}" value="${esc(setting(k))}"></label>`).join('')}
+        </div>
+        <button class="btn lime wide" id="save">Save settings</button>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 4px">How it works</h3>
+        <div class="col" style="gap:12px;margin-top:12px;font-size:13.5px;color:var(--dim);line-height:1.55">
+          <div><b style="color:var(--txt)">Auto-confirm off</b> — a booking arrives as a request and you confirm it. Turn it on and every booking is confirmed instantly until the session is full.</div>
+          <div><b style="color:var(--txt)">Sessions left</b> — every booking uses one session from the player's package. When they run out they cannot book unless drop-in is allowed.</div>
+          <div><b style="color:var(--txt)">Cancellation window</b> — inside this window a cancel still counts as used. Outside it, the session goes back.</div>
+          <div><b style="color:var(--txt)">Payments</b> — players report an InstaPay transfer, you confirm it in Payments. Confirming updates their balance and notifies them.</div>
+        </div>
+      </div>
+    </div>`;
+  node.querySelector('#save').onclick = async () => {
+    const rows = [...node.querySelectorAll('[data-k]')].map((i) => ({ key: i.dataset.k, value: i.value }));
+    const { error } = await sb.from('settings').upsert(rows);
+    if (error) return toast(error.message, 'bad');
+    await loadSettings();
+    toast('Settings saved', 'good');
+  };
+  return { title: 'Settings', sub: 'Academy, payments, bookings', node };
+}
