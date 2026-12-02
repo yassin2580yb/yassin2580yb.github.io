@@ -1,6 +1,7 @@
 import { sb, state } from './db.js';
 import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, dow, dnum, dmon, initials } from './ui.js';
 import { can } from './perms.js';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -30,6 +31,7 @@ export async function coachHome() {
 
   const node = document.createElement('div');
   node.innerHTML = `
+    ${notifyCardHTML()}
     <div class="grid2" style="margin-bottom:16px">
       <div class="stat"><div class="lb">Today</div><div class="v">${today.length}<small>sessions</small></div></div>
       <div class="stat"><div class="lb">Marked by you today</div><div class="v">${(att.data || []).length}</div></div>
@@ -46,6 +48,7 @@ export async function coachHome() {
         ${sh.length ? `<div class="list">${sh.map((s) => `<div class="item"><div class="body"><b>${WEEK[s.weekday]}</b><span>${s.starts.slice(0, 5)} - ${s.ends.slice(0, 5)}</span></div></div>`).join('')}</div>`
           : `<p class="tiny muted" style="margin:0">No hours set yet.</p>`}</div>
     </div>`;
+  wireNotifyCard(node);
   return { title: 'My day', sub: `Coach · ${fmtDayLong(new Date().toISOString())}`, node };
 }
 

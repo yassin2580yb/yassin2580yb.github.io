@@ -1,6 +1,7 @@
 import { sb, state, setting, loadSettings } from './db.js';
 import { can, canAny } from './perms.js';
 import { penaltyModal } from './records.js';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js';
 import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js';
 
 const uid = () => state.session.user.id;
@@ -47,6 +48,7 @@ export async function dash() {
 
   const node = document.createElement('div');
   node.innerHTML = `
+    ${notifyCardHTML()}
     <div class="grid4">
       ${stat('Today on court', today.length, 'sessions')}
       ${stat('Booking requests', reqs.length, '', reqs.length ? 'acc' : '')}
@@ -79,6 +81,7 @@ export async function dash() {
         </div>
       </div>
     </div>`;
+  wireNotifyCard(node);
   return { title: 'Dashboard', sub: `${active} active players · ${new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' })}`, node };
 }
 

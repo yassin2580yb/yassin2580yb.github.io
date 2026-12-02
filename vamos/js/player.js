@@ -1,6 +1,7 @@
 import { sb, state, setting, rpc } from './db.js';
 import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js';
 import { pushState, enable as enablePush, disable as disablePush } from './push.js';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -25,40 +26,9 @@ async function myBookings() {
 const isUpcoming = (b) => b.sessions && new Date(b.sessions.starts_at) > new Date() && ['requested', 'confirmed'].includes(b.status);
 
 
-function notifCard() {
-  if (pushState.permission === 'granted') return '';
-  if (localStorage.getItem('vamos-notif-dismiss') === '1') return '';
-  const ios = isIOS() && !standalone();
-  return `<div class="card" style="margin-top:16px;display:flex;gap:14px;align-items:flex-start;border-color:rgba(212,240,0,.28);background:linear-gradient(180deg,rgba(212,240,0,.07),rgba(212,240,0,.02))">
-    <span style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(212,240,0,.14);color:var(--lime);flex:none">${icon('bell', 18)}</span>
-    <div class="grow"><b style="font-size:14.5px">Turn on notifications</b>
-    <p class="small muted" style="margin:4px 0 0;line-height:1.5">${ios ? 'On iPhone, add Vamos to your Home Screen first, then enable notifications from inside the app.' : 'Get told the moment a booking is confirmed, a payment lands or a session is coming up. Even with the app closed.'}</p>
-    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-      <button class="btn xs lime" id="n-enable">${ios ? 'Show me how' : 'Enable notifications'}</button>
-      <button class="btn xs ghost" id="n-later">Not now</button></div></div></div>`;
-}
+function notifCard() { return notifyCardHTML(); }
+function wireNotifCard(node) { wireNotifyCard(node, () => rerender()); }
 
-function wireNotifCard(node) {
-  const en = node.querySelector('#n-enable'); if (!en) return;
-  const later = node.querySelector('#n-later');
-  later.onclick = () => { localStorage.setItem('vamos-notif-dismiss', '1'); en.closest('.card').remove(); };
-  en.onclick = async () => {
-    if (isIOS() && !standalone()) {
-      openModal({ title: 'Add Vamos to your Home Screen', hint: 'iPhone only shows web notifications for apps installed on the Home Screen.',
-        body: `<ol class="steps" style="margin:0;padding:0">
-          <li>Open this page in <b>Safari</b>.</li>
-          <li>Tap the <b>Share</b> button at the bottom of the screen.</li>
-          <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-          <li>Close Safari, open <b>Vamos</b> from your Home Screen, and tap Enable notifications there.</li>
-        </ol>` });
-      return;
-    }
-    en.disabled = true;
-    try { await enablePush(); node.remove(); rerender(); } catch (e) { toast(e.message, 'bad'); en.disabled = false; }
-  };
-}
-
-/* ---------------------------------------------------------------- home */
 export async function home() {
   const [acc, bks] = await Promise.all([account(), myBookings()]);
   const up = bks.filter(isUpcoming).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
