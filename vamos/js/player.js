@@ -1,0 +1,466 @@
+import { sb, state, setting, rpc } from './db.js';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js';
+
+const uid = () => state.session.user.id;
+const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
+
+const badgeFor = (s) => ({
+  requested: ['y', 'Awaiting confirmation'], confirmed: ['g', 'Confirmed'], attended: ['b', 'Attended'],
+  cancelled: ['n', 'Cancelled'], late_cancelled: ['r', 'Late cancel'], rejected: ['r', 'Not accepted'], no_show: ['r', 'No show'],
+}[s] || ['n', s || '']);
+
+function stat(label, value, unit = '', cls = '') {
+  return `<div class="stat ${cls}"><div class="lb">${esc(label)}</div><div class="v">${value}${unit ? `<small>${unit}</small>` : ''}</div></div>`;
+}
+
+async function account() {
+  const { data } = await sb.from('v_player_account').select('*').eq('player_id', uid()).maybeSingle();
+  return data || { total_sessions: 0, used_sessions: 0, booked_sessions: 0, charged: 0, paid: 0, pending_payment: 0 };
+}
+async function myBookings() {
+  const { data } = await sb.from('bookings').select('*, sessions(*)').eq('player_id', uid()).order('created_at', { ascending: false });
+  return data || [];
+}
+const isUpcoming = (b) => b.sessions && new Date(b.sessions.starts_at) > new Date() && ['requested', 'confirmed'].includes(b.status);
+
+
+function notifCard() {
+  if (pushState.permission === 'granted') return '';
+  if (localStorage.getItem('vamos-notif-dismiss') === '1') return '';
+  const ios = isIOS() && !standalone();
+  return `<div class="card" style="margin-top:16px;display:flex;gap:14px;align-items:flex-start;border-color:rgba(212,240,0,.28);background:linear-gradient(180deg,rgba(212,240,0,.07),rgba(212,240,0,.02))">
+    <span style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(212,240,0,.14);color:var(--lime);flex:none">${icon('bell', 18)}</span>
+    <div class="grow"><b style="font-size:14.5px">Turn on notifications</b>
+    <p class="small muted" style="margin:4px 0 0;line-height:1.5">${ios ? 'On iPhone, add Vamos to your Home Screen first, then enable notifications from inside the app.' : 'Get told the moment a booking is confirmed, a payment lands or a session is coming up. Even with the app closed.'}</p>
+    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn xs lime" id="n-enable">${ios ? 'Show me how' : 'Enable notifications'}</button>
+      <button class="btn xs ghost" id="n-later">Not now</button></div></div></div>`;
+}
+
+function wireNotifCard(node) {
+  const en = node.querySelector('#n-enable'); if (!en) return;
+  const later = node.querySelector('#n-later');
+  later.onclick = () => { localStorage.setItem('vamos-notif-dismiss', '1'); en.closest('.card').remove(); };
+  en.onclick = async () => {
+    if (isIOS() && !standalone()) {
+      openModal({ title: 'Add Vamos to your Home Screen', hint: 'iPhone only shows web notifications for apps installed on the Home Screen.',
+        body: `<ol class="steps" style="margin:0;padding:0">
+          <li>Open this page in <b>Safari</b>.</li>
+          <li>Tap the <b>Share</b> button at the bottom of the screen.</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+          <li>Close Safari, open <b>Vamos</b> from your Home Screen, and tap Enable notifications there.</li>
+        </ol>` });
+      return;
+    }
+    en.disabled = true;
+    try { await enablePush(); node.remove(); rerender(); } catch (e) { toast(e.message, 'bad'); en.disabled = false; }
+  };
+}
+
+/* ---------------------------------------------------------------- home */
+export async function home() {
+  const [acc, bks] = await Promise.all([account(), myBookings()]);
+  const up = bks.filter(isUpcoming).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
+  const next = up[0];
+  const left = Math.max(acc.total_sessions - acc.used_sessions - acc.booked_sessions, 0);
+  const owed = Math.max(Number(acc.charged) - Number(acc.paid), 0);
+  const name = (state.me.full_name || 'player').split(' ')[0];
+
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="hero-card">
+      <img src="img/f2.jpg" alt="">
+      <div class="in">
+        ${next ? `
+          <div class="d">${next.status === 'confirmed' ? 'Next session' : 'Requested'} · ${esc(fmtDayLong(next.sessions.starts_at))}</div>
+          <h2>${fmtTime(next.sessions.starts_at)}</h2>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <span class="badge ${badgeFor(next.status)[0]}">${badgeFor(next.status)[1]}</span>
+            <span class="small muted">${esc(next.sessions.title)}${next.sessions.level ? ' · ' + esc(next.sessions.level) : ''}</span>
+          </div>
+          <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+            ${next.status === 'confirmed' && !next.attendance_confirmed ? `<button class="btn sm lime" id="att">${icon('check', 15)} Confirm attendance</button>` : ''}
+            ${next.attendance_confirmed ? `<span class="badge b">Attendance confirmed</span>` : ''}
+            <button class="btn sm ghost" id="cancel">Cancel</button>
+          </div>` : `
+          <div class="d">No session booked</div>
+          <h2>BOOK YOUR<br>NEXT ONE</h2>
+          <div class="row" style="gap:8px;margin-top:12px"><a class="btn sm lime" href="#/app/slots">See free slots ${icon('right', 14)}</a></div>`}
+      </div>
+    </div>
+
+    ${notifCard()}
+
+    <div class="grid4" style="margin-top:16px">
+      ${stat('Sessions left', left, '', 'acc')}
+      ${stat('Owed', money(owed), 'EGP', owed > 0 ? '' : '')}
+      ${stat('Sessions used', acc.used_sessions, '')}
+      ${stat('Paid', money(acc.paid), 'EGP')}
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Upcoming</h3><a class="tiny" style="color:var(--lime)" href="#/app/sessions">All sessions</a></div>
+        <div class="list" id="uplist">
+          ${up.length ? up.slice(0, 4).map(sessionRow).join('') : `<div class="empty"><b>Nothing booked yet</b>Pick a slot and your coach will confirm it.</div>`}
+        </div>
+      </div>
+      <div class="col" style="gap:16px">
+        <a class="card" href="#/app/slots" style="display:flex;gap:14px;align-items:center">
+          <span class="ico" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(212,240,0,.12);color:var(--lime)">${icon('calendar', 20)}</span>
+          <div class="grow"><b style="display:block;font-size:15px">Book a slot</b><span class="small muted">Live availability for the next two weeks</span></div>${icon('right', 16)}
+        </a>
+        <a class="card" href="#/app/pay" style="display:flex;gap:14px;align-items:center">
+          <span class="ico" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(94,170,202,.14);color:var(--brand2)">${icon('money', 20)}</span>
+          <div class="grow"><b style="display:block;font-size:15px">Pay with InstaPay</b><span class="small muted">${owed > 0 ? money(owed) + ' EGP outstanding' : 'You are all settled'}</span></div>${icon('right', 16)}
+        </a>
+        <a class="card" href="#/app/progress" style="display:flex;gap:14px;align-items:center">
+          <span class="ico" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:var(--txt)">${icon('chart', 20)}</span>
+          <div class="grow"><b style="display:block;font-size:15px">My progress</b><span class="small muted">Coach evaluations and focus points</span></div>${icon('right', 16)}
+        </a>
+      </div>
+    </div>`;
+
+  wireNotifCard(node);
+  const att = node.querySelector('#att');
+  if (att) att.onclick = async () => {
+    att.disabled = true;
+    try { await rpc('confirm_attendance', { p_booking: next.id }); toast('Attendance confirmed. See you on court.', 'good'); rerender(); }
+    catch (e) { toast(e.message, 'bad'); att.disabled = false; }
+  };
+  const cn = node.querySelector('#cancel');
+  if (cn) cn.onclick = () => cancelFlow(next);
+
+  node.querySelectorAll('[data-cancel]').forEach((b) => {
+    b.onclick = (e) => { e.preventDefault(); const b2 = up.find((x) => x.id === b.dataset.cancel); if (b2) cancelFlow(b2); };
+  });
+  return { title: `Hey, ${esc(name)}`, sub: 'Your academy at a glance', node };
+}
+
+function sessionRow(b) {
+  const s = b.sessions || {};
+  const [cls, label] = badgeFor(b.status);
+  return `<div class="item">
+    <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
+    <div class="body"><b>${esc(s.title || 'Session')}</b><span>${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}${s.level ? ' · ' + esc(s.level) : ''}</span></div>
+    <span class="badge ${cls}">${label}</span>
+  </div>`;
+}
+
+async function cancelFlow(b) {
+  const s = b.sessions || {};
+  const hrs = Number(setting('cancel_hours', '12')) || 0;
+  const soon = (new Date(s.starts_at) - Date.now()) / 3600000 < hrs;
+  const ok = await confirmBox('Cancel this session?', `${s.title || 'Session'} on ${fmtDayLong(s.starts_at)} at ${fmtTime(s.starts_at)}.${soon && b.status === 'confirmed' ? ` This is inside the ${hrs}h window, so the session will still be counted.` : ' Your session credit goes back to your account.'}`, 'Cancel session', 'danger');
+  if (!ok) return;
+  try { const st = await rpc('cancel_booking', { p_booking: b.id }); toast(st === 'late_cancelled' ? 'Cancelled. Inside the window, so it counts.' : 'Session cancelled.', st === 'late_cancelled' ? '' : 'good'); rerender(); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+
+function rerender() { window.dispatchEvent(new CustomEvent('vamos-refresh')); }
+
+/* ---------------------------------------------------------------- slots */
+export async function slots() {
+  const { data: sess } = await sb.from('v_sessions').select('*').eq('status', 'scheduled').gte('starts_at', new Date().toISOString()).order('starts_at').limit(200);
+  const list = sess || [];
+  const days = [...new Set(list.map((s) => dayKey(s.starts_at)))].slice(0, 14);
+  let active = days[0] || dayKey(new Date().toISOString());
+
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="daystrip" id="days"></div>
+    <div id="slist"></div>`;
+
+  const draw = () => {
+    node.querySelector('#days').innerHTML = days.map((d) => {
+      const dt = list.find((s) => dayKey(s.starts_at) === d);
+      return `<button data-d="${d}" class="${d === active ? 'on' : ''}"><span>${dow(dt.starts_at)}</span><b>${dnum(dt.starts_at)}</b><span>${dmon(dt.starts_at)}</span></button>`;
+    }).join('');
+    const items = list.filter((s) => dayKey(s.starts_at) === active);
+    const box = node.querySelector('#slist');
+    if (!items.length) { box.innerHTML = `<div class="empty"><b>No sessions that day</b>Try another day, or check back soon.</div>`; return; }
+    box.innerHTML = `<div class="list">${items.map((s) => {
+      const full = s.booked >= s.capacity;
+      const mine = s.my_booking_status;
+      return `<div class="item">
+        <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
+        <div class="body"><b>${esc(s.title)}</b><span>${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)} · ${esc(s.coach_name || 'Coach')}${s.court_name ? ' · ' + esc(s.court_name) : ''}</span>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${full ? 'r' : 'g'}">${full ? 'Full' : s.capacity - s.booked + ' spots left'}</span>${s.level ? `<span class="badge n">${esc(s.level)}</span>` : ''}<span class="badge n" style="text-transform:capitalize">${esc(s.kind)}</span></div></div>
+        <div class="acts">${mine
+          ? `<span class="badge ${badgeFor(mine)[0]}">${badgeFor(mine)[1]}</span>`
+          : `<button class="btn sm ${full ? 'ghost' : 'lime'}" data-book="${s.id}" ${full ? 'disabled' : ''}>${full ? 'Full' : 'Book'}</button>`}</div>
+      </div>`;
+    }).join('')}</div>`;
+    box.querySelectorAll('[data-book]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Booking…';
+        try { await rpc('book_session', { p_session: b.dataset.book }); toast(setting('auto_confirm') === 'true' ? 'Booked and confirmed.' : 'Request sent. Waiting for the academy to confirm.', 'good'); rerender(); }
+        catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Book'; }
+      };
+    });
+  };
+  node.querySelector('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; active = b.dataset.d; draw(); };
+  draw();
+  return { title: 'Free slots', sub: 'Next two weeks · tap a day', node };
+}
+
+/* ---------------------------------------------------------------- sessions */
+export async function sessions(params) {
+  const bks = await myBookings();
+  const up = bks.filter(isUpcoming).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
+  const past = bks.filter((b) => !isUpcoming(b)).sort((a, b) => new Date(b.sessions?.starts_at || 0) - new Date(a.sessions?.starts_at || 0));
+  let tab = 'up';
+  const node = document.createElement('div');
+  const focus = params.get('b');
+
+  const draw = () => {
+    const rows = tab === 'up' ? up : past;
+    node.innerHTML = `
+      <div class="tabs"><button data-t="up" class="${tab === 'up' ? 'on' : ''}">Upcoming (${up.length})</button><button data-t="past" class="${tab === 'past' ? 'on' : ''}">History (${past.length})</button></div>
+      <div class="list">${rows.length ? rows.map((b) => {
+        const s = b.sessions || {};
+        const [cls, label] = badgeFor(b.status);
+        const hl = focus && b.id === focus;
+        return `<div class="item" style="${hl ? 'border-color:rgba(212,240,0,.55);background:rgba(212,240,0,.05)' : ''}">
+          <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
+          <div class="body"><b>${esc(s.title || 'Session')}</b><span>${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}${s.level ? ' · ' + esc(s.level) : ''}</span>
+          <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${cls}">${label}</span>${b.attendance_confirmed ? `<span class="badge b">Attending</span>` : ''}</div></div>
+          <div class="acts">
+            ${tab === 'up' && b.status === 'confirmed' && !b.attendance_confirmed ? `<button class="btn xs lime" data-att="${b.id}">Confirm</button>` : ''}
+            ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
+          </div></div>`;
+      }).join('') : `<div class="empty"><b>Nothing here</b>${tab === 'up' ? 'Book a slot to get started.' : 'Your finished sessions will show here.'}</div>`}</div>`;
+    node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
+    node.querySelectorAll('[data-cancel]').forEach((b) => { b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.cancel); if (bk) cancelFlow(bk); }; });
+    node.querySelectorAll('[data-att]').forEach((b) => {
+      b.onclick = async () => { b.disabled = true; try { await rpc('confirm_attendance', { p_booking: b.dataset.att }); toast('Attendance confirmed', 'good'); rerender(); } catch (e) { toast(e.message, 'bad'); b.disabled = false; } };
+    });
+  };
+  draw();
+  return { title: 'My sessions', sub: 'Confirm, cancel, review', node };
+}
+
+/* ---------------------------------------------------------------- pay */
+export async function pay() {
+  const [acc, { data: pays }, { data: credits }] = await Promise.all([
+    account(),
+    sb.from('payments').select('*').eq('player_id', uid()).order('created_at', { ascending: false }),
+    sb.from('credits').select('*').eq('player_id', uid()).order('created_at', { ascending: false }),
+  ]);
+  const owed = Math.max(Number(acc.charged) - Number(acc.paid), 0);
+  const handle = setting('instapay_handle');
+  const holder = setting('instapay_name');
+
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid3">
+      ${stat('Outstanding', money(owed), 'EGP', owed > 0 ? 'acc' : '')}
+      ${stat('Paid', money(acc.paid), 'EGP')}
+      ${stat('Charged', money(acc.charged), 'EGP')}
+    </div>
+
+    <div class="instapay" style="margin-top:16px">
+      <div class="between" style="flex-wrap:wrap;gap:12px">
+        <div>
+          <span class="kicker">Pay with InstaPay</span>
+          <div class="handle">${handle ? esc(handle) : 'Handle not set yet'}</div>
+          ${holder ? `<div class="small muted">To: ${esc(holder)}</div>` : ''}
+        </div>
+        ${handle ? `<button class="copybtn" id="cp">${icon('copy', 15)} Copy handle</button>` : ''}
+      </div>
+      <ol class="steps" style="margin:16px 0 0;padding:0">
+        <li>Open your bank app and send ${owed > 0 ? `<b>${money(owed)} EGP</b>` : 'the amount'} to the InstaPay handle above.</li>
+        <li>Come back here and tap <b>I've paid</b>. Enter the amount and the transfer reference.</li>
+        <li>The academy confirms it and your balance updates. You get a notification either way.</li>
+      </ol>
+      <button class="btn lime wide" id="ipaid" style="margin-top:18px">I've paid</button>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3 style="margin:0 0 12px">Payment history</h3>
+        <div class="list">${(pays || []).length ? pays.map((p) => {
+          const [cls, label] = { pending: ['y', 'Pending'], confirmed: ['g', 'Confirmed'], rejected: ['r', 'Rejected'] }[p.status] || ['n', p.status];
+          return `<div class="item"><div class="body"><b>${money(p.amount)} EGP</b><span>${esc(p.method)}${p.reference ? ' · ' + esc(p.reference) : ''} · ${fmtDay(p.created_at)}</span></div><span class="badge ${cls}">${label}</span></div>`;
+        }).join('') : `<div class="empty"><b>No payments yet</b>Your payments will appear here.</div>`}</div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 12px">Sessions added</h3>
+        <div class="list">${(credits || []).length ? credits.map((c) => `
+          <div class="item"><div class="body"><b>${esc(c.label)} · ${c.sessions} session${c.sessions > 1 ? 's' : ''}</b><span>${money(c.price)} EGP${c.due_date ? ' · due ' + fmtDay(c.due_date) : ''} · ${fmtDay(c.created_at)}</span></div></div>`).join('') : `<div class="empty"><b>No packages yet</b>Ask the academy to add one.</div>`}</div>
+      </div>
+    </div>`;
+
+  const cp = node.querySelector('#cp');
+  if (cp) cp.onclick = () => copyText(handle);
+  node.querySelector('#ipaid').onclick = () => paymentModal(owed);
+  return { title: 'Payments', sub: 'InstaPay and balance', node };
+}
+
+function paymentModal(owed) {
+  const m = openModal({
+    title: 'Report a payment', hint: 'Enter what you sent. The academy matches it against the InstaPay transfer.',
+    body: `
+      <label class="field"><span>Amount (EGP)</span><input class="inp" id="amt" type="number" step="0.01" min="1" inputmode="decimal" value="${owed > 0 ? owed : ''}" placeholder="0"></label>
+      <label class="field"><span>Transfer reference (optional)</span><input class="inp" id="ref" placeholder="e.g. 88231904"></label>
+      <label class="field"><span>Note (optional)</span><input class="inp" id="note" placeholder="Anything we should know"></label>`,
+    actions: [
+      { label: 'Cancel', cls: 'ghost' },
+      { label: 'Send', cls: 'lime', onClick: async (node) => {
+        const amount = Number(node.querySelector('#amt').value);
+        if (!amount || amount <= 0) { toast('Enter the amount you sent', 'bad'); return false; }
+        const { error } = await sb.from('payments').insert({
+          player_id: uid(), amount, method: 'instapay',
+          reference: node.querySelector('#ref').value.trim() || null,
+          note: node.querySelector('#note').value.trim() || null,
+          status: 'pending', created_by: uid(),
+        });
+        if (error) { toast(error.message, 'bad'); return false; }
+        toast('Sent. The academy will confirm it shortly.', 'good');
+        rerender();
+      } },
+    ],
+  });
+  return m;
+}
+
+/* ---------------------------------------------------------------- progress */
+function radar(skills) {
+  const keys = SKILLS.map(([k]) => k);
+  const vals = keys.map((k) => Math.max(0, Math.min(10, Number(skills?.[k]) || 0)));
+  const cx = 150, cy = 148, R = 108, n = keys.length;
+  const pt = (i, r) => { const a = (Math.PI * 2 * i) / n - Math.PI / 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const rings = [0.25, 0.5, 0.75, 1].map((f) => `<polygon points="${keys.map((_, i) => pt(i, R * f).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,.08)"/>`).join('');
+  const axes = keys.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.07)"/>`; }).join('');
+  const poly = vals.map((v, i) => pt(i, (v / 10) * R).join(',')).join(' ');
+  const labels = keys.map((k, i) => {
+    const [x, y] = pt(i, R + 24);
+    return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="#9aa8b8" font-size="10" font-family="Inter">${SKILLS[i][1]}</text>`;
+  }).join('');
+  const dots = vals.map((v, i) => { const [x, y] = pt(i, (v / 10) * R); return `<circle cx="${x}" cy="${y}" r="3" fill="#d4f000"/>`; }).join('');
+  return `<svg class="radar" viewBox="0 0 300 300">${rings}${axes}<polygon points="${poly}" fill="rgba(212,240,0,.16)" stroke="#d4f000" stroke-width="1.6"/>${dots}${labels}</svg>`;
+}
+
+export async function progress() {
+  const [{ data: evs }, { data: coaches }] = await Promise.all([
+    sb.from('evaluations').select('*').eq('player_id', uid()).order('created_at', { ascending: false }),
+    sb.from('public_coaches').select('id,full_name'),
+  ]);
+  const cmap = Object.fromEntries((coaches || []).map((c) => [c.id, c.full_name]));
+  const list = evs || [];
+  const latest = list[0];
+  const node = document.createElement('div');
+  if (!latest) {
+    node.innerHTML = `<div class="empty"><b>No evaluations yet</b>After your first session your coach writes up what happened and what to work on next.</div>`;
+    return { title: 'My progress', sub: 'Coach evaluations', node };
+  }
+  node.innerHTML = `
+    <div class="card">
+      <div class="between" style="align-items:flex-start;flex-wrap:wrap;gap:14px">
+        <div>
+          <span class="kicker">Latest evaluation · ${fmtDay(latest.created_at)}</span>
+          <div class="row" style="gap:10px;margin-top:10px">
+            <div class="disp" style="font-size:56px;line-height:.9">${latest.overall}<span style="font-size:22px;color:var(--dim)">/10</span></div>
+            <div class="col" style="gap:4px">
+              <span class="badge b">${esc(cmap[latest.coach_id] || 'Coach')}</span>
+              ${latest.session_id ? `<span class="tiny muted">Session ${esc(String(latest.session_id).slice(0, 8))}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        ${radar(latest.skills)}
+      </div>
+      ${latest.summary ? `<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">What happened</div><p style="margin:0;line-height:1.65;font-size:14.5px;color:#dbe4ee">${esc(latest.summary)}</p></div>` : ''}
+      ${latest.focus_next ? `<div style="margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(212,240,0,.07);border:1px solid rgba(212,240,0,.22)"><div class="tiny" style="text-transform:uppercase;letter-spacing:.14em;color:var(--lime);margin-bottom:6px">Focus next</div><p style="margin:0;line-height:1.6;font-size:14.5px">${esc(latest.focus_next)}</p></div>` : ''}
+      ${latest.strengths ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Strengths</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.strengths)}</p></div>` : ''}
+    </div>
+    ${list.length > 1 ? `<h3 style="margin:24px 0 12px;font-size:15px">Previous evaluations</h3><div class="list">${list.slice(1).map((e) => `
+      <div class="item"><div class="date"><b>${e.overall}</b><span>/10</span></div>
+      <div class="body"><b>${fmtDay(e.created_at)} · ${esc(cmap[e.coach_id] || 'Coach')}</b><span>${esc((e.summary || '').slice(0, 110))}</span></div></div>`).join('')}</div>` : ''}`;
+  return { title: 'My progress', sub: 'Evaluations from your coaches', node };
+}
+
+/* ---------------------------------------------------------------- notifications */
+export async function notifications() {
+  const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(100);
+  const list = data || [];
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <span class="small muted">${list.filter((n) => !n.read).length} unread</span>
+      <div class="row" style="gap:8px"><button class="btn sm ghost" id="allread">Mark all read</button></div>
+    </div>
+    <div class="list">${list.length ? list.map((n) => `
+      <div class="note ${n.read ? '' : 'unread'}" data-id="${n.id}">
+        <span class="ico">${icon(n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
+        <div class="grow"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>
+        <button class="iconbtn" data-del="${n.id}" style="width:30px;height:30px">${icon('trash', 15)}</button>
+      </div>`).join('') : `<div class="empty"><b>No notifications</b>Bookings, payments and reminders land here.</div>`}</div>`;
+  node.querySelector('#allread').onclick = async () => { await rpc('mark_all_read'); toast('All marked read'); rerender(); };
+  node.querySelectorAll('[data-del]').forEach((b) => {
+    b.onclick = async (e) => { e.stopPropagation(); await sb.from('notifications').delete().eq('id', b.dataset.del); b.closest('.note').remove(); rerender(); };
+  });
+  node.querySelectorAll('[data-id]').forEach((c) => {
+    c.onclick = async () => {
+      const n = list.find((x) => x.id === c.dataset.id);
+      if (n && !n.read) { await sb.from('notifications').update({ read: true }).eq('id', n.id); c.classList.remove('unread'); rerender(); }
+      if (n?.deep_link) location.hash = n.deep_link.replace(/^#/, '');
+    };
+  });
+  return { title: 'Notifications', sub: 'Everything that happened', node };
+}
+
+/* ---------------------------------------------------------------- profile */
+export async function profile() {
+  const me = state.me;
+  const ios = isIOS() && !standalone();
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin:0 0 14px">Your details</h3>
+        <label class="field"><span>Full name</span><input class="inp" id="nm" value="${esc(me.full_name || '')}"></label>
+        <label class="field"><span>Phone</span><input class="inp" id="ph" value="${esc(me.phone || '')}" inputmode="tel"></label>
+        <label class="field"><span>Email</span><input class="inp" value="${esc(me.email || '')}" disabled></label>
+        <label class="field"><span>Level</span><input class="inp" id="lv" value="${esc(me.level || '')}" placeholder="e.g. Beginner, Intermediate"></label>
+        <button class="btn lime" id="save">Save changes</button>
+      </div>
+      <div class="col" style="gap:16px">
+        <div class="card">
+          <div class="between" style="align-items:flex-start"><div><h3 style="margin:0 0 4px">Notifications</h3><p class="hint">Booking updates, session reminders and payment confirmations, even when the app is closed.</p></div>
+          <span class="badge ${pushState.permission === 'granted' ? 'g' : 'n'}">${pushState.permission === 'granted' ? 'On' : 'Off'}</span></div>
+          ${ios ? `<ol class="steps" style="margin:16px 0 0;padding:0;font-size:13.5px">
+            <li>Tap the share button in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Open Vamos from your Home Screen, then tap Enable notifications.</li></ol>` : ''}
+          <div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap">
+            ${pushState.permission === 'granted'
+              ? `<button class="btn ghost sm" id="disable">Turn off on this device</button><button class="btn sm ghost" id="test">Send test</button>`
+              : `<button class="btn lime sm" id="enable">${icon('bell', 15)} Enable notifications</button>`}
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 4px">Account</h3>
+          <p class="hint">Signed in as ${esc(me.email || '')} · ${esc(me.role)}</p>
+          <button class="btn ghost sm" id="out" style="margin-top:12px">${icon('logout', 15)} Sign out</button>
+        </div>
+      </div>
+    </div>`;
+
+  node.querySelector('#save').onclick = async () => {
+    const { error } = await sb.from('profiles').update({
+      full_name: node.querySelector('#nm').value.trim(),
+      phone: node.querySelector('#ph').value.trim(),
+      level: node.querySelector('#lv').value.trim(),
+    }).eq('id', me.id);
+    if (error) return toast(error.message, 'bad');
+    state.me.full_name = node.querySelector('#nm').value.trim();
+    toast('Saved', 'good');
+  };
+  const en = node.querySelector('#enable');
+  if (en) en.onclick = async () => { en.disabled = true; try { await enablePush(); rerender(); } catch (e) { toast(e.message, 'bad'); en.disabled = false; } };
+  const dis = node.querySelector('#disable');
+  if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
+  const tst = node.querySelector('#test');
+  if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js')).signOut(); go('#/'); };
+  return { title: 'Profile', sub: 'Details, notifications, account', node };
+}
