@@ -36,10 +36,9 @@ export async function landing() {
   <header class="hero">
     <div class="hero-bg"><img src="img/p2.jpg" alt="Vamos padel court at dusk" id="heroimg"></div>
     <div style="position:absolute;inset:0;z-index:1;background-image:${GRAIN};opacity:.07;pointer-events:none"></div>
-    <div class="courtlines"><svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M60 90 H940 V510 H60 Z"/><path d="M500 90 V510"/><path d="M60 300 H940"/>
-      <path d="M60 170 H940" stroke-dasharray="10 12"/><path d="M60 430 H940" stroke-dasharray="10 12"/>
-    </svg></div>
+    <div class="courtlines"><svg viewBox="0 0 620 420" aria-hidden="true">
+      <path d="M165 40 H455 L580 390 H40 Z"/><path d="M300 40 V390"/><path d="M104 218 H496"/>
+      <path d="M76 300 H524"/><path d="M300 218 V300"/></svg></div>
     <div class="ball"></div>
     <div class="wrap hero-inner">
       <span class="kicker">${esc(loc)} &nbsp;·&nbsp; Padel Academy</span>
@@ -84,7 +83,7 @@ export async function landing() {
       </div>
       <div class="programs">
         <a class="progcard reveal" href="#/signup">
-          <img src="img/f2.jpg" alt="Group training">
+          <img src="img/f2c.jpg" alt="Group training">
           <div class="veil"></div>
           <div class="body"><span class="tag">Most popular</span><h3>Group training</h3>
           <p>Squads of four, matched by level. Fast drills, live points, and a coach who stops play the moment something needs fixing.</p></div>
@@ -137,6 +136,8 @@ export async function landing() {
             </div>
             <div class="ps-card"><div class="t" style="font-size:16px">Coach evaluation</div><div class="s" style="line-height:1.5;margin-top:6px">Backhand return is landing short. Focus next: split step before the return.</div>
             <div class="row" style="gap:3px;margin-top:8px;color:#d4f000">${icon('star', 12).repeat(5)}<span style="color:#9aa8b8;font-size:10px;margin-left:4px">8/10</span></div></div>
+            <div class="ps-card" style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:9px;background:rgba(212,240,0,.14);color:#d4f000;display:grid;place-items:center">${icon('calendar', 14)}</span><div class="grow"><div style="font-size:11.5px;font-weight:600">Thu 7:00 PM · Group</div><div style="font-size:10px;color:#6d7c8d">3 spots left</div></div><span class="ps-pill">BOOK</span></div>
+            <div class="ps-nav"><div class="on">${icon('home', 14)}<span>Home</span></div><div>${icon('calendar', 14)}<span>Slots</span></div><div>${icon('money', 14)}<span>Pay</span></div><div>${icon('user', 14)}<span>Profile</span></div></div>
           </div>
         </div>
       </div>
@@ -233,13 +234,17 @@ export async function landing() {
   // ---- coaches
   const cb = root.querySelector('#coachbox');
   if (coaches.length) {
+    const filler = coaches.length < 4 ? `<a class="coach" href="${esc(ig)}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;justify-content:center;border-style:dashed;border-color:rgba(255,255,255,.18)">
+        <span style="color:var(--lime);margin-bottom:12px">${icon('instagram', 22)}</span>
+        <h3 style="margin:0 0 4px">The whole team</h3>
+        <p style="margin:0">More coaches on court every week. See who is teaching on Instagram.</p></a>` : '';
     cb.innerHTML = `<div class="coaches">${coaches.map((c) => `
       <div class="coach">
         <div class="av">${c.avatar_url ? `<img src="${esc(c.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc((c.full_name || '?').trim()[0] || '?')}</div>
         <h3>${esc(c.full_name)}</h3>
         ${c.level ? `<span class="badge b">${esc(c.level)}</span>` : ''}
         <p>${esc(c.bio || 'Padel coach at Vamos Academy.')}</p>
-      </div>`).join('')}</div>`;
+      </div>`).join('')}${filler}</div>`;
   } else {
     cb.innerHTML = `<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;overflow:hidden">
       <div style="position:relative;min-height:260px"><img src="img/f3.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,13,18,.1),rgba(10,13,18,.85))"></div></div>
@@ -274,7 +279,7 @@ export async function landing() {
   // ---- pricing
   const pb = root.querySelector('#pricebox');
   if (packs.length) {
-    pb.innerHTML = `<div class="pricing">${packs.map((p, i) => `
+    pb.innerHTML = `<div class="pricing ${packs.length < 3 ? 'few' : ''}">${packs.map((p, i) => `
       <div class="price ${i === 0 ? 'hot' : ''}">
         ${i === 0 ? `<span class="badge y" style="margin-bottom:12px">Start here</span>` : ''}
         <div class="disp" style="font-size:24px">${esc(p.name)}</div>
