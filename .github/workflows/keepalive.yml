@@ -1,0 +1,30 @@
+# Keeps the free Supabase project (Vamos padel academy) from pausing after 7 days of inactivity.
+# Runs once a day and hits a tiny public REST endpoint with the public anon key (safe to publish).
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # every day at 06:00 UTC (08:00 Cairo)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Supabase REST API
+        env:
+          SUPABASE_URL: "https://ywcwseivfsnbkttkozsd.supabase.co"
+          SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3Y3dzZWl2ZnNuYmt0dGtvenNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzczNzAsImV4cCI6MjExMTgxMzM3MH0.-oR6hlNvcWt4wjQRk1LDgpukg-CS8cEjK7Tj2Wjpp4k"
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /tmp/out.json -w '%{http_code}' \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/permissions?select=key&limit=1")
+          echo "HTTP $code"
+          cat /tmp/out.json; echo
+          test "$code" = "200"
