@@ -83,10 +83,10 @@ function notifStep() {
         <div>${icon('check', 16)}<span>Payment received and balance updated</span></div>
         <div>${icon('check', 16)}<span>New evaluation from your coach</span></div>
       </div>
-      ${iosBlocked ? `<div class="onb-warn">On iPhone, notifications need Vamos on your Home Screen first. Do that step above, then turn them on here.</div>` : ''}`,
-    primary: iosBlocked ? 'Turn on notifications' : 'Turn on notifications',
-    secondary: 'Not now',
-    action: 'push',
+      ${iosBlocked ? `<div class="onb-warn">On iPhone, notifications need Vamos on your Home Screen first. Open Vamos from your Home Screen once, and it will ask you there.</div>` : ''}`,
+    primary: iosBlocked ? 'Got it, continue' : 'Turn on notifications',
+    secondary: iosBlocked ? null : 'Not now',
+    action: iosBlocked ? null : 'push',
   };
 }
 
