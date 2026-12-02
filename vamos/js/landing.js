@@ -21,7 +21,7 @@ export async function landing() {
   root.className = 'land';
   root.innerHTML = `
   <nav class="land-nav" id="lnav">
-    <a href="#/" class="row" style="gap:9px"><img src="img/logo.png" alt="Vamos"><span class="disp" style="font-size:17px;letter-spacing:.02em">PADEL ACADEMY</span></a>
+    <a href="#/" class="row" style="gap:9px"><img src="img/logo.png" alt="Vamos"><span class="disp brandtxt" style="font-size:17px;letter-spacing:.02em">PADEL ACADEMY</span></a>
     <div class="links">
       <a href="#academy">Academy</a><a href="#programs">Programs</a><a href="#coaches">Coaches</a>
       <a href="#schedule">Schedule</a><a href="#pricing">Pricing</a>
@@ -29,7 +29,7 @@ export async function landing() {
     <div class="row" style="gap:8px">
       ${logged
         ? `<a class="btn sm lime" href="#${state.me?.role === 'player' ? '/app' : '/staff'}">My account</a>`
-        : `<a class="btn sm ghost" href="#/login">Sign in</a><a class="btn sm lime" href="#/signup">Book a session</a>`}
+        : `<a class="btn sm ghost hidesm" href="#/login">Sign in</a><a class="btn sm lime" href="#/signup">Book a session</a>`}
     </div>
   </nav>
 
