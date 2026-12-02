@@ -380,6 +380,26 @@ table.tbl tr:hover td{background:rgba(255,255,255,.02)}
   h1.mega{font-size:clamp(52px,15.5vw,86px)}
 }
 
+
+/* ---------- mobile hero + nav fixes (iPhone) ---------- */
+@media(max-width:560px){
+  .land-nav{padding:12px 16px;background:linear-gradient(180deg,rgba(10,13,18,.94) 0%,rgba(10,13,18,.62) 68%,rgba(10,13,18,0) 100%)}
+  .land-nav.solid{background:rgba(10,13,18,.9)}
+  .hero{min-height:auto;padding:104px 0 40px;align-items:flex-start}
+  .hero-bg img{filter:saturate(1.02) contrast(1.02) brightness(.96);object-position:56% 40%}
+  .hero-bg:after{background:
+    linear-gradient(180deg,rgba(10,13,18,.9) 0%,rgba(10,13,18,.62) 30%,rgba(10,13,18,.8) 66%,rgba(10,13,18,.95) 88%,var(--bg) 100%),
+    radial-gradient(90% 60% at 82% 10%,rgba(94,170,202,.16),transparent 72%)}
+  .ball{width:34px;height:34px;top:78px;right:18px;box-shadow:0 14px 30px rgba(212,240,0,.2)}
+  h1.mega{font-size:clamp(44px,13.2vw,64px);margin-top:12px}
+  .hero-sub{font-size:15px;line-height:1.55;margin-top:16px;color:#d3dce6}
+  .hero-cta{margin-top:22px;gap:10px}
+  .hero-cta .btn{flex:1 1 auto;justify-content:center;padding:14px 16px!important;font-size:14px!important}
+  .hero-stats{margin-top:24px}
+  .kicker{font-size:11px;letter-spacing:.18em}
+  .pknote{margin:-2px 0 12px;font-size:12.5px;line-height:1.5;color:var(--dim);text-align:center}
+}
+
 /* ---------- social sign-in + onboarding ---------- */
 .socials{margin-bottom:6px}
 .btn.social{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:14.5px;padding:13px 18px;margin-bottom:10px}

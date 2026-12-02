@@ -211,16 +211,42 @@ function subscribe() {
     .subscribe();
 }
 
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN' && session && !state.session) {
+    state.session = session;
+    loadMe().then(() => { subscribe(); route(); });
+  }
+});
 window.addEventListener('hashchange', route);
 window.addEventListener('vamos-refresh', () => route());
 window.addEventListener('vamos-auth', async () => { await loadMe(); await loadSettings(); subscribe(); route(); });
 window.addEventListener('vamos-push', () => { unreadCount().then(paintBell); });
+
+const oauthReturn = /[?&](code|error|error_description)=/.test(location.search);
+
+function afterAuthDest() {
+  const staffish = state.me && (state.me.role === 'admin' || state.me.role === 'coach');
+  if (state.me && !state.me.onboarded_at) return '/welcome';
+  return staffish ? '/staff' : '/app';
+}
 
 (async function start() {
   try {
     await boot();
     await loadSettings();
     if (state.session) { subscribe(); detect().then(() => foreground()); }
+    if (oauthReturn) {
+      if (state.session) {
+        if (!state.me) await loadMe();
+        history.replaceState(null, '', location.pathname + '#/');
+        location.hash = '#' + afterAuthDest();
+        return;
+      }
+      history.replaceState(null, '', location.pathname + '#/login');
+      location.hash = '#/login';
+      toast('Google sign-in did not complete. Please try again.', 'bad');
+      return;
+    }
     await route();
   } catch (e) {
     console.error(e);

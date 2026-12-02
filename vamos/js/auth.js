@@ -1,4 +1,4 @@
-import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported } from './db.js';
+import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported, isStandalone } from './db.js';
 import { esc, icon, go, toast } from './ui.js';
 
 function art() {
@@ -12,9 +12,11 @@ const G = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><p
 
 function socialBlock() {
   const pk = passkeySupported();
+  const standalone = isStandalone();
   return `<div class="socials">
     <button class="btn ghost wide social" id="gbtn">${G}<span>Continue with Google</span></button>
-    ${pk ? `<button class="btn ghost wide social" id="pkbtn"><span class="pki">◎</span><span>Sign in with Face ID</span></button>` : ''}
+    ${pk && !standalone ? `<button class="btn ghost wide social" id="pkbtn"><span class="pki">◎</span><span>Sign in with Face ID</span></button>` : ''}
+    ${pk && standalone ? `<p class="pknote">Face ID sign-in works in Safari. In this home-screen app, sign in with Google or your email.</p>` : ''}
     <div class="or"><span>or use your email</span></div>
   </div>`;
 }

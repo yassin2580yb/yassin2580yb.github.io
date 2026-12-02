@@ -45,14 +45,23 @@ export async function signUp(email, password, fullName, phone) {
   return state.me;
 }
 
+function baseUrl() {
+  let p = location.pathname.replace(/index\.html$/, '');
+  if (!p.endsWith('/')) p = p.replace(/[^/]*$/, '');
+  return location.origin + p;
+}
+
 export async function signInWithGoogle() {
-  const redirectTo = location.origin + location.pathname;
+  const redirectTo = baseUrl();
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo, queryParams: { prompt: 'select_account' } },
   });
   if (error) throw new Error(friendly(error.message));
 }
+
+export const isStandalone = () =>
+  (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
 export const passkeySupported = () =>
   typeof window.PublicKeyCredential !== 'undefined' && !!(navigator.credentials && navigator.credentials.get) && typeof sb.auth.signInWithPasskey === 'function';
@@ -87,6 +96,7 @@ export async function markOnboarded() {
 
 function passkeyMsg(m = '') {
   const s = m.toLowerCase();
+  if (s.includes('passkeys are disabled') || s.includes('passkey support is disabled')) return 'Passkeys are not switched on for this academy yet. Sign in with your password.';
   if (s.includes('cancel') || s.includes('abort') || s.includes('not allowed')) return 'No passkey was used. You can still sign in with your password.';
   if (s.includes('not supported')) return 'This browser cannot use passkeys. Sign in with your password instead.';
   return m;
