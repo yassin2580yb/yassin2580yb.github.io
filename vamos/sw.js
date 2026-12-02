@@ -35,7 +35,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE = "vamos-shell-v6";
+const CACHE = "vamos-shell-v7";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
@@ -46,8 +46,14 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    const hit = await c.match(e.request);
-    const net = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
+    try {
+      const r = await fetch(e.request);
+      if (r && r.ok) c.put(e.request, r.clone());
+      return r;
+    } catch (err) {
+      const hit = await c.match(e.request);
+      if (hit) return hit;
+      throw err;
+    }
   })());
 });
