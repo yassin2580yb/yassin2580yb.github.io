@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796289820';
-import { can, canAny } from './perms.js?v=1796289820';
-import { penaltyModal } from './records.js?v=1796289820';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796289820';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796289820';
+import { sb, state, setting, loadSettings } from './db.js?v=1796290782';
+import { can, canAny } from './perms.js?v=1796290782';
+import { penaltyModal } from './records.js?v=1796290782';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796290782';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796290782';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -11,8 +11,8 @@ const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'S
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
 
 async function pmap() {
-  const { data } = await sb.from('profiles').select('id,full_name,phone,level,role,status,email');
-  const rows = data || [];
+  const { data } = await sb.from('profiles').select('id,full_name,phone,level,role,status,email,archived_at');
+  const rows = (data || []).filter((p) => !p.archived_at);
   return { rows, map: Object.fromEntries(rows.map((p) => [p.id, p])) };
 }
 const nameOf = (pm, id) => pm[id]?.full_name || pm[id]?.email || 'Player';

@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796289820';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796289820';
-import { can } from './perms.js?v=1796289820';
+import { sb, state } from './db.js?v=1796290782';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796290782';
+import { can } from './perms.js?v=1796290782';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -17,7 +17,7 @@ export async function playerDetail({ id }) {
     sb.from('evaluations').select('*').eq('player_id', id).order('created_at', { ascending: false }).limit(10),
   ]);
   const a = acc.data;
-  const prof = await sb.from('profiles').select('id,full_name,email,phone,level,status,coach_note').eq('id', id).maybeSingle();
+  const prof = await sb.from('profiles').select('id,full_name,email,phone,level,status,coach_note,archived_at').eq('id', id).maybeSingle();
   const p = prof.data || {};
   const bookings = bk.data || [];
   const attendance = att.data || [];
@@ -55,6 +55,14 @@ export async function playerDetail({ id }) {
             <div class="body"><b>${esc(x.sessions?.title || 'Session')}</b><span>${x.sessions?.starts_at ? esc(fmtDay(x.sessions.starts_at) + ' · ' + fmtTime(x.sessions.starts_at)) : ''} · recorded ${rel(x.marked_at)}</span>
             <span class="tiny muted">${done ? `Penalty applied: ${done.kind === 'fine' ? money(done.amount) + ' EGP' : done.kind === 'sessions' ? done.sessions + ' session(s) deducted' : money(done.amount) + ' EGP + ' + done.sessions + ' session(s)'}` : 'Nothing applied'}</span></div>
             ${can('penalties.apply') && !done ? `<button class="btn xs ghost" data-pen="${x.id}">Apply penalty</button>` : ''}</div>`;
+    if (state.me.role === 'admin') node.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.3)">
+      <h3 style="margin:0 0 4px">Danger zone</h3>
+      <div class="hint">Removing a player takes away their access and hides them everywhere, but keeps their history. Deleting wipes everything for good.</div>
+      ${p.archived_at ? `<div class="tiny" style="margin-top:8px;color:#ffcb85">Archived ${esc(rel(p.archived_at))}. They cannot sign in and are hidden from lists.</div>` : ''}
+      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+        ${p.archived_at ? `<button class="btn sm ghost" id="restore">Restore player</button>` : `<button class="btn sm ghost" id="archive">Remove player, keep data</button>`}
+        <button class="btn sm danger" id="del">Delete player and all their data</button>
+      </div></div>`);
         }).join('')}</div>` : `<p class="tiny muted" style="margin:0">No no-shows recorded.</p>`}</div>
 
       ${penalties.length ? `<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Penalties</h3>
@@ -116,6 +124,56 @@ export async function playerDetail({ id }) {
     node.querySelectorAll('[data-pen]').forEach((b) => {
       b.onclick = () => penaltyModal(id, attendance.find((x) => x.id === b.dataset.pen), () => refresh());
     });
+
+    const ar = node.querySelector('#archive');
+    if (ar) ar.onclick = () => openModal({
+      title: `Remove ${p.full_name || p.email || 'player'}?`,
+      hint: 'They lose access at once and disappear from the app. Nothing is deleted, so you can bring them back later.',
+      body: `<div class="card" style="padding:12px"><div class="tiny muted">This will</div>
+        <ul class="small" style="margin:8px 0 0 18px;padding:0">
+          <li>block their sign-in straight away</li>
+          <li>hide them from every list, roster and report</li>
+          <li>cancel their upcoming bookings</li>
+          <li>clear their notifications and push tokens</li></ul>
+        <div class="tiny" style="margin-top:10px">Bookings, payments, credits and evaluations are kept.</div></div>`,
+      actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Remove player', cls: 'danger', onClick: async () => {
+        const { error } = await sb.rpc('archive_player', { p_user: id });
+        if (error) { toast(error.message, 'bad'); return false; }
+        toast('Player removed. Their history is kept.', 'good'); refresh();
+      } }] });
+
+    const rs = node.querySelector('#restore');
+    if (rs) rs.onclick = async () => {
+      const { error } = await sb.rpc('restore_player', { p_user: id });
+      if (error) return toast(error.message, 'bad');
+      toast('Player restored', 'good'); refresh();
+    };
+
+    const dl = node.querySelector('#del');
+    if (dl) dl.onclick = () => {
+      const nb = bookings.length, np = (pay.data || []).length, ne = (evs.data || []).length, na = attendance.length;
+      openModal({
+        title: `Delete ${p.full_name || p.email || 'this player'} and all their data`,
+        body: `<div class="card" style="padding:12px"><div class="tiny muted">Everything that will be deleted</div>
+          <ul class="small" style="margin:8px 0 0 18px;padding:0">
+            <li>their profile: name, phone, email, level</li>
+            <li>${nb} booking${nb === 1 ? '' : 's'}</li>
+            <li>${np} payment${np === 1 ? '' : 's'}</li>
+            <li>their session credits and packages</li>
+            <li>${ne} evaluation${ne === 1 ? '' : 's'}</li>
+            <li>${na} attendance record${na === 1 ? '' : 's'}</li>
+            <li>their notifications and push tokens</li>
+            <li>their sign-in account, so they can never sign in again</li></ul>
+          <div class="tiny" style="margin-top:10px;color:#ffa3a3">This cannot be undone.</div></div>
+          <label class="row" style="gap:9px;margin-top:14px;align-items:center"><input type="checkbox" id="ok" style="width:18px;height:18px"><span class="small">I understand this cannot be undone</span></label>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Delete permanently', cls: 'danger', onClick: async (n) => {
+          if (!n.querySelector('#ok').checked) { toast('Tick the box to confirm', 'bad'); return false; }
+          const { error } = await sb.rpc('delete_player', { p_user: id });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Player and all their data deleted', 'good');
+          location.hash = '#/staff/players';
+        } }] });
+    };
   };
   draw();
   return { title: p.full_name || 'Player', sub: 'Record, sessions, money', node };
