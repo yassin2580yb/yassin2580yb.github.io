@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796301397';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796301397';
-import { can, canAny, roleOf } from './perms.js?v=1796301397';
+import { sb, state } from './db.js?v=1796301555';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796301555';
+import { can, canAny, roleOf } from './perms.js?v=1796301555';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -53,7 +53,7 @@ export async function teamPage() {
           ${p.role === 'coach' ? `<span class="tiny muted" style="display:block">${h.sessions_month || 0} sessions · ${h.hours_month || 0}h this month · ${h.sessions_total || 0} sessions · ${h.hours_total || 0}h all time</span>` : ''}
         </div>
         <div class="acts" style="flex-wrap:wrap">
-          ${p.role === 'coach' && p.status === 'active' && !isSeed(p) && seedCoaches.length ? `<button class="btn xs ghost" data-adopt="${p.id}">Adopt seed timetable</button>` : ''}
+          ${p.role === 'coach' && p.status === 'active' && !isSeed(p) && seedCoaches.length && !(l.week_sessions > 0) && !(l.upcoming > 0) ? `<button class="btn xs ghost" data-adopt="${p.id}">Adopt seed timetable</button>` : ''}
           <button class="btn xs ghost" data-perm="${p.id}">Permissions</button>
           <button class="btn xs ghost" data-pass="${p.id}">Password</button>
           ${p.id === uid() ? '' : `<button class="btn xs ${p.status === 'active' ? 'danger' : 'ghost'}" data-stat="${p.id}">${p.status === 'active' ? 'Suspend' : 'Activate'}</button>`}
