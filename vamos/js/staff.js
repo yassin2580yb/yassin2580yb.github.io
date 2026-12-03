@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796305734';
-import { can, canAny } from './perms.js?v=1796305734';
-import { penaltyModal } from './records.js?v=1796305734';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796305734';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796305734';
+import { sb, state, setting, loadSettings } from './db.js?v=1796306194';
+import { can, canAny } from './perms.js?v=1796306194';
+import { penaltyModal } from './records.js?v=1796306194';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796306194';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796306194';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -107,12 +107,13 @@ export async function sessionsPage() {
   const days = [...new Set(list.map((s) => dayKey(s.starts_at)))].slice(0, 21);
   let active = days[0] || todayStr();
   const coaches = profs.rows.filter((p) => p.role === 'coach' || p.role === 'admin');
+  const canManageSessions = can('sessions.manage');
 
   const node = document.createElement('div');
   node.innerHTML = `
     <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
       <div class="daystrip" id="days" style="flex:1"></div>
-      <button class="btn lime sm" id="new">${icon('plus', 15)} New session</button>
+      ${canManageSessions ? `<button class="btn lime sm" id="new">${icon('plus', 15)} New session</button>` : ''}
     </div>
     <div id="slist"></div>`;
 
@@ -123,15 +124,15 @@ export async function sessionsPage() {
     }).join('') || `<span class="small muted">No sessions scheduled yet</span>`;
     const items = list.filter((s) => dayKey(s.starts_at) === active);
     const box = node.querySelector('#slist');
-    if (!items.length) { box.innerHTML = `<div class="empty"><b>Nothing scheduled</b>Tap New session to open the court.</div>`; return; }
+    if (!items.length) { box.innerHTML = `<div class="empty"><b>Nothing scheduled</b>${canManageSessions ? 'Tap New session to open the court.' : 'Nothing on your schedule for this day.'}</div>`; return; }
     box.innerHTML = `<div class="list">${items.map((s) => `
       <div class="item">
         <div class="date"><b>${hmparts(s.starts_at).t}</b><span>${hmparts(s.starts_at).ap}</span></div>
         <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted" style="display:block">${esc([(s.coach_id && s.coach_id !== uid()) ? (s.coach_name || 'No coach') : '', s.court_name || '', s.booked + '/' + s.capacity + ' booked', s.level || ''].filter(Boolean).join(' · '))}</span></div>
         <div class="acts">
-          <button class="btn xs ghost" data-edit="${s.id}">Edit</button>
+          ${canManageSessions ? `<button class="btn xs ghost" data-edit="${s.id}">Edit</button>` : ''}
           <button class="btn xs ghost" data-bookings="${s.id}">Players</button>
-          <button class="btn xs danger" data-cancel="${s.id}">Cancel</button>
+          ${canManageSessions ? `<button class="btn xs danger" data-cancel="${s.id}">Cancel</button>` : ''}
         </div></div>`).join('')}</div>`;
     box.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => sessionModal(list.find((s) => s.id === b.dataset.edit), { coaches, courts: courts.data || [], plans: planList }); });
     box.querySelectorAll('[data-cancel]').forEach((b) => {
@@ -146,9 +147,10 @@ export async function sessionsPage() {
     box.querySelectorAll('[data-bookings]').forEach((b) => { b.onclick = () => sessionPlayers(b.dataset.bookings, list.find((s) => s.id === b.dataset.bookings)); });
   };
   node.querySelector('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; active = b.dataset.d; draw(); };
-  node.querySelector('#new').onclick = () => sessionModal(null, { coaches, courts: courts.data || [], day: active, plans: planList });
+  const newBtn = node.querySelector('#new');
+  if (newBtn) newBtn.onclick = () => sessionModal(null, { coaches, courts: courts.data || [], day: active, plans: planList });
   draw();
-  return { title: 'Sessions', sub: 'Schedule, edit, cancel', node };
+  return { title: 'Sessions', sub: canManageSessions ? 'Schedule, edit, cancel' : 'Your schedule and attendance', node };
 }
 
 function sessionModal(s, { coaches, courts, day, plans = [] }) {
