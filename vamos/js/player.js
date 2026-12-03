@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796302019';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796302019';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796302019';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302019';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302019';
+import { sb, state, setting, rpc } from './db.js?v=1796302059';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796302059';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796302059';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302059';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302059';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -440,6 +440,20 @@ export async function profile() {
               : `<button class="btn lime sm" id="enable">${icon('bell', 15)} Enable notifications</button>`}
           </div>
         </div>
+        <div class="card">
+          <h3 style="margin:0 0 4px">What you get notified about</h3>
+          <p class="hint">Switch off anything you don't want. Session reminders and payment confirmations are the important ones.</p>
+          <div class="list" style="margin-top:12px">${[
+            ['reminders', 'Session reminders', 'The day before and an hour before your session'],
+            ['slots', 'Open slots', 'When a coach has a free spot at your level'],
+            ['packages', 'Package alerts', 'Running low or about to expire'],
+            ['payments', 'Payment reminders', 'Deadlines and outstanding balance'],
+            ['announcements', 'Academy news', 'Announcements from the academy'],
+          ].map(([k, t, d]) => `<div class="item" style="align-items:center">
+            <div class="body"><b>${t}</b><span style="display:block">${d}</span></div>
+            <label class="switch"><input type="checkbox" data-pref="${k}" ${((me.notify_prefs || {})[k] === false) ? '' : 'checked'}><span></span></label>
+          </div>`).join('')}</div>
+        </div>
         ${passkeyCardHTML()}
         <div class="card">
           <h3 style="margin:0 0 4px">Account</h3>
@@ -449,6 +463,16 @@ export async function profile() {
       </div>
     </div>`;
 
+  node.querySelectorAll('[data-pref]').forEach((el) => {
+    el.onchange = async () => {
+      const prefs = { ...(me.notify_prefs || {}) };
+      prefs[el.dataset.pref] = el.checked;
+      const { error } = await sb.from('profiles').update({ notify_prefs: prefs }).eq('id', me.id);
+      if (error) { toast(error.message); el.checked = !el.checked; return; }
+      me.notify_prefs = prefs;
+      toast(el.checked ? 'On' : 'Off');
+    };
+  });
   node.querySelector('#save').onclick = async () => {
     const { error } = await sb.from('profiles').update({
       full_name: node.querySelector('#nm').value.trim(),
@@ -465,7 +489,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796302019')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796302059')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }
