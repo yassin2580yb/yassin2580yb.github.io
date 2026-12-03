@@ -35,25 +35,39 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE = "vamos-shell-1796308332";
+const BUILD = "1796308445";
+const CACHE = "vamos-shell-" + BUILD;
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
   await clients.claim();
 })()); });
+function networkFirst(url) {
+  return url.pathname.endsWith("/") || /index\.html$/.test(url.pathname) ||
+    /\.js$/.test(url.pathname) || /\.css$/.test(url.pathname) || /\.webmanifest$/.test(url.pathname);
+}
+
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  const netFirst = networkFirst(u) || e.request.mode === "navigate";
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    try {
-      const r = await fetch(e.request);
-      if (r && r.ok) c.put(e.request, r.clone());
-      return r;
-    } catch (err) {
-      const hit = await c.match(e.request);
-      if (hit) return hit;
-      throw err;
+    if (netFirst) {
+      try {
+        const r = await fetch(e.request, { cache: "no-store" });
+        if (r && r.ok) c.put(e.request, r.clone());
+        return r;
+      } catch (err) {
+        const hit = (await c.match(e.request)) || (await c.match(SCOPE + "index.html"));
+        if (hit) return hit;
+        throw err;
+      }
     }
+    const hit = await c.match(e.request);
+    if (hit) return hit;
+    const r = await fetch(e.request);
+    if (r && r.ok) c.put(e.request, r.clone());
+    return r;
   })());
 });
