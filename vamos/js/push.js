@@ -1,6 +1,6 @@
-import { CFG } from './config.js?v=1796289168';
-import { sb, state, rpc } from './db.js?v=1796289168';
-import { toast, isIOS, standalone } from './ui.js?v=1796289168';
+import { CFG } from './config.js?v=1796289273';
+import { sb, state, rpc } from './db.js?v=1796289273';
+import { toast, isIOS, standalone } from './ui.js?v=1796289273';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 let msgApi = null;
@@ -65,8 +65,9 @@ export async function register(quiet = false) {
     serviceWorkerRegistration: registration,
   });
   if (!token) throw new Error('Could not create a notification token on this device.');
-  pushState.token = token;
+  // only count as registered once the server actually stored it
   await rpc('register_push_token', { p_token: token, p_platform: platform(), p_ua: navigator.userAgent });
+  pushState.token = token;
   if (!quiet) toast('Notifications enabled on this device', 'good');
   return token;
 }
