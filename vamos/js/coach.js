@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796307686';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796307686';
-import { can } from './perms.js?v=1796307686';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307686';
+import { sb, state } from './db.js?v=1796307724';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796307724';
+import { can } from './perms.js?v=1796307724';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307724';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -15,13 +15,15 @@ const ATT = { present: ['g', 'Attended'], late: ['y', 'Late'], no_show: ['r', 'N
 
 export async function coachHome() {
   const start = cairoISO(todayStr(), '00:00');
-  const [ses, profs, plans, shifts, att, hrs] = await Promise.all([
+  const [ses, profs, plans, shifts, att, hrs, earnQ, rateQ] = await Promise.all([
     sb.from('v_sessions').select('*').gte('starts_at', start).eq('coach_id', uid()).order('starts_at').limit(60),
     sb.from('profiles').select('id,full_name,email,phone,level'),
     sb.from('training_plans').select('*').eq('coach_id', uid()).eq('active', true),
     sb.from('coach_shifts').select('*').eq('coach_id', uid()).eq('active', true),
     sb.from('session_attendance').select('*').eq('marked_by', uid()).gte('marked_at', start),
     sb.from('v_coach_hours').select('*').eq('coach_id', uid()).maybeSingle(),
+    sb.rpc('my_coach_earnings'),
+    sb.from('profiles').select('coach_rate_egp').eq('id', uid()).maybeSingle(),
   ]);
   const mine = ses.data || [];
   const people = Object.fromEntries((profs.data || []).map((p) => [p.id, p]));
@@ -32,6 +34,11 @@ export async function coachHome() {
   const today = mine.filter((s) => dayKey(s.starts_at) === todayStr());
   const upcoming = mine.filter((s) => dayKey(s.starts_at) > todayStr());
   const sh = (shifts.data || []).sort((a, b) => a.weekday - b.weekday);
+  const earn = earnQ.data || [];
+  const thisM = todayStr().slice(0, 7);
+  const eMonth = earn.find((r) => String(r.month).slice(0, 7) === thisM) || { sessions: 0, hours: 0, amount: 0 };
+  const eAll = earn.reduce((a, r) => ({ sessions: a.sessions + Number(r.sessions || 0), hours: a.hours + Number(r.hours || 0), amount: a.amount + Number(r.amount || 0) }), { sessions: 0, hours: 0, amount: 0 });
+  const eRate = Math.round(Number(earn.length ? earn[0].rate : ((rateQ.data || {}).coach_rate_egp || 250)));
 
   const card = (s) => `<div class="item">
     <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
@@ -48,6 +55,15 @@ export async function coachHome() {
       <div class="stat"><div class="lb">Hours this month</div><div class="v">${(hrs.data || {}).hours_month || 0}<small>h</small></div></div>
     </div>
     <div class="tiny muted" style="margin:-8px 0 14px">All time: ${(hrs.data || {}).sessions_total || 0} sessions · ${(hrs.data || {}).hours_total || 0}h</div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="between" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">My earnings</h3>
+        <span class="tiny muted">${eRate} EGP per session · set by the academy</span></div>
+      <div class="grid2" style="gap:12px">
+        <div class="stat"><div class="lb">This month</div><div class="v">${money(eMonth.amount)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">${Number(eMonth.sessions)} sessions · ${Number(eMonth.hours)}h</div></div>
+        <div class="stat"><div class="lb">All time</div><div class="v">${money(eAll.amount)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">${eAll.sessions} sessions · ${Number(eAll.hours).toFixed(1)}h</div></div>
+      </div>
+      <p class="tiny muted" style="margin:12px 0 0">Sessions you coached × your rate per session. The academy payroll uses these same figures.</p>
+    </div>
     <div class="card"><div class="between" style="margin-bottom:10px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Full schedule</a></div>
       <div class="list">${today.length ? today.map(card).join('') : `<div class="empty"><b>No sessions today</b>Check the schedule for the week.</div>`}</div></div>
     <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Next up</h3>
