@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796300692';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796300692';
-import { can, canAny, roleOf } from './perms.js?v=1796300692';
+import { sb, state } from './db.js?v=1796300892';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796300892';
+import { can, canAny, roleOf } from './perms.js?v=1796300892';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -212,14 +212,14 @@ export async function schedulePage() {
       <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Sessions</h3>
         ${mine.length ? `<div class="list">${mine.map((s) => `<div class="item">
           <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
-          <div class="body"><b>${esc(s.title)}</b><span>${dow(s.starts_at)} ${hhmm(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity}</span></div>
+          <div class="body"><b>${esc(s.title)}</b><span>${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity}</span></div>
           <a class="btn xs ghost" href="#/staff/session/${s.id}">Open</a></div>`).join('')}</div>`
         : `<p class="tiny muted" style="margin:0">Nothing assigned yet.</p>`}</div>`;
 
     const un = sessions.filter((s) => !s.coach_id);
     node.querySelector('#unassigned').innerHTML = `<h3 style="margin:0 0 10px">No coach yet</h3>
       ${un.length ? `<div class="list">${un.map((s) => `<div class="item"><div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
-        <div class="body"><b>${esc(s.title)}</b><span>${dow(s.starts_at)} ${hhmm(s.starts_at)}</span></div>
+        <div class="body"><b>${esc(s.title)}</b><span>${dow(s.starts_at)} ${hhmm12(s.starts_at)}</span></div>
         <select class="inp" data-assign="${s.id}" style="width:150px;flex:none;padding:6px 8px;font-size:12px">
           <option value="">Assign coach…</option>${coaches.map((c) => `<option value="${c.id}">${esc(c.full_name || c.email)}</option>`).join('')}
         </select></div>`).join('')}</div>`

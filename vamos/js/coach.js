@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796300692';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, dow, dnum, dmon, initials } from './ui.js?v=1796300692';
-import { can } from './perms.js?v=1796300692';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300692';
+import { sb, state } from './db.js?v=1796300892';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796300892';
+import { can } from './perms.js?v=1796300892';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300892';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -20,13 +20,17 @@ export async function coachHome() {
   ]);
   const mine = ses.data || [];
   const people = Object.fromEntries((profs.data || []).map((p) => [p.id, p]));
+  const ids = mine.map((s) => s.id);
+  const bks = ids.length ? await sb.from('bookings').select('session_id,player_id,status').in('session_id', ids).in('status', ['requested', 'confirmed', 'attended']) : { data: [] };
+  const namesBySes = {};
+  (bks.data || []).forEach((b) => { (namesBySes[b.session_id] = namesBySes[b.session_id] || []).push(people[b.player_id]?.full_name || 'Player'); });
   const today = mine.filter((s) => dayKey(s.starts_at) === todayStr());
   const upcoming = mine.filter((s) => dayKey(s.starts_at) > todayStr());
   const sh = (shifts.data || []).sort((a, b) => a.weekday - b.weekday);
 
   const card = (s) => `<div class="item">
     <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
-    <div class="body"><b>${esc(s.title)}</b><span>${dow(s.starts_at)} ${hhmm(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity}${s.plan_title ? ' · ' + esc(s.plan_title) : ''}</span></div>
+    <div class="body"><b>${esc(s.title)}</b><span>${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted">${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity} booked${s.plan_title ? ' · ' + esc(s.plan_title) : ''}</span></div>
     <a class="btn xs lime" href="#/staff/session/${s.id}">Open</a></div>`;
 
   const node = document.createElement('div');

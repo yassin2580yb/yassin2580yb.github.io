@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796300692';
-import { can, canAny } from './perms.js?v=1796300692';
-import { penaltyModal } from './records.js?v=1796300692';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300692';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796300692';
+import { sb, state, setting, loadSettings } from './db.js?v=1796300892';
+import { can, canAny } from './perms.js?v=1796300892';
+import { penaltyModal } from './records.js?v=1796300892';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300892';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796300892';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -59,7 +59,7 @@ export async function dash() {
       <div class="card">
         <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Open schedule</a></div>
         <div class="list">${today.length ? today.map((s) => `
-          <div class="item"><div class="date"><b>${hhmm(s.starts_at).slice(0, 2)}</b><span>${hhmm(s.starts_at).slice(3)}</span></div>
+          <div class="item"><div class="date"><b>${hmparts(s.starts_at).t}</b><span>${hmparts(s.starts_at).ap}</span></div>
           <div class="body"><b>${esc(s.title)}</b><span>${esc(s.coach_name || 'No coach')} · ${s.booked}/${s.capacity} booked${s.court_name ? ' · ' + esc(s.court_name) : ''}</span></div>
           <span class="badge ${s.booked >= s.capacity ? 'r' : 'g'}">${s.booked >= s.capacity ? 'Full' : s.capacity - s.booked + ' left'}</span></div>`).join('')
           : `<div class="empty"><b>No sessions today</b><a href="#/staff/sessions" style="color:var(--lime)">Add one</a></div>`}</div>
@@ -96,6 +96,10 @@ export async function sessionsPage() {
   ]);
   const planList = plans.data || [];
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
+  const sids = list.map((s) => s.id);
+  const sbks = sids.length ? await sb.from('bookings').select('session_id,player_id,status').in('session_id', sids).in('status', ['requested', 'confirmed', 'attended']) : { data: [] };
+  const namesBySes = {};
+  (sbks.data || []).forEach((b) => { (namesBySes[b.session_id] = namesBySes[b.session_id] || []).push(nameOf(profs.map, b.player_id)); });
   const days = [...new Set(list.map((s) => dayKey(s.starts_at)))].slice(0, 21);
   let active = days[0] || todayStr();
   const coaches = profs.rows.filter((p) => p.role === 'coach' || p.role === 'admin');
@@ -118,8 +122,8 @@ export async function sessionsPage() {
     if (!items.length) { box.innerHTML = `<div class="empty"><b>Nothing scheduled</b>Tap New session to open the court.</div>`; return; }
     box.innerHTML = `<div class="list">${items.map((s) => `
       <div class="item">
-        <div class="date"><b>${hhmm(s.starts_at).slice(0, 2)}</b><span>${hhmm(s.starts_at).slice(3)}</span></div>
-        <div class="body"><b>${esc(s.title)}</b><span>${esc(s.coach_name || 'No coach')}${s.court_name ? ' · ' + esc(s.court_name) : ''} · ${s.booked}/${s.capacity}${s.level ? ' · ' + esc(s.level) : ''}</span></div>
+        <div class="date"><b>${hmparts(s.starts_at).t}</b><span>${hmparts(s.starts_at).ap}</span></div>
+        <div class="body"><b>${esc(s.title)}</b><span>${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted">${esc(s.coach_name || 'No coach')}${s.court_name ? ' · ' + esc(s.court_name) : ''} · ${s.booked}/${s.capacity} booked${s.level ? ' · ' + esc(s.level) : ''}</span></div>
         <div class="acts">
           <button class="btn xs ghost" data-edit="${s.id}">Edit</button>
           <button class="btn xs ghost" data-bookings="${s.id}">Players</button>

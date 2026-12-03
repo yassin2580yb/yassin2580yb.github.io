@@ -126,3 +126,9 @@ export function cairoISO(dateStr, timeStr) {
 }
 export const todayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 export const hhmm = (ts) => new Date(ts).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+export const hhmm12 = (ts) => new Date(ts).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+export const hmparts = (ts) => {
+  const s = new Date(ts).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+  const m = s.match(/^(\d+:\d+)\s*([AP]M)$/i);
+  return { t: m ? m[1] : s, ap: m ? m[2].toUpperCase() : '' };
+};
