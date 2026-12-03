@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796300417';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796300417';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796300417';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300417';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796300417';
+import { sb, state, setting, rpc } from './db.js?v=1796300667';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796300667';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796300667';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300667';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796300667';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -228,6 +228,7 @@ export async function pay() {
   const handle = setting('instapay_handle');
   const holder = setting('instapay_name');
   const waNum = setting('instapay_whatsapp');
+  const handleUrl = /^https?:\/\//i.test(handle || '') ? handle : '';
 
   const node = document.createElement('div');
   node.innerHTML = `
@@ -241,13 +242,13 @@ export async function pay() {
       <div class="between" style="flex-wrap:wrap;gap:12px">
         <div>
           <span class="kicker">Pay with InstaPay</span>
-          <div class="handle">${handle ? esc(handle) : 'Handle not set yet'}</div>
-          ${holder ? `<div class="small muted">To: ${esc(holder)}</div>` : ''}
+          ${handleUrl ? `<a class="handle" href="${esc(handleUrl)}" target="_blank" rel="noopener">${esc(holder || 'Tap to pay with InstaPay')}</a>` : `<div class="handle">${handle ? esc(handle) : 'Handle not set yet'}</div>`}
+          ${holder && !handleUrl ? `<div class="small muted">To: ${esc(holder)}</div>` : ''}
         </div>
-        ${handle ? `<button class="copybtn" id="cp">${icon('copy', 15)} Copy handle</button>` : ''}
+        ${handleUrl ? `<a class="btn lime" href="${esc(handleUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Pay ${owed > 0 ? money(owed) + ' EGP ' : ''}now</a>` : (handle ? `<button class="copybtn" id="cp">${icon('copy', 15)} Copy handle</button>` : '')}
       </div>
       <ol class="steps" style="margin:16px 0 0;padding:0">
-        <li>Open your bank app and send ${owed > 0 ? `<b>${money(owed)} EGP</b>` : 'the amount'} to the InstaPay handle above.</li>
+        ${handleUrl ? `<li>Tap the button above and pay ${owed > 0 ? `<b>${money(owed)} EGP</b>` : 'the amount'} in your bank app.</li>` : `<li>Open your bank app and send ${owed > 0 ? `<b>${money(owed)} EGP</b>` : 'the amount'} to the InstaPay handle above.</li>`}
         <li>Send the transfer screenshot on WhatsApp to ${waNum ? `<b>${esc(waNum)}</b>` : 'the academy'}.</li>
         <li>Come back here and tap <b>I've paid</b> with the amount and the reference, so it gets matched to you.</li>
         <li>The academy checks the screenshot and confirms it. Your balance updates and you get a notification either way.</li>
@@ -464,7 +465,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796300417')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796300667')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

@@ -1,6 +1,6 @@
-import { state, markOnboarded, passkeySupported, registerPasskey } from './db.js?v=1796300417';
-import { esc, icon, go, toast, isIOS, standalone } from './ui.js?v=1796300417';
-import { enable as enablePush, pushState } from './push.js?v=1796300417';
+import { state, markOnboarded, passkeySupported, registerPasskey } from './db.js?v=1796300667';
+import { esc, icon, go, toast, isIOS, standalone } from './ui.js?v=1796300667';
+import { enable as enablePush, pushState } from './push.js?v=1796300667';
 
 // Android install prompt can fire before any user gesture; keep it for later.
 let bip = null;
