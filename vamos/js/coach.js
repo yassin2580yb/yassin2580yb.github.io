@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796301165';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796301165';
-import { can } from './perms.js?v=1796301165';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301165';
+import { sb, state } from './db.js?v=1796301397';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796301397';
+import { can } from './perms.js?v=1796301397';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301397';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -11,12 +11,13 @@ const ATT = { present: ['g', 'Attended'], late: ['y', 'Late'], no_show: ['r', 'N
 
 export async function coachHome() {
   const start = cairoISO(todayStr(), '00:00');
-  const [ses, profs, plans, shifts, att] = await Promise.all([
+  const [ses, profs, plans, shifts, att, hrs] = await Promise.all([
     sb.from('v_sessions').select('*').gte('starts_at', start).eq('coach_id', uid()).order('starts_at').limit(60),
     sb.from('profiles').select('id,full_name,email,phone,level'),
     sb.from('training_plans').select('*').eq('coach_id', uid()).eq('active', true),
     sb.from('coach_shifts').select('*').eq('coach_id', uid()).eq('active', true),
     sb.from('session_attendance').select('*').eq('marked_by', uid()).gte('marked_at', start),
+    sb.from('v_coach_hours').select('*').eq('coach_id', uid()).maybeSingle(),
   ]);
   const mine = ses.data || [];
   const people = Object.fromEntries((profs.data || []).map((p) => [p.id, p]));
@@ -36,10 +37,13 @@ export async function coachHome() {
   const node = document.createElement('div');
   node.innerHTML = `
     ${notifyCardHTML()}
-    <div class="grid2" style="margin-bottom:16px">
+    <div class="grid4" style="margin-bottom:16px">
       <div class="stat"><div class="lb">Today</div><div class="v">${today.length}<small>sessions</small></div></div>
       <div class="stat"><div class="lb">Marked by you today</div><div class="v">${(att.data || []).length}</div></div>
+      <div class="stat"><div class="lb">This month</div><div class="v">${(hrs.data || {}).sessions_month || 0}<small>sessions</small></div></div>
+      <div class="stat"><div class="lb">Hours this month</div><div class="v">${(hrs.data || {}).hours_month || 0}<small>h</small></div></div>
     </div>
+    <div class="tiny muted" style="margin:-8px 0 14px">All time: ${(hrs.data || {}).sessions_total || 0} sessions · ${(hrs.data || {}).hours_total || 0}h</div>
     <div class="card"><div class="between" style="margin-bottom:10px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Full schedule</a></div>
       <div class="list">${today.length ? today.map(card).join('') : `<div class="empty"><b>No sessions today</b>Check the schedule for the week.</div>`}</div></div>
     <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Next up</h3>

@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796301165';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796301165';
-import { can, canAny, roleOf } from './perms.js?v=1796301165';
+import { sb, state } from './db.js?v=1796301397';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796301397';
+import { can, canAny, roleOf } from './perms.js?v=1796301397';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -28,6 +28,8 @@ export async function teamPage() {
     sb.from('v_coach_load').select('*'),
     sb.from('user_permissions').select('*'),
   ]);
+  const hrs = await sb.from('v_coach_hours').select('*');
+  const hMap = Object.fromEntries((hrs.data || []).map((r) => [r.coach_id, r]));
   const rows = profs.data || [];
   const loadMap = Object.fromEntries((load.data || []).map((r) => [r.coach_id, r]));
   const overrides = up.data || [];
@@ -41,12 +43,14 @@ export async function teamPage() {
     </div>
     <div class="list" id="list">${rows.map((p) => {
       const l = loadMap[p.id] || {};
+      const h = hMap[p.id] || {};
       const ov = overrides.filter((o) => o.p_user_id === p.id).length;
       return `<div class="item" style="align-items:flex-start">
         <span class="av" style="width:38px;height:38px">${esc(initials(p.full_name || p.email))}</span>
         <div class="body"><b>${esc(p.full_name || p.email)}</b>
           <span>${esc(ROLE_LABEL[p.role] || p.role)}${p.title ? ' · ' + esc(p.title) : ''}${p.status !== 'active' ? ' · ' + esc(p.status) : ''}</span>
           <span class="tiny muted">${isSeed(p) ? 'Seed placeholder, waiting for the real coach' : esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'coach' ? ` · ${l.week_sessions || 0} sessions this week` : ''}${ov ? ` · ${ov} custom permission${ov > 1 ? 's' : ''}` : ''}</span>
+          ${p.role === 'coach' ? `<span class="tiny muted" style="display:block">${h.sessions_month || 0} sessions · ${h.hours_month || 0}h this month · ${h.sessions_total || 0} sessions · ${h.hours_total || 0}h all time</span>` : ''}
         </div>
         <div class="acts" style="flex-wrap:wrap">
           ${p.role === 'coach' && p.status === 'active' && !isSeed(p) && seedCoaches.length ? `<button class="btn xs ghost" data-adopt="${p.id}">Adopt seed timetable</button>` : ''}
