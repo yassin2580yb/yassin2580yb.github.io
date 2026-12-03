@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796301724';
-import { can, canAny } from './perms.js?v=1796301724';
-import { penaltyModal } from './records.js?v=1796301724';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301724';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796301724';
+import { sb, state, setting, loadSettings } from './db.js?v=1796301896';
+import { can, canAny } from './perms.js?v=1796301896';
+import { penaltyModal } from './records.js?v=1796301896';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301896';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796301896';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -637,4 +637,48 @@ export async function settingsPage() {
     toast('Settings saved', 'good');
   };
   return { title: 'Settings', sub: 'Academy, payments, bookings', node };
+}
+
+export async function payrollPage() {
+  const { data } = await sb.from('v_coach_payroll').select('*').order('month', { ascending: false });
+  const all = data || [];
+  const months = [...new Set(all.map((r) => r.month))];
+  const cur = new Date().toISOString().slice(0, 7) + '-01';
+  if (!months.includes(cur)) months.unshift(cur);
+  const node = document.createElement('div');
+  const paint = (month) => {
+    const rows = all.filter((r) => r.month === month);
+    const tot = rows.reduce((a, r) => ({ s: a.s + r.sessions, h: a.h + Number(r.hours), p: a.p + Number(r.payroll), rv: a.rv + Number(r.revenue) }), { s: 0, h: 0, p: 0, rv: 0 });
+    node.innerHTML = `<div class="card" style="margin-bottom:14px">
+      <div class="between" style="gap:12px;flex-wrap:wrap;align-items:center">
+        <div><h3 style="margin:0 0 4px">Monthly payroll</h3><p class="tiny muted" style="margin:0">Payroll = sessions coached × the coach's rate (${'\u2265'}250 EGP default). Revenue = attended players × the player's package price per session.</p></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select class="inp" id="pm" style="width:auto">${months.map((m) => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + 'T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
+          <button class="btn ghost sm" id="csv">Export CSV</button>
+        </div>
+      </div></div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div class="stat"><div class="lb">Total payroll</div><div class="v">${Math.round(tot.p)}<small>EGP</small></div></div>
+        <div class="stat"><div class="lb">Revenue on court</div><div class="v">${Math.round(tot.rv)}<small>EGP</small></div></div>
+      </div>
+      <div class="card"><div class="list">${rows.length ? rows.map((r) => `<div class="item" style="align-items:flex-start">
+        <div class="body"><b>${esc(r.full_name)}</b>
+          <span style="display:block">${r.sessions} sessions · ${Number(r.hours)}h · rate ${Math.round(r.rate)} EGP</span>
+          <span class="tiny muted" style="display:block">Payroll ${Math.round(r.payroll)} EGP · revenue ${Math.round(r.revenue)} EGP (${r.attended_players} attended players)</span></div>
+        <b style="white-space:nowrap">${Math.round(r.payroll)} EGP</b></div>`).join('') : `<div class="empty"><b>Nothing this month yet</b>Payroll fills up as sessions are coached.</div>`}</div></div>
+      <p class="tiny muted" style="margin:12px 0 0">Rule used for revenue: each attended player is valued at his package price per session (package price ÷ sessions in the package). No-shows and late cancellations count because they use a session.</p>`;
+    node.querySelector('#pm').onchange = (e) => paint(e.target.value);
+    node.querySelector('#csv').onclick = () => {
+      const head = 'Coach,Sessions,Hours,Rate EGP,Payroll EGP,Attended players,Revenue EGP\n';
+      const body = rows.map((r) => [r.full_name, r.sessions, Number(r.hours), Math.round(r.rate), Math.round(r.payroll), r.attended_players, Math.round(r.revenue)].join(',')).join('\n');
+      const blob = new Blob([head + body], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `vamos-payroll-${month.slice(0, 7)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+  };
+  paint(months[0]);
+  return { title: 'Payroll', sub: 'Coach earnings and revenue by month', node };
 }
