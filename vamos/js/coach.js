@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796308636';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796308636';
-import { can } from './perms.js?v=1796308636';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308636';
+import { sb, state } from './db.js?v=1796323091';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796323091';
+import { can } from './perms.js?v=1796323091';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796323091';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -61,7 +61,7 @@ export async function coachHome() {
         <div class="stat"><div class="lb">This month</div><div class="v">${money(eMonth.amount)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">${Number(eMonth.sessions)} sessions · ${Number(eMonth.hours)}h</div></div>
         <div class="stat"><div class="lb">All time</div><div class="v">${money(eAll.amount)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">${eAll.sessions} sessions · ${Number(eAll.hours).toFixed(1)}h</div></div>
       </div>
-      <p class="tiny muted" style="margin:12px 0 0">Sessions you coached × your rate per session. The academy payroll uses these same figures.</p>
+      <p class="tiny muted" style="margin:12px 0 0">Each session is paid at the rate that applied when you coached it, so a later rate change never reprices past sessions. The academy payroll uses these same figures.</p>
     </div>
     <div class="card"><div class="between" style="margin-bottom:10px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Full schedule</a></div>
       <div class="list">${today.length ? today.map(card).join('') : `<div class="empty"><b>No sessions today</b>Check the schedule for the week.</div>`}</div></div>

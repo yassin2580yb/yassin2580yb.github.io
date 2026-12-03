@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796308636';
-import { BUILD_ID } from './config.js?v=1796308636';
-import { can, canAny } from './perms.js?v=1796308636';
-import { penaltyModal } from './records.js?v=1796308636';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308636';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796308636';
+import { sb, state, setting, loadSettings } from './db.js?v=1796323091';
+import { BUILD_ID } from './config.js?v=1796323091';
+import { can, canAny } from './perms.js?v=1796323091';
+import { penaltyModal } from './records.js?v=1796323091';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796323091';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796323091';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -755,7 +755,7 @@ export async function payrollPage() {
     const tot = rows.reduce((a, r) => ({ s: a.s + r.sessions, h: a.h + Number(r.hours), p: a.p + Number(r.payroll), rv: a.rv + Number(r.revenue) }), { s: 0, h: 0, p: 0, rv: 0 });
     node.innerHTML = `<div class="card" style="margin-bottom:14px">
       <div class="between" style="gap:12px;flex-wrap:wrap;align-items:center">
-        <div><h3 style="margin:0 0 4px">Monthly payroll</h3><p class="tiny muted" style="margin:0">Payroll = sessions coached × the coach's rate (${'\u2265'}250 EGP default). Revenue = attended players × the player's package price per session.</p></div>
+        <div><h3 style="margin:0 0 4px">Monthly payroll</h3><p class="tiny muted" style="margin:0">Payroll = each session coached at the rate that applied when it was coached (\u2265250 EGP default). Revenue = attended players × the player's package price per session.</p></div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <select class="inp" id="pm" style="width:auto">${months.map((m) => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + 'T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
           <button class="btn ghost sm" id="csv">Export CSV</button>
