@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796300361';
-import { can, canAny } from './perms.js?v=1796300361';
-import { penaltyModal } from './records.js?v=1796300361';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300361';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796300361';
+import { sb, state, setting, loadSettings } from './db.js?v=1796300417';
+import { can, canAny } from './perms.js?v=1796300417';
+import { penaltyModal } from './records.js?v=1796300417';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300417';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796300417';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -339,7 +339,7 @@ export async function playersPage() {
 async function creditsModal(playerId, p) {
   const { data: packs } = await sb.from('packages').select('*').eq('active', true).order('sort');
   openModal({
-    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance.`,
+    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance. A package credit expires 30 days after it starts.`,
     body: `
       <label class="field"><span>Package</span><select class="inp" id="pk"><option value="">Custom</option>${(packs || []).map((k) => `<option value="${k.id}" data-s="${k.sessions}" data-p="${k.price}" data-n="${esc(k.name)}">${esc(k.name)} · ${k.sessions} sessions · ${money(k.price)} EGP</option>`).join('')}</select></label>
       <div class="grid2" style="gap:12px">

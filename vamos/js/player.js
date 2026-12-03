@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796300361';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796300361';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796300361';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300361';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796300361';
+import { sb, state, setting, rpc } from './db.js?v=1796300417';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796300417';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796300417';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796300417';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796300417';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -69,6 +69,7 @@ export async function home() {
       ${stat('Sessions used', acc.used_sessions, '')}
       ${stat('Paid', money(acc.paid), 'EGP')}
     </div>
+    ${acc.package_expires ? `<p class="tiny muted" style="margin:10px 4px 0">Your package expires <b style="color:var(--tx)">${esc(fmtDay(acc.package_expires))}</b>. You have <b style="color:var(--tx)">${left} session${left === 1 ? '' : 's'} left</b> until then.</p>` : (Number(acc.total_sessions) === 0 && Number(acc.used_sessions) > 0 ? `<p class="tiny" style="margin:10px 4px 0;color:#ffcb85">Your package has expired. Message the academy to renew and keep training.</p>` : '')}
 
     <div class="grid2" style="margin-top:16px">
       <div class="card">
@@ -268,7 +269,7 @@ export async function pay() {
       <div class="card">
         <h3 style="margin:0 0 12px">Sessions added</h3>
         <div class="list">${(credits || []).length ? credits.map((c) => `
-          <div class="item"><div class="body"><b>${esc(c.label)} · ${c.sessions} session${c.sessions > 1 ? 's' : ''}</b><span>${money(c.price)} EGP${c.due_date ? ' · due ' + fmtDay(c.due_date) : ''} · ${fmtDay(c.created_at)}</span></div></div>`).join('') : `<div class="empty"><b>No packages yet</b>Ask the academy to add one.</div>`}</div>
+          <div class="item"><div class="body"><b>${esc(c.label)} · ${c.sessions} session${c.sessions > 1 ? 's' : ''}</b><span>${money(c.price)} EGP${c.due_date ? ' · due ' + fmtDay(c.due_date) : ''} · ${fmtDay(c.created_at)}${c.expires_on ? ` · ${new Date(c.expires_on) < new Date() ? '<b style="color:#ffcb85">expired ' : 'expires '}${fmtDay(c.expires_on)}${new Date(c.expires_on) < new Date() ? '</b>' : ''}` : ''}</span></div></div>`).join('') : `<div class="empty"><b>No packages yet</b>Ask the academy to add one.</div>`}</div>
       </div>
     </div>`;
 
@@ -463,7 +464,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796300361')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796300417')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }
