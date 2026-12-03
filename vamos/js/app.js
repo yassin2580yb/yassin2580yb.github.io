@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796308065';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796308065';
-import * as P from './player.js?v=1796308065';
-import * as S from './staff.js?v=1796308065';
-import { landing } from './landing.js?v=1796308065';
-import { login, signup, pending } from './auth.js?v=1796308065';
-import { welcome } from './onboard.js?v=1796308065';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796308065';
-import { detect, foreground } from './push.js?v=1796308065';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796308065';
-import * as T from './team.js?v=1796308065';
-import * as C from './coach.js?v=1796308065';
-import { playerDetail } from './records.js?v=1796308065';
-import { setPasswordPage } from './auth.js?v=1796308065';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796308135';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796308135';
+import * as P from './player.js?v=1796308135';
+import * as S from './staff.js?v=1796308135';
+import { landing } from './landing.js?v=1796308135';
+import { login, signup, pending } from './auth.js?v=1796308135';
+import { welcome } from './onboard.js?v=1796308135';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796308135';
+import { detect, foreground } from './push.js?v=1796308135';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796308135';
+import * as T from './team.js?v=1796308135';
+import * as C from './coach.js?v=1796308135';
+import { playerDetail } from './records.js?v=1796308135';
+import { setPasswordPage } from './auth.js?v=1796308135';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -404,6 +404,12 @@ if ('serviceWorker' in navigator) {
     } catch (e) { console.warn('sw update', e && e.message); }
   });
 }
+
+// installed from the home screen: switch on the standalone layout rules
+try {
+  const installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  if (installed) document.documentElement.classList.add('standalone');
+} catch (e) {}
 
 (async function start() {
   try {
