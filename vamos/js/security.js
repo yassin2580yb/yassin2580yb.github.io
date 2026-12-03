@@ -1,5 +1,5 @@
-import { icon, toast } from './ui.js?v=1796302059';
-import { passkeySupported, hasPasskey, registerPasskey } from './db.js?v=1796302059';
+import { icon, toast } from './ui.js?v=1796302276';
+import { passkeySupported, hasPasskey, registerPasskey } from './db.js?v=1796302276';
 
 /* Shared Face ID / passkey block: shown on the player profile and in the staff menu. */
 export function passkeyCardHTML() {

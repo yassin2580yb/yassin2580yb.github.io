@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796302059';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796302059';
-import { can, canAny, roleOf } from './perms.js?v=1796302059';
+import { sb, state } from './db.js?v=1796302276';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796302276';
+import { can, canAny, roleOf } from './perms.js?v=1796302276';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -24,7 +24,7 @@ async function catalog() {
 /* ============================================================ team */
 export async function teamPage() {
   const [profs, load, up] = await Promise.all([
-    sb.from('profiles').select('id,full_name,email,phone,role,status,title,must_change_password,created_at,permissions').in('role', ['admin', 'operations', 'coach']).order('role'),
+    sb.from('profiles').select('id,full_name,email,phone,role,status,title,must_change_password,created_at,permissions,coach_rate_egp').in('role', ['admin', 'operations', 'coach']).order('role'),
     sb.from('v_coach_load').select('*'),
     sb.from('user_permissions').select('*'),
   ]);
@@ -33,8 +33,6 @@ export async function teamPage() {
   const rows = profs.data || [];
   const loadMap = Object.fromEntries((load.data || []).map((r) => [r.coach_id, r]));
   const overrides = up.data || [];
-  const isSeed = (p) => (p.email || '').endsWith('@seed.vamos.local');
-  const seedCoaches = rows.filter((p) => p.role === 'coach' && p.status === 'active' && isSeed(p));
   const node = document.createElement('div');
   node.innerHTML = `
     <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
@@ -49,11 +47,11 @@ export async function teamPage() {
         <span class="av" style="width:38px;height:38px;overflow:hidden">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initials(p.full_name || p.email))}</span>
         <div class="body"><b>${esc(p.full_name || p.email)}</b>
           <span>${esc(ROLE_LABEL[p.role] || p.role)}${p.title ? ' · ' + esc(p.title) : ''}${p.status !== 'active' ? ' · ' + esc(p.status) : ''}</span>
-          <span class="tiny muted">${isSeed(p) ? 'Seed placeholder, waiting for the real coach' : esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'coach' ? ` · ${l.week_sessions || 0} sessions this week` : ''}${ov ? ` · ${ov} custom permission${ov > 1 ? 's' : ''}` : ''}</span>
+          <span class="tiny muted">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'coach' ? ` · ${l.week_sessions || 0} sessions this week · ${Math.round(p.coach_rate_egp || 250)} EGP per session` : ''}${ov ? ` · ${ov} custom permission${ov > 1 ? 's' : ''}` : ''}</span>
           ${p.role === 'coach' ? `<span class="tiny muted" style="display:block">${h.sessions_month || 0} sessions · ${h.hours_month || 0}h this month · ${h.sessions_total || 0} sessions · ${h.hours_total || 0}h all time</span>` : ''}
         </div>
         <div class="acts" style="flex-wrap:wrap">
-          ${p.role === 'coach' && p.status === 'active' && !isSeed(p) && seedCoaches.length && !(l.week_sessions > 0) && !(l.upcoming > 0) ? `<button class="btn xs ghost" data-adopt="${p.id}">Adopt seed timetable</button>` : ''}
+          ${p.role === 'coach' && can('staff.manage') ? `<button class="btn xs ghost" data-rate="${p.id}">Rate</button>` : ''}
           <button class="btn xs ghost" data-perm="${p.id}">Permissions</button>
           <button class="btn xs ghost" data-pass="${p.id}">Password</button>
           ${p.id === uid() ? '' : `<button class="btn xs ${p.status === 'active' ? 'danger' : 'ghost'}" data-stat="${p.id}">${p.status === 'active' ? 'Suspend' : 'Activate'}</button>`}
@@ -63,15 +61,17 @@ export async function teamPage() {
   const byId = (id) => rows.find((r) => r.id === id);
   node.querySelector('#add').onclick = () => newStaff(() => refresh());
   node.querySelectorAll('[data-perm]').forEach((b) => { b.onclick = () => permModal(byId(b.dataset.perm), () => refresh()); });
-  node.querySelectorAll('[data-adopt]').forEach((b) => {
+  node.querySelectorAll('[data-rate]').forEach((b) => {
     b.onclick = () => {
-      const coach = byId(b.dataset.adopt);
-      openModal({ title: 'Adopt seed timetable', hint: `${coach.full_name || 'This coach'} takes over every session and player seeded under the chosen placeholder name. The placeholder is then retired.`,
-        body: `<label class="field"><span>Seeded coach</span><select class="inp" id="sc">${seedCoaches.map((s) => `<option value="${s.id}">${esc(s.full_name)}</option>`).join('')}</select></label>`,
-        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Adopt', cls: 'lime', onClick: async (n) => {
-          const { data, error } = await sb.rpc('adopt_seed_coach', { seed_coach: n.querySelector('#sc').value, real_coach: coach.id });
+      const coach = byId(b.dataset.rate);
+      openModal({ title: 'Coach rate', hint: `${coach.full_name || 'This coach'} is paid per session he coaches. Payroll uses this rate.`,
+        body: `<label class="field"><span>Rate per session (EGP)</span><input class="inp" id="rt" type="number" min="0" step="10" value="${Math.round(coach.coach_rate_egp || 250)}"></label>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Save rate', cls: 'lime', onClick: async (n) => {
+          const v = Number(n.querySelector('#rt').value);
+          if (!(v >= 0)) { toast('Enter a rate', 'bad'); return false; }
+          const { error } = await sb.from('profiles').update({ coach_rate_egp: v }).eq('id', coach.id);
           if (error) { toast(error.message, 'bad'); return false; }
-          toast(`Adopted: ${data.sessions} sessions, ${data.players} players`, 'good'); refresh();
+          toast(`Rate set to ${v} EGP`, 'good'); refresh();
         } }] });
     };
   });
