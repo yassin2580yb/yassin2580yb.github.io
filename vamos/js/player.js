@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796302276';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796302276';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796302276';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302276';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302276';
+import { sb, state, setting, rpc } from './db.js?v=1796302365';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796302365';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796302365';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302365';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302365';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -376,6 +376,8 @@ export async function progress() {
       ${latest.summary ? `<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">What happened</div><p style="margin:0;line-height:1.65;font-size:14.5px;color:#dbe4ee">${esc(latest.summary)}</p></div>` : ''}
       ${latest.focus_next ? `<div style="margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(212,240,0,.07);border:1px solid rgba(212,240,0,.22)"><div class="tiny" style="text-transform:uppercase;letter-spacing:.14em;color:var(--lime);margin-bottom:6px">Focus next</div><p style="margin:0;line-height:1.6;font-size:14.5px">${esc(latest.focus_next)}</p></div>` : ''}
       ${latest.strengths ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Strengths</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.strengths)}</p></div>` : ''}
+      ${latest.weaknesses ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Weaknesses</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.weaknesses)}</p></div>` : ''}
+      ${latest.improvements ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Areas to improve</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.improvements)}</p></div>` : ''}
     </div>
     ${list.length > 1 ? `<h3 style="margin:24px 0 12px;font-size:15px">Previous evaluations</h3><div class="list">${list.slice(1).map((e) => `
       <div class="item"><div class="date"><b>${e.overall}</b><span>/10</span></div>
@@ -489,7 +491,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796302276')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796302365')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

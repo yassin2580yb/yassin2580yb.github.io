@@ -1,13 +1,17 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796302276';
-import { can, canAny } from './perms.js?v=1796302276';
-import { penaltyModal } from './records.js?v=1796302276';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302276';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302276';
+import { sb, state, setting, loadSettings } from './db.js?v=1796302365';
+import { can, canAny } from './perms.js?v=1796302365';
+import { penaltyModal } from './records.js?v=1796302365';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302365';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302365';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
 const canManage = (k) => can(k);
-const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
+const SKILLS = [
+  ['technical', 'Technical'], ['tactical', 'Tactical awareness'], ['positioning', 'Positioning'],
+  ['defense', 'Defense'], ['attack', 'Attack'], ['bandeja', 'Bandeja'], ['vibora', 'Vibora'],
+  ['volley', 'Volley'], ['smash', 'Smash'], ['movement', 'Movement and footwork'],
+];
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
 
 async function pmap() {
@@ -478,7 +482,9 @@ export async function evalsPage() {
         </div>
         <label class="field" style="margin-top:12px"><span>What happened</span><textarea class="inp" id="su" placeholder="Worked on the backhand return, movement improved, still late on the split step."></textarea></label>
         <label class="field"><span>Focus next</span><textarea class="inp" id="fn" placeholder="Split step before the return, 10 minutes of wall work before every session."></textarea></label>
-        <label class="field"><span>Strengths (optional)</span><input class="inp" id="st" placeholder="Net play, first serve"></label>
+        <label class="field"><span>Strengths</span><textarea class="inp" id="st" placeholder="Net play, first serve"></textarea></label>
+        <label class="field"><span>Weaknesses</span><textarea class="inp" id="wk" placeholder="Loses height on the bandeja, slow to recover"></textarea></label>
+        <label class="field"><span>Areas to improve</span><textarea class="inp" id="im" placeholder="Footwork into the backhand corner, patience in the rally"></textarea></label>
         <button class="btn lime wide" id="save">Save evaluation</button>
       </div>
       <div>
@@ -502,6 +508,8 @@ export async function evalsPage() {
       summary: node.querySelector('#su').value.trim() || null,
       focus_next: node.querySelector('#fn').value.trim() || null,
       strengths: node.querySelector('#st').value.trim() || null,
+      weaknesses: node.querySelector('#wk').value.trim() || null,
+      improvements: node.querySelector('#im').value.trim() || null,
     };
     const { error } = await sb.from('evaluations').insert(body);
     btn.disabled = false;
