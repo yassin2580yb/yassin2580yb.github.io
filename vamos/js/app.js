@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796300892';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796300892';
-import * as P from './player.js?v=1796300892';
-import * as S from './staff.js?v=1796300892';
-import { landing } from './landing.js?v=1796300892';
-import { login, signup, pending } from './auth.js?v=1796300892';
-import { welcome } from './onboard.js?v=1796300892';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796300892';
-import { detect, foreground } from './push.js?v=1796300892';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796300892';
-import * as T from './team.js?v=1796300892';
-import * as C from './coach.js?v=1796300892';
-import { playerDetail } from './records.js?v=1796300892';
-import { setPasswordPage } from './auth.js?v=1796300892';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796301119';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796301119';
+import * as P from './player.js?v=1796301119';
+import * as S from './staff.js?v=1796301119';
+import { landing } from './landing.js?v=1796301119';
+import { login, signup, pending } from './auth.js?v=1796301119';
+import { welcome } from './onboard.js?v=1796301119';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796301119';
+import { detect, foreground } from './push.js?v=1796301119';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796301119';
+import * as T from './team.js?v=1796301119';
+import * as C from './coach.js?v=1796301119';
+import { playerDetail } from './records.js?v=1796301119';
+import { setPasswordPage } from './auth.js?v=1796301119';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -222,7 +222,7 @@ function mountShell(app, { title, sub, node }, path) {
         setTimeout(() => wirePasskeyCard(document), 0);
       };
       const mo = document.querySelector('#mo');
-      if (mo) mo.onclick = async (ev) => { ev.preventDefault(); await signOut(); go('#/'); };
+      if (mo) mo.onclick = async (ev) => { ev.preventDefault(); document.querySelector('.modal')?.remove(); await signOut(); go('#/'); };
     }, 0);
   };
   unreadCount().then(paintBell);
