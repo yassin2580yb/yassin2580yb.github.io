@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796302583';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796302583';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796302583';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302583';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302583';
+import { sb, state, setting, rpc } from './db.js?v=1796304594';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796304594';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796304594';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796304594';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796304594';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -135,7 +135,7 @@ function rerender() { window.dispatchEvent(new CustomEvent('vamos-refresh')); }
 /* ---------------------------------------------------------------- slots */
 export async function slots() {
   const { data: sess } = await sb.from('v_sessions').select('*').eq('status', 'scheduled').gte('starts_at', new Date().toISOString()).order('starts_at').limit(200);
-  const list = sess || [];
+  const list = (sess || []).filter((s) => !s.coach_blocked);
   const days = [...new Set(list.map((s) => dayKey(s.starts_at)))].slice(0, 14);
   let active = days[0] || dayKey(new Date().toISOString());
 
@@ -491,7 +491,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796302583')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796304594')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

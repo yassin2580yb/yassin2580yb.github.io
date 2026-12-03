@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796302583';
-import { can, canAny } from './perms.js?v=1796302583';
-import { penaltyModal } from './records.js?v=1796302583';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302583';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302583';
+import { sb, state, setting, loadSettings } from './db.js?v=1796304594';
+import { can, canAny } from './perms.js?v=1796304594';
+import { penaltyModal } from './records.js?v=1796304594';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796304594';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796304594';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -226,8 +226,9 @@ export async function bookingsPage() {
   const node = document.createElement('div');
 
   const act = async (id, status) => {
-    const { error } = await sb.from('bookings').update({ status }).eq('id', id);
+    const { data, error } = await sb.from('bookings').update({ status }).eq('id', id).select('id');
     if (error) return toast(error.message, 'bad');
+    if (!data || !data.length) return toast('You do not have permission to change bookings', 'bad');
     toast(`Marked ${status.replace('_', ' ')}`, 'good'); refresh();
   };
 
@@ -257,8 +258,8 @@ export async function bookingsPage() {
           <div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(s.title || 'Session')} · ${fmtDay(s.starts_at || b.created_at)} ${fmtTime(s.starts_at || b.created_at)}</span>
           <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${b.attendance_confirmed ? `<span class="badge b">Attending</span>` : ''}</div></div>
           <div class="acts">
-            ${b.status === 'requested' ? `<button class="btn xs lime" data-s="${b.id}:confirmed">Confirm</button><button class="btn xs ghost" data-s="${b.id}:rejected">Reject</button>` : ''}
-            ${b.status === 'confirmed' ? `<button class="btn xs ghost" data-s="${b.id}:attended">Attended</button><button class="btn xs ghost" data-s="${b.id}:no_show">No show</button><button class="btn xs danger" data-s="${b.id}:cancelled">Cancel</button>` : ''}
+            ${!can('bookings.manage') ? '' : b.status === 'requested' ? `<button class="btn xs lime" data-s="${b.id}:confirmed">Confirm</button><button class="btn xs ghost" data-s="${b.id}:rejected">Reject</button>` : ''}
+            ${!can('bookings.manage') ? '' : b.status === 'confirmed' ? `<button class="btn xs ghost" data-s="${b.id}:attended">Attended</button><button class="btn xs ghost" data-s="${b.id}:no_show">No show</button><button class="btn xs danger" data-s="${b.id}:cancelled">Cancel</button>` : ''}
           </div></div>`;
       }).join('') : `<div class="empty"><b>Nothing here</b>New requests land in this list.</div>`}</div>`;
     node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
