@@ -1,17 +1,18 @@
-import { pushState, enable, register } from './push.js?v=1796288956';
-import { esc, icon, openModal, isIOS, standalone, toast } from './ui.js?v=1796288956';
-import { state } from './db.js?v=1796288956';
+import { pushState, enable, register } from './push.js?v=1796289168';
+import { esc, icon, openModal, isIOS, standalone, toast } from './ui.js?v=1796289168';
+import { state } from './db.js?v=1796289168';
 
 /* The card is deliberately not dismissible. It stays on the dashboard on every
    sign-in until notifications are actually set up for this person: permission
    granted AND a push token stored for their account. Only then does it stop. */
 export function shouldShow() {
   if (!state.session) return false;
-  if (!pushState.statusLoaded) return false;                 // wait for the server check, no flash
   const granted = pushState.permission === 'granted' ||
     (typeof Notification !== 'undefined' && Notification.permission === 'granted');
-  if (granted && (pushState.token || pushState.hasToken)) return false;
-  return true;
+  if (!granted) return true;                                  // not enabled yet: keep asking
+  if (pushState.token) return false;                          // set up on this device
+  if (!pushState.statusLoaded) return false;                   // wait for the account check, no flash
+  return !pushState.hasToken;                                 // set up on another device
 }
 
 export function notifyCardHTML() {

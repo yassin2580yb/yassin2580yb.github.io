@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796288956';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796288956';
-import * as P from './player.js?v=1796288956';
-import * as S from './staff.js?v=1796288956';
-import { landing } from './landing.js?v=1796288956';
-import { login, signup, pending } from './auth.js?v=1796288956';
-import { welcome } from './onboard.js?v=1796288956';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796288956';
-import { detect, foreground } from './push.js?v=1796288956';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796288956';
-import * as T from './team.js?v=1796288956';
-import * as C from './coach.js?v=1796288956';
-import { playerDetail } from './records.js?v=1796288956';
-import { setPasswordPage } from './auth.js?v=1796288956';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796289168';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796289168';
+import * as P from './player.js?v=1796289168';
+import * as S from './staff.js?v=1796289168';
+import { landing } from './landing.js?v=1796289168';
+import { login, signup, pending } from './auth.js?v=1796289168';
+import { welcome } from './onboard.js?v=1796289168';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796289168';
+import { detect, foreground } from './push.js?v=1796289168';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796289168';
+import * as T from './team.js?v=1796289168';
+import * as C from './coach.js?v=1796289168';
+import { playerDetail } from './records.js?v=1796289168';
+import { setPasswordPage } from './auth.js?v=1796289168';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -251,15 +251,22 @@ function subscribe() {
     .subscribe();
 }
 
+let detectStarted = false;
+function ensureDetect() {
+  if (detectStarted || !state.session) return;
+  detectStarted = true;
+  detect().then(() => foreground()).catch(() => {});
+}
+
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_IN' && session && !state.session) {
     state.session = session;
-    loadMe().then(async () => { await loadPerms(true); subscribe(); route(); });
+    loadMe().then(async () => { await loadPerms(true); subscribe(); ensureDetect(); route(); });
   }
 });
 window.addEventListener('hashchange', route);
 window.addEventListener('vamos-refresh', () => route());
-window.addEventListener('vamos-auth', async () => { await loadMe(); await loadPerms(true); await loadSettings(); subscribe(); route(); });
+window.addEventListener('vamos-auth', async () => { await loadMe(); await loadPerms(true); await loadSettings(); subscribe(); ensureDetect(); route(); });
 window.addEventListener('vamos-push', () => { unreadCount().then(paintBell); });
 
 const oauthReturn = /[?&](code|error|error_description)=/.test(location.search);
@@ -274,7 +281,7 @@ function afterAuthDest() {
   try {
     await boot();
     await loadSettings();
-    if (state.session) { subscribe(); detect().then(() => foreground()); }
+    if (state.session) { subscribe(); ensureDetect(); }
     if (oauthReturn) {
       if (state.session) {
         if (!state.me) await loadMe();
