@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796307492';
-import { can, canAny } from './perms.js?v=1796307492';
-import { penaltyModal } from './records.js?v=1796307492';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307492';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796307492';
+import { sb, state, setting, loadSettings } from './db.js?v=1796307686';
+import { can, canAny } from './perms.js?v=1796307686';
+import { penaltyModal } from './records.js?v=1796307686';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307686';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796307686';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -49,6 +49,25 @@ export async function dash() {
   const today = ses.data || [];
   const reqs = bks.data || [];
   const pendingPays = pays.data || [];
+  const isCoach = state.me.role === 'coach';
+  const earnRows = isCoach ? (((await sb.rpc('my_coach_earnings')).data) || []) : [];
+  const thisMonth = cairoISO(day, '00:00').slice(0, 7);
+  const eMonth = earnRows.find((r) => String(r.month).slice(0, 7) === thisMonth) || { sessions: 0, hours: 0, amount: 0 };
+  const eAll = earnRows.reduce((a, r) => ({ sessions: a.sessions + Number(r.sessions || 0), hours: a.hours + Number(r.hours || 0), amount: a.amount + Number(r.amount || 0) }), { sessions: 0, hours: 0, amount: 0 });
+  const eRate = earnRows.length ? Number(earnRows[0].rate) : 0;
+  const earningsCard = isCoach ? `<div class="card" style="margin-top:16px">
+      <div class="between" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">My earnings</h3>
+        <span class="tiny muted">${eRate} EGP per session · set by the academy</span></div>
+      <div class="grid2" style="gap:12px">
+        ${stat('This month', money(eMonth.amount), 'EGP')}
+        ${stat('All time', money(eAll.amount), 'EGP')}
+      </div>
+      <div class="grid2" style="gap:12px;margin-top:12px">
+        <div class="tiny muted">${Number(eMonth.sessions)} sessions · ${Number(eMonth.hours)}h this month</div>
+        <div class="tiny muted">${eAll.sessions} sessions · ${Number(eAll.hours).toFixed(1)}h all time</div>
+      </div>
+      <p class="tiny muted" style="margin:12px 0 0">Sessions you coached × your rate per session. The academy payroll uses these same figures.</p>
+    </div>` : '';
 
   const node = document.createElement('div');
   node.innerHTML = `
@@ -59,6 +78,7 @@ export async function dash() {
       ${stat('Payments to confirm', pendingPays.length, '', pendingPays.length ? 'acc' : '')}
       ${stat('Outstanding', money(owed), 'EGP')}
     </div>
+    ${earningsCard}
     <div class="grid2" style="margin-top:16px">
       <div class="card">
         <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Open schedule</a></div>
@@ -72,11 +92,10 @@ export async function dash() {
         <div class="card">
           <div class="between" style="margin-bottom:10px"><h3 style="margin:0">Waiting for you</h3></div>
           <div class="list">
-            ${reqs.slice(0, 4).map((b) => `<div class="item"><div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(b.sessions?.title || 'Session')} · ${fmtDay(b.sessions?.starts_at || b.created_at)}</span></div><a class="btn xs lime" href="#/staff/bookings">Review</a></div>`).join('')}
+            ${can('bookings.view') ? reqs.slice(0, 4).map((b) => `<div class="item"><div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(b.sessions?.title || 'Session')} · ${fmtDay(b.sessions?.starts_at || b.created_at)}</span></div><a class="btn xs lime" href="#/staff/bookings">Review</a></div>`).join('') : ''}
             ${pendingPays.slice(0, 3).map((p) => `<div class="item"><div class="body"><b>${money(p.amount)} EGP · ${esc(nameOf(profs.map, p.player_id))}</b><span>InstaPay payment to confirm</span></div><a class="btn xs ghost" href="#/staff/payments">Open</a></div>`).join('')}
             ${pending ? `<div class="item"><div class="body"><b>${pending} signup${pending > 1 ? 's' : ''} pending</b><span>Approve new players</span></div><a class="btn xs ghost" href="#/staff/players">Review</a></div>` : ''}
-            ${!reqs.length && !pendingPays.length && !pending ? `<div class="empty"><b>All clear</b>Nothing needs your attention.</div>` : ''}
-          </div>
+            ${!reqs.length && !pendingPays.length && !pending ? `<div class="empty"><b>All clear</b>Nothing needs your attention.</div>` : ''}          </div>
         </div>
         <div class="grid2" style="gap:12px">
           ${can('sessions.manage') ? `<a class="card tight" href="#/staff/sessions" style="display:flex;gap:10px;align-items:center"><span style="color:var(--lime)">${icon('calendar', 18)}</span><b style="font-size:14px">New session</b></a>` : ''}
