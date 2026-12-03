@@ -511,3 +511,16 @@ html.standalone footer{padding-bottom:calc(24px + var(--safe-b))}
   html.standalone .hero{padding:calc(96px + var(--safe-t)) 0 calc(32px + var(--safe-b))}
   html.standalone .topbar{padding:calc(10px + var(--safe-t)) calc(14px + var(--safe-r)) 10px calc(14px + var(--safe-l))}
 }
+
+/* shared shell spacing for the installed app: one rule, so every page (and any page added later) matches */
+html.standalone .topbar{
+  background:#0b0f15;
+  box-shadow:0 1px 0 rgba(255,255,255,.04);
+}
+html.standalone .content{
+  padding-top:calc(18px + 0px);
+  padding-bottom:calc(96px + var(--safe-b));
+}
+html.standalone .content > *:first-child{margin-top:0}
+html.standalone .shell{min-height:100svh}
+html.standalone .main{min-width:0;overflow-x:clip}
