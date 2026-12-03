@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796308135';
-import { BUILD_ID } from './config.js?v=1796308135';
-import { can, canAny } from './perms.js?v=1796308135';
-import { penaltyModal } from './records.js?v=1796308135';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308135';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796308135';
+import { sb, state, setting, loadSettings } from './db.js?v=1796308332';
+import { BUILD_ID } from './config.js?v=1796308332';
+import { can, canAny } from './perms.js?v=1796308332';
+import { penaltyModal } from './records.js?v=1796308332';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308332';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796308332';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -112,13 +112,11 @@ export async function dash() {
 /* =============================================================== sessions */
 export async function sessionsPage() {
   const start = cairoISO(todayStr(), '00:00');
-  const [ses, profs, courts, plans] = await Promise.all([
+  const [ses, profs, courts] = await Promise.all([
     sb.from('v_sessions').select('*').gte('starts_at', start).order('starts_at').limit(400),
     pmap(),
     sb.from('courts').select('*').eq('active', true).order('name'),
-    sb.from('training_plans').select('id,title').eq('active', true).order('title'),
   ]);
-  const planList = plans.data || [];
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
   const sids = list.map((s) => s.id);
   const sbks = sids.length ? await sb.from('bookings').select('session_id,player_id,status').in('session_id', sids).in('status', ['requested', 'confirmed', 'attended']) : { data: [] };
@@ -154,7 +152,7 @@ export async function sessionsPage() {
           <button class="btn xs ghost" data-bookings="${s.id}">Players</button>
           ${canManageSessions ? `<button class="btn xs danger" data-cancel="${s.id}">Cancel</button>` : ''}
         </div></div>`).join('')}</div>`;
-    box.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => sessionModal(list.find((s) => s.id === b.dataset.edit), { coaches, courts: courts.data || [], plans: planList }); });
+    box.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => sessionModal(list.find((s) => s.id === b.dataset.edit), { coaches, courts: courts.data || [] }); });
     box.querySelectorAll('[data-cancel]').forEach((b) => {
       b.onclick = async () => {
         const s = list.find((x) => x.id === b.dataset.cancel);
@@ -168,12 +166,12 @@ export async function sessionsPage() {
   };
   node.querySelector('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; active = b.dataset.d; draw(); };
   const newBtn = node.querySelector('#new');
-  if (newBtn) newBtn.onclick = () => sessionModal(null, { coaches, courts: courts.data || [], day: active, plans: planList });
+  if (newBtn) newBtn.onclick = () => sessionModal(null, { coaches, courts: courts.data || [], day: active });
   draw();
   return { title: 'Sessions', sub: canManageSessions ? 'Schedule, edit, cancel' : 'Your schedule and attendance', node };
 }
 
-function sessionModal(s, { coaches, courts, day, plans = [] }) {
+function sessionModal(s, { coaches, courts, day }) {
   const d = s ? dayKey(s.starts_at) : (day || todayStr());
   const t = s ? hhmm(s.starts_at) : '19:00';
   const dur = s ? Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 60000) : 90;
@@ -190,7 +188,6 @@ function sessionModal(s, { coaches, courts, day, plans = [] }) {
         <label class="field"><span>Level</span><input class="inp" id="lv" value="${esc(s?.level || '')}" placeholder="Beginner / Intermediate / All"></label>
         <label class="field"><span>Coach</span><select class="inp" id="co"><option value="">No coach</option>${coaches.map((c) => `<option value="${c.id}" ${s?.coach_id === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
         <label class="field"><span>Court</span><select class="inp" id="ct"><option value="">No court</option>${courts.map((c) => `<option value="${c.id}" ${s?.court_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-        <label class="field"><span>Training plan</span><select class="inp" id="pn"><option value="">No plan</option>${plans.map((p) => `<option value="${p.id}" ${s?.plan_id === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>
         ${s ? '' : `<label class="field"><span>Repeat weekly</span><select class="inp" id="wk">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n === 1 ? 'Once only' : n + ' weeks'}</option>`).join('')}</select></label>`}
       </div>
       <label class="field"><span>Notes (internal)</span><input class="inp" id="no" value="${esc(s?.notes || '')}"></label>`,
@@ -202,7 +199,7 @@ function sessionModal(s, { coaches, courts, day, plans = [] }) {
         const base = {
           title: v('ti').trim() || 'Session', kind: v('ki'), level: v('lv').trim() || null,
           starts_at: starts, ends_at: ends, coach_id: v('co') || null, court_id: v('ct') || null,
-          capacity: Number(v('ca')) || 4, notes: v('no').trim() || null, plan_id: v('pn') || null,
+          capacity: Number(v('ca')) || 4, notes: v('no').trim() || null,
         };
         if (s) {
           const { error } = await sb.from('sessions').update(base).eq('id', s.id);
@@ -260,7 +257,7 @@ export async function bookingsPage() {
     if (fCoach) rows = rows.filter((b) => (b.sessions || {}).coach_id === fCoach);
     if (fPlayer) rows = rows.filter((b) => (nameOf(profs.map, b.player_id) || '').toLowerCase().includes(fPlayer.toLowerCase()));
     if (fDate) rows = rows.filter((b) => dayKey((b.sessions || {}).starts_at || b.created_at) === fDate);
-    if (fPkg) rows = rows.filter((b) => ((b.sessions || {}).plan_title || (b.sessions || {}).title || '').toLowerCase().includes(fPkg.toLowerCase()));
+    if (fPkg) rows = rows.filter((b) => ((b.sessions || {}).title || '').toLowerCase().includes(fPkg.toLowerCase()));
     node.innerHTML = `
       <div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <select class="inp" id="fc" style="width:auto"><option value="">All coaches</option>${[...new Map(all.map((b) => [(b.sessions || {}).coach_id, (b.sessions || {}).coach_name]).filter(([k]) => k)).entries()].map(([id, n]) => `<option value="${id}" ${fCoach === id ? 'selected' : ''}>${esc(n || 'Coach')}</option>`).join('')}</select>

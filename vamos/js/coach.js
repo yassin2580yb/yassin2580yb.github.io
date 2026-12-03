@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796308135';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796308135';
-import { can } from './perms.js?v=1796308135';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308135';
+import { sb, state } from './db.js?v=1796308332';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796308332';
+import { can } from './perms.js?v=1796308332';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308332';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -15,10 +15,9 @@ const ATT = { present: ['g', 'Attended'], late: ['y', 'Late'], no_show: ['r', 'N
 
 export async function coachHome() {
   const start = cairoISO(todayStr(), '00:00');
-  const [ses, profs, plans, shifts, att, hrs, earnQ, rateQ] = await Promise.all([
+  const [ses, profs, shifts, att, hrs, earnQ, rateQ] = await Promise.all([
     sb.from('v_sessions').select('*').gte('starts_at', start).eq('coach_id', uid()).order('starts_at').limit(60),
     sb.from('profiles').select('id,full_name,email,phone,level'),
-    sb.from('training_plans').select('*').eq('coach_id', uid()).eq('active', true),
     sb.from('coach_shifts').select('*').eq('coach_id', uid()).eq('active', true),
     sb.from('session_attendance').select('*').eq('marked_by', uid()).gte('marked_at', start),
     sb.from('v_coach_hours').select('*').eq('coach_id', uid()).maybeSingle(),
@@ -42,7 +41,7 @@ export async function coachHome() {
 
   const card = (s) => `<div class="item">
     <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
-    <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted" style="display:block">${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity} booked${s.plan_title ? ' · ' + esc(s.plan_title) : ''}</span></div>
+    <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted" style="display:block">${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity} booked</span></div>
     <a class="btn xs lime" href="#/staff/session/${s.id}">Open</a></div>`;
 
   const node = document.createElement('div');
@@ -69,9 +68,6 @@ export async function coachHome() {
     <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Next up</h3>
       <div class="list">${upcoming.slice(0, 8).map(card).join('') || '<p class="tiny muted" style="margin:0">Nothing scheduled yet.</p>'}</div></div>
     <div class="grid2" style="margin-top:14px;align-items:start">
-      <div class="card"><h3 style="margin:0 0 10px">My plans</h3>
-        ${(plans.data || []).length ? `<div class="list">${(plans.data || []).map((p) => `<div class="item"><div class="body"><b>${esc(p.title)}</b><span>${esc([p.level, (p.drills || []).length + ' drills'].filter(Boolean).join(' · '))}</span></div></div>`).join('')}</div>`
-          : `<p class="tiny muted" style="margin:0">No plans assigned. The admin builds them and assigns them to you.</p>`}</div>
       <div class="card"><h3 style="margin:0 0 10px">My hours</h3>
         ${sh.length ? `<div class="list">${sh.map((s) => `<div class="item"><div class="body"><b>${WEEK[s.weekday]}</b><span>${s.starts.slice(0, 5)} - ${s.ends.slice(0, 5)}</span></div></div>`).join('')}</div>`
           : `<p class="tiny muted" style="margin:0">No hours set yet.</p>`}</div>
@@ -81,11 +77,10 @@ export async function coachHome() {
 }
 
 export async function sessionDetail({ id }) {
-  const [ses, bk, att, plan, profs] = await Promise.all([
+  const [ses, bk, att, profs] = await Promise.all([
     sb.from('v_sessions').select('*').eq('id', id).maybeSingle(),
     sb.from('bookings').select('*').eq('session_id', id).order('created_at'),
     sb.from('session_attendance').select('*').eq('session_id', id),
-    sb.from('training_plans').select('*'),
     sb.from('profiles').select('id,full_name,email,phone,level'),
   ]);
   const s = ses.data;
@@ -93,7 +88,6 @@ export async function sessionDetail({ id }) {
   const people = Object.fromEntries((profs.data || []).map((p) => [p.id, p]));
   const marked = Object.fromEntries((att.data || []).map((a) => [a.player_id, a]));
   const rows = (bk.data || []).filter((b) => b.status !== 'cancelled' && b.status !== 'rejected');
-  const planRow = (plan.data || []).find((p) => p.id === s.plan_id);
   const canMark = can('attendance.mark');
 
   const node = document.createElement('div');
@@ -105,9 +99,6 @@ export async function sessionDetail({ id }) {
         <div class="tiny muted">${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity} booked · ${esc(s.level || 'All levels')}</div>
       </div><span class="badge ${s.status === 'scheduled' ? 'g' : 'n'}">${esc(s.status)}</span></div>
       ${s.notes ? `<p class="hint" style="margin-top:10px">${esc(s.notes)}</p>` : ''}
-      ${planRow ? `<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px">
-        <div class="tiny muted">Plan</div><b>${esc(planRow.title)}</b>
-        <div class="list" style="margin-top:8px">${(planRow.drills || []).map((d) => `<div class="item" style="padding:5px 0"><div class="body"><b>${esc(d.name || '')}</b><span>${esc([d.sets, d.notes].filter(Boolean).join(' · '))}</span></div></div>`).join('')}</div></div>` : ''}
       </div>
       <div class="card" style="margin-top:14px"><div class="between" style="margin-bottom:10px"><h3 style="margin:0">Players (${rows.length})</h3>
         ${canMark && rows.length ? `<button class="btn xs ghost" id="allpresent">Mark all attended</button>` : ''}</div>

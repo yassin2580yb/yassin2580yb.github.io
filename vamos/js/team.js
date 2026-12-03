@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796308135';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796308135';
-import { can, canAny, roleOf } from './perms.js?v=1796308135';
+import { sb, state } from './db.js?v=1796308332';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796308332';
+import { can, canAny, roleOf } from './perms.js?v=1796308332';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -332,82 +332,6 @@ function shiftModal(coachId, courts, done) {
       },
     }],
   });
-}
-
-/* ============================================================ training plans */
-export async function plansPage() {
-  const [pl, profs] = await Promise.all([
-    sb.from('training_plans').select('*').order('created_at', { ascending: false }),
-    sb.from('profiles').select('id,full_name,email,role').in('role', ['coach', 'admin', 'player']),
-  ]);
-  const people = profs.data || [];
-  const nameOf = (id) => people.find((p) => p.id === id)?.full_name || people.find((p) => p.id === id)?.email || '';
-  const plans = pl.data || [];
-  const node = document.createElement('div');
-  node.innerHTML = `
-    <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <p class="muted" style="margin:0;max-width:520px">Plans and drills the coaches run on court. Assign a plan to a coach, a player, or both, and link it to sessions.</p>
-      ${can('plans.manage') ? `<button class="btn lime sm" id="new">${icon('plus', 15)} New plan</button>` : ''}
-    </div>
-    <div class="grid2" id="grid">${plans.map((p) => `
-      <div class="card"><div class="between"><h3 style="margin:0">${esc(p.title)}</h3>${can('plans.manage') ? `<button class="btn xs ghost" data-ed="${p.id}">Edit</button>` : ''}</div>
-        <div class="tiny muted" style="margin:6px 0 10px">${[p.level, p.focus, p.weeks ? p.weeks + ' weeks' : ''].filter(Boolean).map(esc).join(' · ')}</div>
-        <div class="tiny" style="margin-bottom:8px">${p.coach_id ? 'Coach: ' + esc(nameOf(p.coach_id)) : 'No coach'}${p.player_id ? ' · Player: ' + esc(nameOf(p.player_id)) : ''}</div>
-        <div class="list">${(p.drills || []).slice(0, 6).map((d) => `<div class="item" style="padding:6px 0"><div class="body"><b>${esc(d.name || '')}</b><span>${esc([d.sets, d.notes].filter(Boolean).join(' · '))}</span></div></div>`).join('') || '<span class="tiny muted">No drills yet</span>'}</div>
-      </div>`).join('') || `<div class="empty"><b>No plans yet</b>Build the first one.</div>`}</div>`;
-  const nb = node.querySelector('#new');
-  if (nb) nb.onclick = () => planModal(null, people, () => refresh());
-  node.querySelectorAll('[data-ed]').forEach((b) => { b.onclick = () => planModal(plans.find((p) => p.id === b.dataset.ed), people, () => refresh()); });
-  return { title: 'Training plans', sub: 'Drills, levels and assignments', node };
-}
-
-function planModal(p, people, done) {
-  const coaches = people.filter((x) => x.role === 'coach' || x.role === 'admin');
-  const players = people.filter((x) => x.role === 'player');
-  const drills = (p?.drills || [{ name: '', sets: '', notes: '' }]);
-  const row = (d, i) => `<div class="row" style="gap:6px;margin-bottom:6px" data-drill="${i}">
-    <input class="inp" data-n placeholder="Drill" value="${esc(d.name || '')}" style="flex:2">
-    <input class="inp" data-s placeholder="3x10" value="${esc(d.sets || '')}" style="flex:1">
-    <input class="inp" data-o placeholder="Coach note" value="${esc(d.notes || '')}" style="flex:2">
-  </div>`;
-  const m = openModal({
-    title: p ? 'Edit plan' : 'New training plan', wide: true,
-    body: `<div class="grid2" style="gap:12px">
-        <label class="field"><span>Title</span><input class="inp" id="ti" value="${esc(p?.title || '')}" placeholder="Serve and return block"></label>
-        <label class="field"><span>Level</span><input class="inp" id="lv" value="${esc(p?.level || '')}" placeholder="Beginner / Intermediate"></label>
-        <label class="field"><span>Focus</span><input class="inp" id="fo" value="${esc(p?.focus || '')}" placeholder="Consistency under pressure"></label>
-        <label class="field"><span>Weeks</span><input class="inp" id="wk" type="number" min="1" value="${p?.weeks || 4}"></label>
-        <label class="field"><span>Coach</span><select class="inp" id="co"><option value="">Nobody yet</option>${coaches.map((c) => `<option value="${c.id}" ${p?.coach_id === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
-        <label class="field"><span>Player (optional)</span><select class="inp" id="pl"><option value="">Whole group</option>${players.map((c) => `<option value="${c.id}" ${p?.player_id === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
-      </div>
-      <div class="kicker" style="margin:14px 0 8px">Drills</div>
-      <div id="drills">${drills.map(row).join('')}</div>
-      <button class="btn ghost sm" id="addd" type="button">${icon('plus', 13)} Add drill</button>
-      <label class="field" style="margin-top:12px"><span>Notes</span><input class="inp" id="no" value="${esc(p?.notes || '')}"></label>`,
-    actions: [{ label: 'Cancel', cls: 'ghost' }, {
-      label: p ? 'Save plan' : 'Create plan', cls: 'lime', onClick: async (n) => {
-        const v = (id) => n.querySelector('#' + id).value.trim();
-        const list = Array.from(n.querySelectorAll('[data-drill]')).map((r) => ({
-          name: r.querySelector('[data-n]').value.trim(),
-          sets: r.querySelector('[data-s]').value.trim(),
-          notes: r.querySelector('[data-o]').value.trim(),
-        })).filter((x) => x.name);
-        const base = {
-          title: v('ti') || 'Plan', level: v('lv') || null, focus: v('fo') || null, weeks: Number(v('wk')) || 4,
-          coach_id: v('co') || null, player_id: v('pl') || null, drills: list, notes: v('no') || null,
-        };
-        const q = p ? sb.from('training_plans').update(base).eq('id', p.id) : sb.from('training_plans').insert({ ...base, created_by: uid() });
-        const { error } = await q;
-        if (error) { toast(error.message, 'bad'); return false; }
-        toast(p ? 'Plan saved' : 'Plan created', 'good'); done && done();
-      },
-    }],
-  });
-  let idx = drills.length;
-  m.node.querySelector('#addd').onclick = () => {
-    const wrap = m.node.querySelector('#drills');
-    wrap.insertAdjacentHTML('beforeend', row({ name: '', sets: '', notes: '' }, idx++));
-  };
 }
 
 /* ============================================================ audit */
