@@ -1,3 +1,5 @@
+export const BUILD_ID = '1796308065';
+
 export const CFG = {
   SUPABASE_URL: "https://ywcwseivfsnbkttkozsd.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3Y3dzZWl2ZnNuYmt0dGtvenNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzczNzAsImV4cCI6MjExMTgxMzM3MH0.-oR6hlNvcWt4wjQRk1LDgpukg-CS8cEjK7Tj2Wjpp4k",

@@ -1,8 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796307799';
-import { can, canAny } from './perms.js?v=1796307799';
-import { penaltyModal } from './records.js?v=1796307799';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307799';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796307799';
+import { sb, state, setting, loadSettings } from './db.js?v=1796308065';
+import { BUILD_ID } from './config.js?v=1796308065';
+import { can, canAny } from './perms.js?v=1796308065';
+import { penaltyModal } from './records.js?v=1796308065';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796308065';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796308065';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -690,6 +691,7 @@ export async function settingsPage() {
             : `<label class="field"><span>${l}</span><input class="inp" data-k="${k}" type="${t}" value="${esc(setting(k))}"></label>`).join('')}
         </div>
         <button class="btn lime wide" id="save">Save settings</button>
+        <p class="tiny muted" style="margin:14px 0 0">App build <b>${esc(BUILD_ID)}</b> — this is the version this phone is running.</p>
       </div>
       <div class="card">
         <h3 style="margin:0 0 4px">How it works</h3>
