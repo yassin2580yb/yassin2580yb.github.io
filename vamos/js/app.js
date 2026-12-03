@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796290975';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796290975';
-import * as P from './player.js?v=1796290975';
-import * as S from './staff.js?v=1796290975';
-import { landing } from './landing.js?v=1796290975';
-import { login, signup, pending } from './auth.js?v=1796290975';
-import { welcome } from './onboard.js?v=1796290975';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796290975';
-import { detect, foreground } from './push.js?v=1796290975';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796290975';
-import * as T from './team.js?v=1796290975';
-import * as C from './coach.js?v=1796290975';
-import { playerDetail } from './records.js?v=1796290975';
-import { setPasswordPage } from './auth.js?v=1796290975';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796292157';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796292157';
+import * as P from './player.js?v=1796292157';
+import * as S from './staff.js?v=1796292157';
+import { landing } from './landing.js?v=1796292157';
+import { login, signup, pending } from './auth.js?v=1796292157';
+import { welcome } from './onboard.js?v=1796292157';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796292157';
+import { detect, foreground } from './push.js?v=1796292157';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796292157';
+import * as T from './team.js?v=1796292157';
+import * as C from './coach.js?v=1796292157';
+import { playerDetail } from './records.js?v=1796292157';
+import { setPasswordPage } from './auth.js?v=1796292157';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -109,7 +109,7 @@ async function route() {
   if (state.me.status === 'pending' && role !== 'admin') { mounted = pending(); app.appendChild(mounted); return; }
   if (state.me.archived_at) {
     app.innerHTML = `<div style="min-height:100svh;display:grid;place-items:center;padding:24px;text-align:center">
-      <div><div class="disp" style="font-size:44px">Membership ended</div><p class="muted" style="max-width:360px;margin:12px auto 22px">Your account is no longer active with the academy. Talk to us if you want to come back.</p>
+      <div><div class="disp" style="font-size:44px">Membership ended</div><p class="muted" style="max-width:360px;margin:12px auto 22px">Your account is no longer active with the academy and your upcoming sessions were cancelled. If you come back, the academy can restore your account. Your sessions are not held for you, so check My sessions after you return.</p>
       <button class="btn ghost" id="o">Sign out</button></div></div>`;
     app.querySelector('#o').onclick = async () => { await signOut(); go('#/'); };
     return;

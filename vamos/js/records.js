@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796290975';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796290975';
-import { can } from './perms.js?v=1796290975';
+import { sb, state } from './db.js?v=1796292157';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796292157';
+import { can } from './perms.js?v=1796292157';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -133,7 +133,7 @@ export async function playerDetail({ id }) {
         <ul class="small" style="margin:8px 0 0 18px;padding:0">
           <li>block their sign-in straight away</li>
           <li>hide them from every list, roster and report</li>
-          <li>cancel their upcoming bookings</li>
+          <li>cancel their upcoming bookings (${bookings.filter((b) => ['requested','confirmed'].includes(b.status) && new Date(b.sessions?.ends_at || b.sessions?.starts_at || 0) > new Date()).length} now). If you restore them later, those bookings are put back only where the session still exists and has room</li>
           <li>clear their notifications and push tokens</li></ul>
         <div class="tiny" style="margin-top:10px">Bookings, payments, credits and evaluations are kept.</div></div>`,
       actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Remove player', cls: 'danger', onClick: async () => {
@@ -144,9 +144,18 @@ export async function playerDetail({ id }) {
 
     const rs = node.querySelector('#restore');
     if (rs) rs.onclick = async () => {
-      const { error } = await sb.rpc('restore_player', { p_user: id });
+      const { data, error } = await sb.rpc('restore_player', { p_user: id });
       if (error) return toast(error.message, 'bad');
-      toast('Player restored', 'good'); refresh();
+      const ok = data?.restored || 0, no = data?.not_restored || 0;
+      openModal({ title: 'Player restored',
+        body: `<div class="card" style="padding:12px"><div class="tiny muted">What came back</div>
+          <ul class="small" style="margin:8px 0 0 18px;padding:0">
+            <li>access and profile: back</li>
+            <li>${ok} cancelled booking${ok === 1 ? '' : 's'}: put back</li>
+            <li>${no} booking${no === 1 ? '' : 's'}: not restored (session full, cancelled or already over)</li>
+            <li>old notifications and push tokens: not restored, the player must enable notifications again</li></ul>
+          <div class="tiny" style="margin-top:10px">The player got a message in the app saying exactly this.</div></div>`,
+        actions: [{ label: 'Done', cls: 'lime', onClick: () => { refresh(); } }] });
     };
 
     const dl = node.querySelector('#del');
