@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796301119';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796301119';
-import { can } from './perms.js?v=1796301119';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301119';
+import { sb, state } from './db.js?v=1796301165';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796301165';
+import { can } from './perms.js?v=1796301165';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301165';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -30,7 +30,7 @@ export async function coachHome() {
 
   const card = (s) => `<div class="item">
     <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
-    <div class="body"><b>${esc(s.title)}</b><span>${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted">${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity} booked${s.plan_title ? ' · ' + esc(s.plan_title) : ''}</span></div>
+    <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted" style="display:block">${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc(s.court_name || 'No court')} · ${s.booked}/${s.capacity} booked${s.plan_title ? ' · ' + esc(s.plan_title) : ''}</span></div>
     <a class="btn xs lime" href="#/staff/session/${s.id}">Open</a></div>`;
 
   const node = document.createElement('div');
