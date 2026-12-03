@@ -319,8 +319,21 @@ textarea.inp{min-height:88px;resize:vertical}
 .drawer .panel{position:relative;width:min(420px,100%);height:100%;background:#0d1219;border-left:1px solid var(--line);display:flex;flex-direction:column;animation:slidein .28s cubic-bezier(.2,.7,.2,1)}
 @keyframes slidein{from{transform:translateX(30px);opacity:.4}}
 @keyframes fade{from{opacity:0}}
-.drawer .ph{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
-.drawer .pb{overflow:auto;padding:12px;display:grid;gap:8px}
+.drawer .ph{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 10px calc(12px + var(--safe-l));border-bottom:1px solid var(--line);flex:none;background:#0d1219}
+.drawer .ph .grow{min-width:0}
+.drawer .pb{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px calc(12px + var(--safe-r)) calc(20px + var(--safe-b)) calc(12px + var(--safe-l));display:grid;gap:8px;flex:1;align-content:start}
+html.drawer-open,html.drawer-open body{overflow:hidden}
+
+/* ---------- skeleton (instant page paint while data loads) ---------- */
+.skel{display:grid;gap:14px}
+.skel .sk{border-radius:16px;background:linear-gradient(100deg,rgba(255,255,255,.045) 20%,rgba(255,255,255,.085) 38%,rgba(255,255,255,.045) 56%);background-size:250% 100%;animation:sk 1.15s linear infinite}
+.skel .sk.h{height:92px}
+.skel .sk.r{height:66px}
+.skel .sk.s{height:38px;width:55%}
+@keyframes sk{from{background-position:150% 0}to{background-position:-60% 0}}
+@media(prefers-reduced-motion:reduce){.skel .sk{animation:none}}
+.topbar .tb-l{display:flex;align-items:center;gap:9px;min-width:0}
+.topbar .tb-l .iconbtn{flex:none}
 .note{display:flex;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;transition:background .2s}
 .note:hover{background:rgba(255,255,255,.06)}
 .note.unread{border-color:rgba(212,240,0,.28);background:rgba(212,240,0,.05)}

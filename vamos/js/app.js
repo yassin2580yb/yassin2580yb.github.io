@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796289273';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796289273';
-import * as P from './player.js?v=1796289273';
-import * as S from './staff.js?v=1796289273';
-import { landing } from './landing.js?v=1796289273';
-import { login, signup, pending } from './auth.js?v=1796289273';
-import { welcome } from './onboard.js?v=1796289273';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796289273';
-import { detect, foreground } from './push.js?v=1796289273';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796289273';
-import * as T from './team.js?v=1796289273';
-import * as C from './coach.js?v=1796289273';
-import { playerDetail } from './records.js?v=1796289273';
-import { setPasswordPage } from './auth.js?v=1796289273';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796289820';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796289820';
+import * as P from './player.js?v=1796289820';
+import * as S from './staff.js?v=1796289820';
+import { landing } from './landing.js?v=1796289820';
+import { login, signup, pending } from './auth.js?v=1796289820';
+import { welcome } from './onboard.js?v=1796289820';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796289820';
+import { detect, foreground } from './push.js?v=1796289820';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796289820';
+import * as T from './team.js?v=1796289820';
+import * as C from './coach.js?v=1796289820';
+import { playerDetail } from './records.js?v=1796289820';
+import { setPasswordPage } from './auth.js?v=1796289820';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -44,6 +44,7 @@ const PAGES = {
   '/staff/packages': S.packagesPage, '/staff/courts': S.courtsPage, '/staff/announcements': S.announcePage,
   '/staff/settings': S.settingsPage, '/staff/team': T.teamPage, '/staff/schedule': T.schedulePage,
   '/staff/plans': T.plansPage, '/staff/audit': T.auditPage, '/set-password': setPasswordPage,
+  '/staff/notifications': P.notifications,
 };
 const PAGE_PERM = {
   '/staff/sessions': 'sessions.view', '/staff/bookings': 'bookings.view', '/staff/players': 'players.view',
@@ -51,9 +52,20 @@ const PAGE_PERM = {
   '/staff/courts': 'sessions.manage', '/staff/announcements': 'announcements.manage', '/staff/settings': 'settings.manage',
   '/staff/team': 'staff.manage', '/staff/schedule': 'sessions.assign', '/staff/plans': 'plans.view', '/staff/audit': 'audit.view',
 };
+// headers painted the instant a tab is tapped, before its data arrives
+const TITLES = {
+  '/app': 'Home', '/app/slots': 'Free slots', '/app/sessions': 'My sessions', '/app/pay': 'Payments',
+  '/app/progress': 'My progress', '/app/notifications': 'Notifications', '/app/profile': 'Profile',
+  '/staff': 'Dashboard', '/staff/sessions': 'Sessions', '/staff/bookings': 'Bookings', '/staff/players': 'Players',
+  '/staff/payments': 'Payments', '/staff/evaluations': 'Evaluations', '/staff/plans': 'Training plans',
+  '/staff/schedule': 'Coach schedule', '/staff/team': 'Team', '/staff/packages': 'Packages', '/staff/courts': 'Courts',
+  '/staff/announcements': 'Announcements', '/staff/audit': 'Activity log', '/staff/settings': 'Settings',
+  '/staff/notifications': 'Notifications',
+};
 
 let mounted = null;
 let channel = null;
+let lastRaw = null;
 
 function cleanup() {
   if (mounted && mounted._cleanup) { try { mounted._cleanup(); } catch {} }
@@ -71,6 +83,7 @@ async function route() {
   const [path, qs = ''] = raw.split('?');
   const params = new URLSearchParams(qs);
   const app = $('#app');
+  if (raw !== lastRaw) { closeDrawer(); lastRaw = raw; }
   cleanup();
   app.innerHTML = '';
 
@@ -117,17 +130,22 @@ async function route() {
   const need = PAGE_PERM[path];
   if (need && !can(need)) { toast('You do not have access to that', 'bad'); location.replace('#/staff'); return; }
 
+  // paint the shell + a skeleton at once: the header never blanks out between tabs
+  const skTitle = path === '/staff' ? (roleOf() === 'coach' ? 'My day' : 'Dashboard')
+    : path === '/app' ? `Hey, ${(state.me.full_name || '').trim().split(/\s+/)[0] || 'there'}`
+    : (TITLES[path] || '');
+  const shell = mountShell(app, { title: skTitle, sub: null, node: skeleton() }, path);
+  window.scrollTo(0, 0);
   let res;
   try { res = await page(arg); }
   catch (e) {
     if (my !== seq) return;
     console.error(e);
-    app.innerHTML = `<div class="wrap" style="padding:60px 20px"><div class="empty"><b>Could not load this page</b>${esc(e.message || '')}</div></div>`;
+    shell.setContent(`<div class="empty"><b>Could not load this page</b>${esc(e.message || '')}</div>`);
     return;
   }
   if (my !== seq) return;
-  mountShell(app, res, path);
-  window.scrollTo(0, 0);
+  shell.update(res);
   unreadCount().then(paintBell);
 }
 
@@ -158,7 +176,7 @@ function mountShell(app, { title, sub, node }, path) {
     </aside>
     <div class="main">
       <div class="topbar">
-        <div style="min-width:0"><h1>${esc(title || '')}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
+        <div class="tb-l" id="tbl"><div style="min-width:0"><h1>${esc(title || '')}</h1><div class="sub">${sub ? esc(sub) : '&nbsp;'}</div></div></div>
         <div class="row" style="gap:8px">
           <button class="iconbtn bell" id="bell" aria-label="Notifications">${icon('bell', 19)}<span class="dot hidden" data-dot></span></button>
         </div>
@@ -170,12 +188,14 @@ function mountShell(app, { title, sub, node }, path) {
       <a href="#" id="more" class="${nav.slice(4).some(([h]) => h === path) ? 'on' : ''}">${icon('menu', 21)}<span>More</span></a>
     </nav>`;
 
-  shell.querySelector('#page').appendChild(node);
+  const pageEl = shell.querySelector('#page');
+  const startNode = typeof node === 'string';
+  if (startNode) pageEl.innerHTML = node; else pageEl.appendChild(node);
   app.appendChild(shell);
-  mounted = node;
+  mounted = startNode ? null : node;
 
   shell.querySelector('#out').onclick = async () => { await signOut(); go('#/'); };
-  shell.querySelector('#bell').onclick = openDrawer;
+  shell.querySelector('#bell').onclick = openNotifications;
   shell.querySelector('#more').onclick = (e) => {
     e.preventDefault();
     openModal({
@@ -199,6 +219,39 @@ function mountShell(app, { title, sub, node }, path) {
     }, 0);
   };
   unreadCount().then(paintBell);
+
+  return {
+    update({ title: t, sub: s, node: n, back: bk } = {}) {
+      const h1 = shell.querySelector('.topbar h1');
+      const subEl = shell.querySelector('.topbar .sub');
+      if (t) h1.textContent = t;
+      if (subEl) subEl.innerHTML = s ? esc(s) : '&nbsp;';
+      if (bk) addBack();
+      pageEl.innerHTML = '';
+      if (n) { pageEl.appendChild(n); mounted = n; }
+      window.scrollTo(0, 0);
+    },
+    setContent(html) { pageEl.innerHTML = html; mounted = null; },
+  };
+
+  function addBack() {
+    const tbl = shell.querySelector('#tbl');
+    if (!tbl || tbl.querySelector('#tbback')) return;
+    const b = document.createElement('button');
+    b.className = 'iconbtn';
+    b.id = 'tbback';
+    b.setAttribute('aria-label', 'Back');
+    b.innerHTML = icon('left', 19);
+    b.onclick = () => {
+      if (history.length > 1) history.back();
+      else go(state.me.role === 'player' ? '#/app' : '#/staff');
+    };
+    tbl.insertBefore(b, tbl.firstChild);
+  }
+}
+
+function skeleton() {
+  return '<div class="skel" aria-hidden="true"><div class="sk h"></div><div class="sk r"></div><div class="sk s"></div><div class="sk r"></div><div class="sk r"></div></div>';
 }
 
 function paintBell(n) {
@@ -209,33 +262,70 @@ function paintBell(n) {
   if (b) { b.textContent = v ? v : ''; b.style.display = v ? '' : 'none'; }
 }
 
+let drawerEl = null;
+
+function closeDrawer() {
+  if (!drawerEl) return;
+  drawerEl.remove();
+  drawerEl = null;
+  document.documentElement.classList.remove('drawer-open');
+  window.removeEventListener('keydown', drawerKey);
+}
+
+function drawerKey(e) { if (e.key === 'Escape') closeDrawer(); }
+
+// Phones get the real Notifications page (own header, back button, bottom nav);
+// the slide-over stays for wide screens where it cannot trap anyone.
+function openNotifications() {
+  if (window.matchMedia('(max-width:880px)').matches) {
+    go(state.me && state.me.role === 'player' ? '#/app/notifications' : '#/staff/notifications');
+    return;
+  }
+  openDrawer();
+}
+
 async function openDrawer() {
+  if (drawerEl) return;
   const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40);
+  if (drawerEl) return;
   const list = data || [];
   const d = document.createElement('div');
   d.className = 'drawer';
-  d.innerHTML = `<div class="scrim"></div><div class="panel">
-    <div class="ph"><div><div class="disp" style="font-size:22px">Notifications</div><div class="tiny muted">${list.filter((n) => !n.read).length} unread</div></div>
-      <div class="row" style="gap:8px"><button class="btn xs ghost" id="all">Mark all read</button><button class="iconbtn" id="x">${icon('x', 17)}</button></div></div>
+  d.innerHTML = `<div class="scrim"></div><div class="panel" role="dialog" aria-label="Notifications">
+    <div class="ph">
+      <button class="iconbtn" id="back" aria-label="Close notifications">${icon('left', 19)}</button>
+      <div class="grow"><div class="disp" style="font-size:21px;line-height:1.05">Notifications</div><div class="tiny muted" id="un">${list.filter((n) => !n.read).length} unread</div></div>
+      <button class="iconbtn" id="x" aria-label="Close">${icon('x', 18)}</button>
+    </div>
     <div class="pb" id="pb"></div></div>`;
-  const close = () => d.remove();
-  d.querySelector('.scrim').onclick = close;
-  d.querySelector('#x').onclick = close;
-  d.querySelector('#all').onclick = async () => { await sb.rpc('mark_all_read'); paintBell(0); d.querySelectorAll('.note').forEach((n) => n.classList.remove('unread')); d.querySelector('#all').closest('.ph').querySelector('.tiny').textContent = '0 unread'; };
+  d.querySelector('.scrim').onclick = closeDrawer;
+  d.querySelector('#x').onclick = closeDrawer;
+  d.querySelector('#back').onclick = closeDrawer;
   const pb = d.querySelector('#pb');
-  pb.innerHTML = list.length ? list.map((n) => `
+  pb.innerHTML = `<div class="between" style="padding:0 2px 4px"><span class="tiny muted">Latest first</span><button class="btn xs ghost" id="all">Mark all read</button></div>`
+    + (list.length ? list.map((n) => `
     <div class="note ${n.read ? '' : 'unread'}" data-id="${n.id}">
       <span class="ico">${icon(n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
       <div class="grow" style="min-width:0"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>
-    </div>`).join('') : `<div class="empty"><b>Nothing yet</b>Bookings and payments land here.</div>`;
+    </div>`).join('') : `<div class="empty"><b>Nothing yet</b>Bookings and payments land here.</div>`);
+  d.querySelector('#all').onclick = async () => {
+    await sb.rpc('mark_all_read');
+    paintBell(0);
+    d.querySelectorAll('.note').forEach((n) => n.classList.remove('unread'));
+    const un = d.querySelector('#un');
+    if (un) un.textContent = '0 unread';
+  };
   pb.querySelectorAll('[data-id]').forEach((c) => {
     c.onclick = async () => {
       const n = list.find((x) => x.id === c.dataset.id);
       if (n && !n.read) { await sb.from('notifications').update({ read: true }).eq('id', n.id); c.classList.remove('unread'); unreadCount().then(paintBell); }
-      if (n?.deep_link) { close(); location.hash = n.deep_link.replace(/^#/, ''); }
+      if (n?.deep_link) { closeDrawer(); location.hash = n.deep_link.replace(/^#/, ''); }
     };
   });
+  document.documentElement.classList.add('drawer-open');
   document.body.appendChild(d);
+  drawerEl = d;
+  window.addEventListener('keydown', drawerKey);
 }
 
 function subscribe() {
@@ -279,6 +369,7 @@ function afterAuthDest() {
 
 (async function start() {
   try {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     await boot();
     await loadSettings();
     if (state.session) { subscribe(); ensureDetect(); }

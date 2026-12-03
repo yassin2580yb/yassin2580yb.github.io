@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796289273';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796289273';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796289273';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796289273';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796289273';
+import { sb, state, setting, rpc } from './db.js?v=1796289820';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796289820';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796289820';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796289820';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796289820';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -106,7 +106,7 @@ export async function home() {
   node.querySelectorAll('[data-cancel]').forEach((b) => {
     b.onclick = (e) => { e.preventDefault(); const b2 = up.find((x) => x.id === b.dataset.cancel); if (b2) cancelFlow(b2); };
   });
-  return { title: `Hey, ${esc(name)}`, sub: 'Your academy at a glance', node };
+  return { title: `Hey, ${name}`, sub: 'Your academy at a glance', node };
 }
 
 function sessionRow(b) {
@@ -408,7 +408,7 @@ export async function notifications() {
       if (n?.deep_link) location.hash = n.deep_link.replace(/^#/, '');
     };
   });
-  return { title: 'Notifications', sub: 'Everything that happened', node };
+  return { title: 'Notifications', sub: 'Everything that happened', node, back: true };
 }
 
 /* ---------------------------------------------------------------- profile */
@@ -463,7 +463,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796289273')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796289820')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }
