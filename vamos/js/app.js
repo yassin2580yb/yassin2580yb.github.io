@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796301555';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796301555';
-import * as P from './player.js?v=1796301555';
-import * as S from './staff.js?v=1796301555';
-import { landing } from './landing.js?v=1796301555';
-import { login, signup, pending } from './auth.js?v=1796301555';
-import { welcome } from './onboard.js?v=1796301555';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796301555';
-import { detect, foreground } from './push.js?v=1796301555';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796301555';
-import * as T from './team.js?v=1796301555';
-import * as C from './coach.js?v=1796301555';
-import { playerDetail } from './records.js?v=1796301555';
-import { setPasswordPage } from './auth.js?v=1796301555';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796301724';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796301724';
+import * as P from './player.js?v=1796301724';
+import * as S from './staff.js?v=1796301724';
+import { landing } from './landing.js?v=1796301724';
+import { login, signup, pending } from './auth.js?v=1796301724';
+import { welcome } from './onboard.js?v=1796301724';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796301724';
+import { detect, foreground } from './push.js?v=1796301724';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796301724';
+import * as T from './team.js?v=1796301724';
+import * as C from './coach.js?v=1796301724';
+import { playerDetail } from './records.js?v=1796301724';
+import { setPasswordPage } from './auth.js?v=1796301724';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -33,6 +33,7 @@ const NAV_DEF = [
   ['/staff/announcements', 'Announcements', 'megaphone', 'announcements.manage'],
   ['/staff/audit', 'Activity log', 'list', 'audit.view'],
   ['/staff/settings', 'Settings', 'settings', 'settings.manage'],
+  ['/staff/profile', 'My profile', 'user', null],
 ];
 
 const PAGES = {
@@ -44,7 +45,7 @@ const PAGES = {
   '/staff/packages': S.packagesPage, '/staff/courts': S.courtsPage, '/staff/announcements': S.announcePage,
   '/staff/settings': S.settingsPage, '/staff/team': T.teamPage, '/staff/schedule': T.schedulePage,
   '/staff/plans': T.plansPage, '/staff/audit': T.auditPage, '/set-password': setPasswordPage,
-  '/staff/notifications': P.notifications,
+  '/staff/notifications': P.notifications, '/staff/profile': C.profilePage,
 };
 const PAGE_PERM = {
   '/staff/sessions': 'sessions.view', '/staff/bookings': 'bookings.view', '/staff/players': 'players.view',

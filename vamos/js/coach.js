@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796301555';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796301555';
-import { can } from './perms.js?v=1796301555';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301555';
+import { sb, state } from './db.js?v=1796301724';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796301724';
+import { can } from './perms.js?v=1796301724';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301724';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -132,4 +132,69 @@ export async function sessionDetail({ id }) {
   };
   draw();
   return { title: s.title, sub: `${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)}`, node };
+}
+
+function squareJpeg(file, size) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const g = c.getContext('2d');
+      g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      let q = 0.86;
+      const go = () => c.toBlob((b) => {
+        if (b && b.size > 45 * 1024 && q > 0.5) { q -= 0.12; go(); } else res(b);
+      }, 'image/jpeg', q);
+      go();
+    };
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+
+export async function profilePage() {
+  const me = await sb.from('profiles').select('*').eq('id', uid()).single();
+  const p = me.data || {};
+  const node = document.createElement('div');
+  node.innerHTML = `<div class="card">
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px">
+      <div id="pv" style="width:96px;height:96px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-family:var(--disp);font-size:36px;color:#06121a;flex:none">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((p.full_name || '?').trim()[0] || '?')}</div>
+      <div><label class="btn ghost sm" style="cursor:pointer">Change photo<input type="file" id="ph" accept="image/*" style="display:none"></label>
+      <p class="tiny muted" style="margin:8px 0 0">Square photo, compressed to about 40 KB. It shows on the academy site.</p></div>
+    </div>
+    <label class="field"><span>Full name</span><input class="inp" id="fn" value="${esc(p.full_name || '')}"></label>
+    <label class="field"><span>Specialization</span><input class="inp" id="sp" value="${esc(p.specialization || '')}" placeholder="Beginners, juniors, competitive players"></label>
+    <label class="field"><span>Experience</span><textarea class="inp" id="ex" rows="2" placeholder="Years coaching, where you played">${esc(p.experience || '')}</textarea></label>
+    <label class="field"><span>Qualifications</span><textarea class="inp" id="ql" rows="2" placeholder="Certifications and courses">${esc(p.qualifications || '')}</textarea></label>
+    <label class="field"><span>Bio</span><textarea class="inp" id="bi" rows="3" placeholder="A few lines shown on the academy site">${esc(p.bio || '')}</textarea></label>
+    <button class="btn lime" id="sv">Save profile</button>
+  </div>`;
+  let photoUrl = p.avatar_url || null;
+  node.querySelector('#ph').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const blob = await squareJpeg(f, 400);
+    if (!blob) { toast('Could not read that image'); return; }
+    const path = `${uid()}/photo-${Date.now()}.jpg`;
+    const up = await sb.storage.from('coach-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+    if (up.error) { toast(up.error.message); return; }
+    const { data } = sb.storage.from('coach-photos').getPublicUrl(path);
+    photoUrl = data.publicUrl;
+    node.querySelector('#pv').innerHTML = `<img src="${esc(photoUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">`;
+    toast(`Photo ready (${Math.round(blob.size / 1024)} KB). Tap Save profile.`);
+  };
+  node.querySelector('#sv').onclick = async () => {
+    const v = (id) => node.querySelector('#' + id).value;
+    const { error } = await sb.rpc('update_my_profile', {
+      p_full_name: v('fn'), p_bio: v('bi'), p_experience: v('ex'),
+      p_qualifications: v('ql'), p_specialization: v('sp'), p_avatar_url: photoUrl,
+    });
+    if (error) { toast(error.message); return; }
+    toast('Profile saved');
+  };
+  return { title: 'My profile', sub: 'Your photo and details on the academy site', node };
 }

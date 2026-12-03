@@ -1,5 +1,5 @@
-import { sb, state, loadSettings, setting } from './db.js?v=1796301555';
-import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796301555';
+import { sb, state, loadSettings, setting } from './db.js?v=1796301724';
+import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796301724';
 
 const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")";
 
@@ -242,7 +242,8 @@ export async function landing() {
       <div class="coach">
         <div class="av">${c.avatar_url ? `<img src="${esc(c.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc((c.full_name || '?').trim()[0] || '?')}</div>
         <h3>${esc(c.full_name)}</h3>
-        ${c.level ? `<span class="badge b">${esc(c.level)}</span>` : ''}
+        ${c.specialization ? `<span class="tiny muted" style="display:block;margin:2px 0 0">${esc(c.specialization)}</span>` : ''}
+        ${c.level ? `<span class="badge b" style="margin-top:8px">${esc(c.level)}</span>` : ''}
         <p>${esc(c.bio || 'Padel coach at Vamos Academy.')}</p>
       </div>`).join('')}${filler}</div>`;
   } else {
