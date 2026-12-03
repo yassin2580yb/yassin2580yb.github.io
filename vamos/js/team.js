@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796307013';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796307013';
-import { can, canAny, roleOf } from './perms.js?v=1796307013';
+import { sb, state } from './db.js?v=1796307372';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796307372';
+import { can, canAny, roleOf } from './perms.js?v=1796307372';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -45,13 +45,13 @@ export async function teamPage() {
       const ov = overrides.filter((o) => o.p_user_id === p.id).length;
       return `<div class="item" style="align-items:flex-start">
         <span class="av" style="width:38px;height:38px;overflow:hidden">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initials(p.full_name || p.email))}</span>
-        <div class="body"><b>${esc(p.full_name || p.email)}</b>
+        <div class="body"><b${p.role === 'coach' ? ` data-coach="${p.id}" style="cursor:pointer" title="Open coach profile"` : ''}>${esc(p.full_name || p.email)}</b>
           <span>${esc(ROLE_LABEL[p.role] || p.role)}${p.title ? ' · ' + esc(p.title) : ''}${p.status !== 'active' ? ' · ' + esc(p.status) : ''}</span>
           <span class="tiny muted">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'coach' ? ` · ${l.week_sessions || 0} sessions this week · ${Math.round(p.coach_rate_egp || 250)} EGP per session` : ''}${ov ? ` · ${ov} custom permission${ov > 1 ? 's' : ''}` : ''}</span>
           ${p.role === 'coach' ? `<span class="tiny muted" style="display:block">${h.sessions_month || 0} sessions · ${h.hours_month || 0}h this month · ${h.sessions_total || 0} sessions · ${h.hours_total || 0}h all time</span>` : ''}
         </div>
         <div class="acts" style="flex-wrap:wrap">
-          ${p.role === 'coach' && can('staff.manage') ? `<button class="btn xs ghost" data-rate="${p.id}">Rate</button>` : ''}
+          ${p.role === 'coach' && can('staff.manage') ? `<button class="btn xs lime" data-rate="${p.id}" title="Edit this coach's rate per session">${icon('edit', 13)} ${Math.round(p.coach_rate_egp || 250)} EGP per session</button>` : ''}
           <button class="btn xs ghost" data-perm="${p.id}">Permissions</button>
           <button class="btn xs ghost" data-pass="${p.id}">Password</button>
           ${p.id === uid() ? '' : `<button class="btn xs ${p.status === 'active' ? 'danger' : 'ghost'}" data-stat="${p.id}">${p.status === 'active' ? 'Suspend' : 'Activate'}</button>`}
@@ -62,18 +62,10 @@ export async function teamPage() {
   node.querySelector('#add').onclick = () => newStaff(() => refresh());
   node.querySelectorAll('[data-perm]').forEach((b) => { b.onclick = () => permModal(byId(b.dataset.perm), () => refresh()); });
   node.querySelectorAll('[data-rate]').forEach((b) => {
-    b.onclick = () => {
-      const coach = byId(b.dataset.rate);
-      openModal({ title: 'Coach rate', hint: `${coach.full_name || 'This coach'} is paid per session he coaches. Payroll uses this rate.`,
-        body: `<label class="field"><span>Rate per session (EGP)</span><input class="inp" id="rt" type="number" min="0" step="10" value="${Math.round(coach.coach_rate_egp || 250)}"></label>`,
-        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Save rate', cls: 'lime', onClick: async (n) => {
-          const v = Number(n.querySelector('#rt').value);
-          if (!(v >= 0)) { toast('Enter a rate', 'bad'); return false; }
-          const { error } = await sb.from('profiles').update({ coach_rate_egp: v }).eq('id', coach.id);
-          if (error) { toast(error.message, 'bad'); return false; }
-          toast(`Rate set to ${v} EGP`, 'good'); refresh();
-        } }] });
-    };
+    b.onclick = () => rateModal(byId(b.dataset.rate), refresh);
+  });
+  node.querySelectorAll('[data-coach]').forEach((b) => {
+    b.onclick = () => coachProfile(byId(b.dataset.coach), loadMap, hMap, refresh);
   });
   node.querySelectorAll('[data-pass]').forEach((b) => { b.onclick = () => resetPass(byId(b.dataset.pass)); });
   node.querySelectorAll('[data-stat]').forEach((b) => {
@@ -88,6 +80,36 @@ export async function teamPage() {
     };
   });
   return { title: 'Team', sub: 'Accounts, roles and permissions', node };
+}
+
+function rateModal(coach, done) {
+  if (!coach) return;
+  openModal({ title: `Rate for ${coach.full_name || 'this coach'}`, hint: 'What this coach is paid for each session he coaches. Payroll multiplies this rate by the sessions he coached, so a change here shows in payroll straight away.',
+    body: `<label class="field"><span>Rate per session (EGP)</span><input class="inp" id="rt" type="number" min="0" step="10" value="${Math.round(coach.coach_rate_egp || 250)}"></label>
+      <p class="tiny muted" style="margin:6px 0 0">Only an admin can change a rate.</p>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Save rate', cls: 'lime', onClick: async (n) => {
+      const v = Number(n.querySelector('#rt').value);
+      if (!(v >= 0)) { toast('Enter a rate', 'bad'); return false; }
+      const { error } = await sb.from('profiles').update({ coach_rate_egp: v }).eq('id', coach.id);
+      if (error) { toast(error.message, 'bad'); return false; }
+      toast(`Rate set to ${v} EGP per session`, 'good'); done && done();
+    } }] });
+}
+
+function coachProfile(p, loadMap, hMap, done) {
+  if (!p) return;
+  const l = loadMap[p.id] || {}, h = hMap[p.id] || {};
+  const rate = Math.round(p.coach_rate_egp || 250);
+  openModal({ title: p.full_name || p.email, hint: `Coach · ${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}`,
+    body: `<div class="grid2" style="gap:12px">
+        <div class="card" style="padding:14px"><span class="tiny muted">Rate per session</span><b style="display:block;font-size:22px;margin-top:4px">${rate} EGP</b></div>
+        <div class="card" style="padding:14px"><span class="tiny muted">This week</span><b style="display:block;font-size:22px;margin-top:4px">${l.week_sessions || 0} sessions</b></div>
+        <div class="card" style="padding:14px"><span class="tiny muted">This month</span><b style="display:block;font-size:22px;margin-top:4px">${h.sessions_month || 0} sessions · ${h.hours_month || 0}h</b></div>
+        <div class="card" style="padding:14px"><span class="tiny muted">All time</span><b style="display:block;font-size:22px;margin-top:4px">${h.sessions_total || 0} sessions · ${h.hours_total || 0}h</b></div>
+      </div>
+      <p class="tiny muted" style="margin:12px 0 0">Payroll pays this rate for every session he coached. Editing it takes effect in payroll immediately.</p>`,
+    actions: [{ label: 'Close', cls: 'ghost' },
+      ...(can('staff.manage') ? [{ label: 'Edit rate', cls: 'lime', onClick: () => { rateModal(p, done); return false; } }] : [])] });
 }
 
 function newStaff(done) {
