@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796302575';
-import { can, canAny } from './perms.js?v=1796302575';
-import { penaltyModal } from './records.js?v=1796302575';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302575';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302575';
+import { sb, state, setting, loadSettings } from './db.js?v=1796302583';
+import { can, canAny } from './perms.js?v=1796302583';
+import { penaltyModal } from './records.js?v=1796302583';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302583';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302583';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -231,17 +231,19 @@ export async function bookingsPage() {
     toast(`Marked ${status.replace('_', ' ')}`, 'good'); refresh();
   };
 
-  let fCoach = '', fPlayer = '', fDate = '';
+  let fCoach = '', fPlayer = '', fDate = '', fPkg = '';
   const draw = () => {
     let rows = tab === 'all' ? all : all.filter((b) => b.status === tab);
     if (fCoach) rows = rows.filter((b) => (b.sessions || {}).coach_id === fCoach);
     if (fPlayer) rows = rows.filter((b) => (nameOf(profs.map, b.player_id) || '').toLowerCase().includes(fPlayer.toLowerCase()));
     if (fDate) rows = rows.filter((b) => dayKey((b.sessions || {}).starts_at || b.created_at) === fDate);
+    if (fPkg) rows = rows.filter((b) => ((b.sessions || {}).plan_title || (b.sessions || {}).title || '').toLowerCase().includes(fPkg.toLowerCase()));
     node.innerHTML = `
       <div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <select class="inp" id="fc" style="width:auto"><option value="">All coaches</option>${[...new Map(all.map((b) => [(b.sessions || {}).coach_id, (b.sessions || {}).coach_name]).filter(([k]) => k)).entries()].map(([id, n]) => `<option value="${id}" ${fCoach === id ? 'selected' : ''}>${esc(n || 'Coach')}</option>`).join('')}</select>
         <input class="inp" id="fp" placeholder="Player name" value="${esc(fPlayer)}" style="flex:1;min-width:120px">
         <input class="inp" id="fd" type="date" value="${fDate}" style="width:auto">
+        <input class="inp" id="fk" placeholder="Package / session" value="${esc(fPkg)}" style="flex:1;min-width:110px">
         ${(fCoach || fPlayer || fDate) ? '<button class="btn xs ghost" id="fclear">Clear</button>' : ''}
       </div>
       <div class="tabs">
@@ -263,7 +265,8 @@ export async function bookingsPage() {
     const fc = node.querySelector('#fc'); if (fc) fc.onchange = () => { fCoach = fc.value; draw(); };
     const fp = node.querySelector('#fp'); if (fp) { fp.onchange = () => { fPlayer = fp.value.trim(); draw(); }; }
     const fd = node.querySelector('#fd'); if (fd) fd.onchange = () => { fDate = fd.value; draw(); };
-    const fcl = node.querySelector('#fclear'); if (fcl) fcl.onclick = () => { fCoach = ''; fPlayer = ''; fDate = ''; draw(); };
+    const fk = node.querySelector('#fk'); if (fk) fk.onchange = () => { fPkg = fk.value.trim(); draw(); };
+    const fcl = node.querySelector('#fclear'); if (fcl) fcl.onclick = () => { fCoach = ''; fPlayer = ''; fDate = ''; fPkg = ''; draw(); };
     node.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const [id, st] = b.dataset.s.split(':'); act(id, st); }; });
   };
   draw();
@@ -432,14 +435,38 @@ export async function paymentsPage() {
       </div>
       <div class="acts"><button class="btn xs lime" data-c="${p.id}">Confirm</button><button class="btn xs ghost" data-r="${p.id}">Reject</button></div></div>`).join('')
       : `<div class="empty"><b>Nothing pending</b>Player payment reports land here.</div>`}</div>
-    <h3 style="margin:26px 0 12px;font-size:15px">History</h3>
-    <div class="card tight tblwrap"><table class="tbl"><thead><tr><th>When</th><th>Player</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
+    <div class="between" style="margin:26px 0 12px;flex-wrap:wrap;gap:10px">
+      <h3 style="margin:0;font-size:15px">History</h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <input class="inp" id="fp" placeholder="Player name" style="flex:1;min-width:120px">
+        <input class="inp" id="fd" type="date" style="width:auto">
+        <select class="inp" id="fs" style="width:auto"><option value="">All statuses</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select>
+      </div>
+    </div>
+    <div class="card tight tblwrap"><table class="tbl"><thead><tr><th>When</th><th>Player</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody id="pbody">
       ${all.filter((p) => p.status !== 'pending').slice(0, 60).map((p) => {
         const [c, l] = statusBadge(p.status);
         return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
       }).join('') || `<tr><td colspan="5" class="muted">No payments yet</td></tr>`}
     </tbody></table></div>`;
 
+  const paintRows = () => {
+    const body = node.querySelector('#pbody');
+    if (!body) return;
+    const fpl = (node.querySelector('#fp').value || '').toLowerCase();
+    const fd = node.querySelector('#fd').value;
+    const fs = node.querySelector('#fs').value;
+    const rows = all.filter((p) => p.status !== 'pending')
+      .filter((p) => !fpl || (nameOf(profs.map, p.player_id) || '').toLowerCase().includes(fpl))
+      .filter((p) => !fd || dayKey(p.created_at) === fd)
+      .filter((p) => !fs || p.status === fs)
+      .slice(0, 60);
+    body.innerHTML = rows.map((p) => {
+      const [c, l] = statusBadge(p.status);
+      return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
+    }).join('') || `<tr><td colspan="5" class="muted">Nothing matches</td></tr>`;
+  };
+  ['#fp', '#fd', '#fs'].forEach((sel) => { const el = node.querySelector(sel); if (el) el.onchange = paintRows; });
   node.querySelectorAll('[data-c]').forEach((b) => {
     b.onclick = async () => {
       const pay = pending.find((x) => x.id === b.dataset.c);
