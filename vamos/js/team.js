@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796302381';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796302381';
-import { can, canAny, roleOf } from './perms.js?v=1796302381';
+import { sb, state } from './db.js?v=1796302406';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796302406';
+import { can, canAny, roleOf } from './perms.js?v=1796302406';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -192,6 +192,7 @@ export async function schedulePage() {
     sb.from('v_sessions').select('*').gte('starts_at', cairoISO(todayStr(), '00:00')).order('starts_at').limit(300),
     sb.from('courts').select('*').eq('active', true).order('name'),
   ]);
+  const blocks = await sb.from('coach_blocks').select('*').gte('block_date', todayStr()).order('block_date');
   const coaches = profs.data || [];
   const sessions = (ses.data || []).filter((s) => s.status !== 'cancelled');
   let who = coaches[0]?.id || null;
@@ -229,7 +230,7 @@ export async function schedulePage() {
         </select></div>`).join('')}</div>`
       : `<p class="tiny muted" style="margin:0">Every session has a coach.</p>`}`;
 
-    node.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { who = b.dataset.c; draw(); }; });
+    node.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { who = b.dataset.c; draw(); if (typeof paintBlocks === 'function') paintBlocks(); }; });
     node.querySelectorAll('[data-delshift]').forEach((b) => {
       b.onclick = async () => {
         const { error } = await sb.from('coach_shifts').update({ active: false }).eq('id', b.dataset.delshift);
@@ -250,6 +251,41 @@ export async function schedulePage() {
   };
   node.querySelector('#chips').onclick = null;
   draw();
+  const bcard = document.createElement('div');
+  bcard.className = 'card';
+  bcard.style.marginTop = '14px';
+  const paintBlocks = () => {
+    const mine = (blocks.data || []).filter((b) => b.coach_id === who);
+    const cn = (coaches.find((c) => c.id === who) || {}).full_name || 'this coach';
+    bcard.innerHTML = `<h3 style="margin:0 0 4px">Days off</h3>
+      <p class="hint">Blocked days for ${esc(cn)}. Players cannot book him on these dates and the app warns you if you schedule him anyway.</p>
+      <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap">
+        <input class="inp" type="date" id="bd" style="width:auto">
+        <input class="inp" id="br" placeholder="Reason (optional)" style="flex:1;min-width:140px">
+        <button class="btn lime sm" id="badd">Block this day</button>
+      </div>
+      <div class="list">${mine.length ? mine.map((b) => `<div class="item"><div class="body"><b>${fmtDayLong(b.block_date)}</b><span>${esc(b.reason || 'Day off')}</span></div><button class="btn xs ghost" data-unblock="${b.id}">Remove</button></div>`).join('') : `<p class="tiny muted" style="margin:0">No blocked days.</p>`}</div>`;
+    bcard.querySelector('#badd').onclick = async () => {
+      const d = bcard.querySelector('#bd').value;
+      if (!d) return toast('Pick a date', 'bad');
+      const { error } = await sb.from('coach_blocks').insert({ coach_id: who, block_date: d, reason: bcard.querySelector('#br').value.trim() || null, created_by: uid() });
+      if (error) return toast(error.message, 'bad');
+      const r = await sb.from('coach_blocks').select('*').gte('block_date', todayStr()).order('block_date');
+      blocks.data = r.data || [];
+      paintBlocks();
+      toast('Day blocked', 'good');
+    };
+    bcard.querySelectorAll('[data-unblock]').forEach((btn) => {
+      btn.onclick = async () => {
+        const { error } = await sb.from('coach_blocks').delete().eq('id', btn.dataset.unblock);
+        if (error) return toast(error.message, 'bad');
+        blocks.data = (blocks.data || []).filter((x) => x.id !== btn.dataset.unblock);
+        paintBlocks();
+      };
+    });
+  };
+  paintBlocks();
+  node.appendChild(bcard);
   return { title: 'Coach schedule', sub: 'Working hours and who is on court', node };
 }
 
