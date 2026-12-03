@@ -1,12 +1,12 @@
-import { CFG } from './config.js?v=1796249040';
-import { sb, state, rpc } from './db.js?v=1796249040';
-import { toast, isIOS, standalone } from './ui.js?v=1796249040';
+import { CFG } from './config.js?v=1796288956';
+import { sb, state, rpc } from './db.js?v=1796288956';
+import { toast, isIOS, standalone } from './ui.js?v=1796288956';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 let msgApi = null;
 let reg = null;
 
-export const pushState = { supported: false, permission: 'default', token: null, busy: false };
+export const pushState = { supported: false, permission: 'default', token: null, busy: false, statusLoaded: false, hasToken: false };
 
 export function platform() {
   const ua = navigator.userAgent;
@@ -38,10 +38,21 @@ export async function detect() {
   } catch (e) {
     pushState.supported = false;
   }
+  // is a token already stored for this account? (any device)
+  try {
+    const uid = state.session?.user?.id;
+    if (uid) {
+      const { data } = await sb.from('user_push_subscriptions').select('id').eq('user_id', uid).limit(1);
+      pushState.hasToken = !!(data && data.length);
+    }
+  } catch (e) { console.warn('push status', e.message); }
   if (pushState.permission === 'granted' && pushState.supported) {
     // refresh the token quietly so a rotated token stays valid
     try { await register(true); } catch (e) { console.warn('push refresh', e.message); }
   }
+  pushState.statusLoaded = true;
+  // the card is decided from server truth, so repaint once we know
+  try { window.dispatchEvent(new CustomEvent('vamos-refresh')); } catch (e) {}
   return pushState;
 }
 
