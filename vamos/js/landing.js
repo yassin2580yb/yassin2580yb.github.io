@@ -1,5 +1,5 @@
-import { sb, state, loadSettings, setting } from './db.js?v=1796306194';
-import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796306194';
+import { sb, state, loadSettings, setting } from './db.js?v=1796306555';
+import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796306555';
 
 const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")";
 
@@ -228,6 +228,7 @@ export async function landing() {
         <span>© ${new Date().getFullYear()} Vamos Padel Academy. All rights reserved.</span>
         <span>Train smarter. Play stronger.</span>
       </div>
+      <a class="credit" href="https://wa.me/201033110143" target="_blank" rel="noopener">Developed by Yassin Bassem</a>
     </div>
   </footer>`;
 
