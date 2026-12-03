@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796307372';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796307372';
-import { can, canAny, roleOf } from './perms.js?v=1796307372';
+import { sb, state } from './db.js?v=1796307492';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796307492';
+import { can, canAny, roleOf } from './perms.js?v=1796307492';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -226,7 +226,7 @@ export async function schedulePage() {
     <div class="card" style="margin-top:16px" id="unassigned"></div>`;
 
   const draw = () => {
-    node.querySelector('#chips').innerHTML = coaches.map((c) => `<button class="btn sm ${c.id === who ? 'lime' : 'ghost'}" data-c="${c.id}">${esc(c.full_name || c.email)}</button>`).join('');
+    node.querySelector('#chips').innerHTML = coaches.map((c) => `<button class="btn sm ${c.id === who ? 'lime' : 'ghost'}" data-c="${c.id}" title="${esc(c.email || '')}">${esc(c.full_name || c.email)}${c.email ? `<span style="opacity:.55;font-weight:400;margin-left:6px">${esc(c.email)}</span>` : ''}</button>`).join('');
     const mine = sessions.filter((s) => s.coach_id === who);
     const sh = (shifts.data || []).filter((s) => s.coach_id === who).sort((a, b) => a.weekday - b.weekday || a.starts.localeCompare(b.starts));
     node.querySelector('#panel').innerHTML = `
@@ -244,13 +244,13 @@ export async function schedulePage() {
         : `<p class="tiny muted" style="margin:0">Nothing assigned yet.</p>`}</div>`;
 
     const un = sessions.filter((s) => !s.coach_id);
-    node.querySelector('#unassigned').innerHTML = `<h3 style="margin:0 0 10px">No coach yet</h3>
+    node.querySelector('#unassigned').innerHTML = `<h3 style="margin:0 0 10px">Sessions without a coach</h3>
       ${un.length ? `<div class="list">${un.map((s) => `<div class="item"><div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
         <div class="body"><b>${esc(s.title)}</b><span>${dow(s.starts_at)} ${hhmm12(s.starts_at)}</span></div>
         <select class="inp" data-assign="${s.id}" style="width:150px;flex:none;padding:6px 8px;font-size:12px">
-          <option value="">Assign coach…</option>${coaches.map((c) => `<option value="${c.id}">${esc(c.full_name || c.email)}</option>`).join('')}
+          <option value="">Assign coach…</option>${coaches.map((c) => `<option value="${c.id}">${esc(c.full_name || c.email)}${c.email ? ` — ${esc(c.email)}` : ``}</option>`).join('')}
         </select></div>`).join('')}</div>`
-      : `<p class="tiny muted" style="margin:0">Every session has a coach.</p>`}`;
+      : `<p class="tiny muted" style="margin:0">Nothing to assign. Every session has a coach.</p>`}`;
 
     node.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { who = b.dataset.c; draw(); if (typeof paintBlocks === 'function') paintBlocks(); }; });
     node.querySelectorAll('[data-delshift]').forEach((b) => {
