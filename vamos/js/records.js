@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796290782';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796290782';
-import { can } from './perms.js?v=1796290782';
+import { sb, state } from './db.js?v=1796290975';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796290975';
+import { can } from './perms.js?v=1796290975';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -55,14 +55,6 @@ export async function playerDetail({ id }) {
             <div class="body"><b>${esc(x.sessions?.title || 'Session')}</b><span>${x.sessions?.starts_at ? esc(fmtDay(x.sessions.starts_at) + ' · ' + fmtTime(x.sessions.starts_at)) : ''} · recorded ${rel(x.marked_at)}</span>
             <span class="tiny muted">${done ? `Penalty applied: ${done.kind === 'fine' ? money(done.amount) + ' EGP' : done.kind === 'sessions' ? done.sessions + ' session(s) deducted' : money(done.amount) + ' EGP + ' + done.sessions + ' session(s)'}` : 'Nothing applied'}</span></div>
             ${can('penalties.apply') && !done ? `<button class="btn xs ghost" data-pen="${x.id}">Apply penalty</button>` : ''}</div>`;
-    if (state.me.role === 'admin') node.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.3)">
-      <h3 style="margin:0 0 4px">Danger zone</h3>
-      <div class="hint">Removing a player takes away their access and hides them everywhere, but keeps their history. Deleting wipes everything for good.</div>
-      ${p.archived_at ? `<div class="tiny" style="margin-top:8px;color:#ffcb85">Archived ${esc(rel(p.archived_at))}. They cannot sign in and are hidden from lists.</div>` : ''}
-      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
-        ${p.archived_at ? `<button class="btn sm ghost" id="restore">Restore player</button>` : `<button class="btn sm ghost" id="archive">Remove player, keep data</button>`}
-        <button class="btn sm danger" id="del">Delete player and all their data</button>
-      </div></div>`);
         }).join('')}</div>` : `<p class="tiny muted" style="margin:0">No no-shows recorded.</p>`}</div>
 
       ${penalties.length ? `<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Penalties</h3>
@@ -125,6 +117,14 @@ export async function playerDetail({ id }) {
       b.onclick = () => penaltyModal(id, attendance.find((x) => x.id === b.dataset.pen), () => refresh());
     });
 
+    if (state.me.role === 'admin') node.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.3)">
+      <h3 style="margin:0 0 4px">Danger zone</h3>
+      <div class="hint">Removing a player takes away their access and hides them everywhere, but keeps their history. Deleting wipes everything for good.</div>
+      ${p.archived_at ? `<div class="tiny" style="margin-top:8px;color:#ffcb85">Archived ${esc(rel(p.archived_at))}. They cannot sign in and are hidden from lists.</div>` : ''}
+      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+        ${p.archived_at ? `<button class="btn sm ghost" id="restore">Restore player</button>` : `<button class="btn sm ghost" id="archive">Remove player, keep data</button>`}
+        <button class="btn sm danger" id="del">Delete player and all their data</button>
+      </div></div>`);
     const ar = node.querySelector('#archive');
     if (ar) ar.onclick = () => openModal({
       title: `Remove ${p.full_name || p.email || 'player'}?`,

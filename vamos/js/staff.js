@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796290782';
-import { can, canAny } from './perms.js?v=1796290782';
-import { penaltyModal } from './records.js?v=1796290782';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796290782';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796290782';
+import { sb, state, setting, loadSettings } from './db.js?v=1796290975';
+import { can, canAny } from './perms.js?v=1796290975';
+import { penaltyModal } from './records.js?v=1796290975';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796290975';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796290975';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -11,7 +11,7 @@ const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'S
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
 
 async function pmap() {
-  const { data } = await sb.from('profiles').select('id,full_name,phone,level,role,status,email,archived_at');
+  const { data } = await sb.from('profiles').select('id,full_name,phone,level,role,status,email,archived_at').limit(1000);
   const rows = (data || []).filter((p) => !p.archived_at);
   return { rows, map: Object.fromEntries(rows.map((p) => [p.id, p])) };
 }
@@ -250,40 +250,59 @@ export async function bookingsPage() {
 
 /* =============================================================== players */
 export async function playersPage() {
-  const [profs, accs] = await Promise.all([pmap(), sb.from('v_player_account').select('*')]);
-  const acc = Object.fromEntries((accs.data || []).map((a) => [a.player_id, a]));
-  const rows = profs.rows.filter((p) => p.role !== 'admin').sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || (a.full_name || '').localeCompare(b.full_name || ''));
   const node = document.createElement('div');
-  let q = '';
+  let q = '', rows = [], total = 0, acc = {}, timer = null;
 
-  const draw = () => {
-    const list = rows.filter((p) => !q || (p.full_name || '').toLowerCase().includes(q) || (p.email || '').toLowerCase().includes(q) || (p.phone || '').includes(q));
-    node.innerHTML = `
-      <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">
-        <input class="inp" id="q" placeholder="Search name, email or phone" value="${esc(q)}" style="max-width:320px">
-        <span class="small muted">${list.length} people</span>
-      </div>
-      <div class="list">${list.map((p) => {
-        const a = acc[p.id] || {};
-        const owed = Math.max(Number(a.charged || 0) - Number(a.paid || 0), 0);
-        const left = Math.max(Number(a.total_sessions || 0) - Number(a.used_sessions || 0) - Number(a.booked_sessions || 0), 0);
-        const [c, l] = statusBadge(p.status);
-        return `<div class="item">
-          <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
-          <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
-          <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
-          <div class="acts">
-            ${p.role === 'player' ? `<a class="btn xs ghost" href="#/staff/player/${p.id}">Record</a>` : ''}
-            ${p.status === 'pending' && can('players.manage') ? `<button class="btn xs lime" data-approve="${p.id}">Approve</button>` : ''}
-            ${can('players.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-credits="${p.id}">Add sessions</button>` : ''}
-            ${can('staff.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-coach="${p.id}">Make coach</button>` : ''}
-            ${can('players.manage') && p.status === 'active' && p.role === 'player' ? `<button class="btn xs danger" data-suspend="${p.id}">Suspend</button>` : ''}
-            ${can('players.manage') && p.status === 'suspended' ? `<button class="btn xs ghost" data-approve="${p.id}">Reactivate</button>` : ''}
-          </div></div>`;
-      }).join('')}</div>`;
+  node.innerHTML = `
+    <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">
+      <input class="inp" id="q" placeholder="Search name, email or phone" style="max-width:320px" autocomplete="off">
+      <span class="small muted" id="cnt"></span>
+    </div>
+    <div class="list" id="lst"><div class="empty"><b>Searching…</b></div></div>`;
 
-    const qq = node.querySelector('#q');
-    qq.oninput = () => { q = qq.value.toLowerCase(); const pos = qq.selectionStart; draw(); const n2 = node.querySelector('#q'); n2.focus(); n2.setSelectionRange(pos, pos); };
+  const fetchRows = async () => {
+    const term = q.trim().replace(/[%,()*]/g, ' ').trim();
+    let query = sb.from('profiles')
+      .select('id,full_name,phone,level,role,status,email', { count: 'exact' })
+      .is('archived_at', null)
+      .neq('role', 'admin')
+      .order('status', { ascending: true })
+      .order('full_name', { ascending: true })
+      .limit(60);
+    if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%`);
+    const { data, count, error } = await query;
+    if (error) { toast(error.message, 'bad'); rows = []; total = 0; return; }
+    rows = data || [];
+    total = count || 0;
+    acc = {};
+    const ids = rows.map((r) => r.id);
+    if (ids.length) {
+      const { data: ac } = await sb.from('v_player_account').select('*').in('player_id', ids);
+      acc = Object.fromEntries((ac || []).map((a) => [a.player_id, a]));
+    }
+  };
+
+  const paint = () => {
+    const lst = node.querySelector('#lst');
+    node.querySelector('#cnt').textContent = rows.length ? `${rows.length} of ${total} ${total === 1 ? 'person' : 'people'}` : '';
+    lst.innerHTML = rows.length ? rows.map((p) => {
+      const a = acc[p.id] || {};
+      const owed = Math.max(Number(a.charged || 0) - Number(a.paid || 0), 0);
+      const left = Math.max(Number(a.total_sessions || 0) - Number(a.used_sessions || 0) - Number(a.booked_sessions || 0), 0);
+      const [c, l] = statusBadge(p.status);
+      return `<div class="item">
+        <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
+        <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
+        <div class="acts">
+          ${p.role === 'player' ? `<a class="btn xs ghost" href="#/staff/player/${p.id}">Record</a>` : ''}
+          ${p.status === 'pending' && can('players.manage') ? `<button class="btn xs lime" data-approve="${p.id}">Approve</button>` : ''}
+          ${can('players.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-credits="${p.id}">Add sessions</button>` : ''}
+          ${can('staff.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-coach="${p.id}">Make coach</button>` : ''}
+          ${can('players.manage') && p.status === 'active' && p.role === 'player' ? `<button class="btn xs danger" data-suspend="${p.id}">Suspend</button>` : ''}
+          ${can('players.manage') && p.status === 'suspended' ? `<button class="btn xs ghost" data-approve="${p.id}">Reactivate</button>` : ''}
+        </div></div>`;
+    }).join('') : `<div class="empty"><b>${q ? 'Nobody matches that' : 'No players yet'}</b>${q ? 'Try a different name, email or phone.' : 'Sign-ups show up here for approval.'}</div>`;
 
     const role = async (id, r, st) => {
       const patch = {};
@@ -293,12 +312,26 @@ export async function playersPage() {
       if (error) return toast(error.message, 'bad');
       toast('Updated', 'good'); refresh();
     };
-    node.querySelectorAll('[data-approve]').forEach((b) => { b.onclick = () => role(b.dataset.approve, 'player', 'active'); });
-    node.querySelectorAll('[data-suspend]').forEach((b) => { b.onclick = () => role(b.dataset.suspend, 'player', 'suspended'); });
-    node.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = async () => { if (await confirmBox('Make this player a coach?', 'They get access to the staff area: sessions, bookings and evaluations.', 'Make coach')) role(b.dataset.coach, 'coach', 'active'); }; });
-    node.querySelectorAll('[data-credits]').forEach((b) => { b.onclick = () => creditsModal(b.dataset.credits, profs.map[b.dataset.credits]); });
+    lst.querySelectorAll('[data-approve]').forEach((b) => { b.onclick = () => role(b.dataset.approve, 'player', 'active'); });
+    lst.querySelectorAll('[data-suspend]').forEach((b) => { b.onclick = () => role(b.dataset.suspend, 'player', 'suspended'); });
+    lst.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = async () => { if (await confirmBox('Make this player a coach?', 'They get access to the staff area: sessions, bookings and evaluations.', 'Make coach')) role(b.dataset.coach, 'coach', 'active'); }; });
+    lst.querySelectorAll('[data-credits]').forEach((b) => { b.onclick = () => creditsModal(b.dataset.credits, rows.find((r) => r.id === b.dataset.credits)); });
   };
-  draw();
+
+  const load = async () => {
+    node.querySelector('#lst').innerHTML = `<div class="empty"><b>Searching…</b></div>`;
+    await fetchRows();
+    paint();
+  };
+
+  const input = node.querySelector('#q');
+  input.oninput = () => {
+    q = input.value;
+    clearTimeout(timer);
+    timer = setTimeout(load, 300);
+  };
+
+  await load();
   return { title: 'Players', sub: 'Approvals, packages, roles', node };
 }
 
@@ -416,11 +449,17 @@ export async function paymentsPage() {
 
 /* =============================================================== evaluations */
 export async function evalsPage() {
-  const [profs, { data: evs }] = await Promise.all([
-    pmap(),
+  const [{ data: pls }, { data: evs }] = await Promise.all([
+    sb.from('profiles').select('id,full_name,email').eq('role', 'player').eq('status', 'active').is('archived_at', null).order('full_name').limit(300),
     sb.from('evaluations').select('*').order('created_at', { ascending: false }).limit(40),
   ]);
-  const players = profs.rows.filter((p) => p.role === 'player' && p.status === 'active');
+  const players = pls || [];
+  const evIds = [...new Set((evs || []).map((e) => e.player_id))];
+  let nmap = {};
+  if (evIds.length) {
+    const { data: ns } = await sb.from('profiles').select('id,full_name,email').in('id', evIds);
+    nmap = Object.fromEntries((ns || []).map((x) => [x.id, x]));
+  }
   const node = document.createElement('div');
   node.innerHTML = `
     <div class="grid2" style="align-items:start">
@@ -441,7 +480,7 @@ export async function evalsPage() {
         <h3 style="margin:0 0 12px;font-size:15px">Recent</h3>
         <div class="list">${(evs || []).length ? (evs || []).map((e) => `
           <div class="item"><div class="date"><b>${e.overall}</b><span>/10</span></div>
-          <div class="body"><b>${esc(nameOf(profs.map, e.player_id))}</b><span>${esc((e.focus_next || e.summary || '').slice(0, 90))}</span></div>
+          <div class="body"><b>${esc(nameOf(nmap, e.player_id))}</b><span>${esc((e.focus_next || e.summary || '').slice(0, 90))}</span></div>
           <span class="tiny muted">${rel(e.created_at)}</span></div>`).join('') : `<div class="empty"><b>No evaluations yet</b></div>`}</div>
       </div>
     </div>`;
