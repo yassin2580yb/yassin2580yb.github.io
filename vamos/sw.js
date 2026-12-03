@@ -35,7 +35,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const CACHE = "vamos-shell-1796299356";
+const CACHE = "vamos-shell-1796300361";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

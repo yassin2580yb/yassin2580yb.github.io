@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796299356';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796299356';
-import { can, canAny, roleOf } from './perms.js?v=1796299356';
+import { sb, state } from './db.js?v=1796300361';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796300361';
+import { can, canAny, roleOf } from './perms.js?v=1796300361';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -31,6 +31,8 @@ export async function teamPage() {
   const rows = profs.data || [];
   const loadMap = Object.fromEntries((load.data || []).map((r) => [r.coach_id, r]));
   const overrides = up.data || [];
+  const isSeed = (p) => (p.email || '').endsWith('@seed.vamos.local');
+  const seedCoaches = rows.filter((p) => p.role === 'coach' && p.status === 'active' && isSeed(p));
   const node = document.createElement('div');
   node.innerHTML = `
     <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
@@ -44,9 +46,10 @@ export async function teamPage() {
         <span class="av" style="width:38px;height:38px">${esc(initials(p.full_name || p.email))}</span>
         <div class="body"><b>${esc(p.full_name || p.email)}</b>
           <span>${esc(ROLE_LABEL[p.role] || p.role)}${p.title ? ' · ' + esc(p.title) : ''}${p.status !== 'active' ? ' · ' + esc(p.status) : ''}</span>
-          <span class="tiny muted">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'coach' ? ` · ${l.week_sessions || 0} sessions this week` : ''}${ov ? ` · ${ov} custom permission${ov > 1 ? 's' : ''}` : ''}</span>
+          <span class="tiny muted">${isSeed(p) ? 'Seed placeholder, waiting for the real coach' : esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'coach' ? ` · ${l.week_sessions || 0} sessions this week` : ''}${ov ? ` · ${ov} custom permission${ov > 1 ? 's' : ''}` : ''}</span>
         </div>
         <div class="acts" style="flex-wrap:wrap">
+          ${p.role === 'coach' && p.status === 'active' && !isSeed(p) && seedCoaches.length ? `<button class="btn xs ghost" data-adopt="${p.id}">Adopt seed timetable</button>` : ''}
           <button class="btn xs ghost" data-perm="${p.id}">Permissions</button>
           <button class="btn xs ghost" data-pass="${p.id}">Password</button>
           ${p.id === uid() ? '' : `<button class="btn xs ${p.status === 'active' ? 'danger' : 'ghost'}" data-stat="${p.id}">${p.status === 'active' ? 'Suspend' : 'Activate'}</button>`}
@@ -56,6 +59,18 @@ export async function teamPage() {
   const byId = (id) => rows.find((r) => r.id === id);
   node.querySelector('#add').onclick = () => newStaff(() => refresh());
   node.querySelectorAll('[data-perm]').forEach((b) => { b.onclick = () => permModal(byId(b.dataset.perm), () => refresh()); });
+  node.querySelectorAll('[data-adopt]').forEach((b) => {
+    b.onclick = () => {
+      const coach = byId(b.dataset.adopt);
+      openModal({ title: 'Adopt seed timetable', hint: `${coach.full_name || 'This coach'} takes over every session and player seeded under the chosen placeholder name. The placeholder is then retired.`,
+        body: `<label class="field"><span>Seeded coach</span><select class="inp" id="sc">${seedCoaches.map((s) => `<option value="${s.id}">${esc(s.full_name)}</option>`).join('')}</select></label>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Adopt', cls: 'lime', onClick: async (n) => {
+          const { data, error } = await sb.rpc('adopt_seed_coach', { seed_coach: n.querySelector('#sc').value, real_coach: coach.id });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast(`Adopted: ${data.sessions} sessions, ${data.players} players`, 'good'); refresh();
+        } }] });
+    };
+  });
   node.querySelectorAll('[data-pass]').forEach((b) => { b.onclick = () => resetPass(byId(b.dataset.pass)); });
   node.querySelectorAll('[data-stat]').forEach((b) => {
     b.onclick = async () => {
