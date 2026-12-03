@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796302406';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796302406';
-import * as P from './player.js?v=1796302406';
-import * as S from './staff.js?v=1796302406';
-import { landing } from './landing.js?v=1796302406';
-import { login, signup, pending } from './auth.js?v=1796302406';
-import { welcome } from './onboard.js?v=1796302406';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302406';
-import { detect, foreground } from './push.js?v=1796302406';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796302406';
-import * as T from './team.js?v=1796302406';
-import * as C from './coach.js?v=1796302406';
-import { playerDetail } from './records.js?v=1796302406';
-import { setPasswordPage } from './auth.js?v=1796302406';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796302575';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796302575';
+import * as P from './player.js?v=1796302575';
+import * as S from './staff.js?v=1796302575';
+import { landing } from './landing.js?v=1796302575';
+import { login, signup, pending } from './auth.js?v=1796302575';
+import { welcome } from './onboard.js?v=1796302575';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796302575';
+import { detect, foreground } from './push.js?v=1796302575';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796302575';
+import * as T from './team.js?v=1796302575';
+import * as C from './coach.js?v=1796302575';
+import { playerDetail } from './records.js?v=1796302575';
+import { setPasswordPage } from './auth.js?v=1796302575';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -166,6 +166,8 @@ function navFor() {
 }
 
 function mountShell(app, { title, sub, node }, path) {
+  // a second shell must never stack under the first: any mount replaces the whole app area
+  app.innerHTML = '';
   const nav = navFor();
   const me = state.me;
   const shell = document.createElement('div');

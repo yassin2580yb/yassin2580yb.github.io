@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796302406';
-import { can, canAny } from './perms.js?v=1796302406';
-import { penaltyModal } from './records.js?v=1796302406';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302406';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302406';
+import { sb, state, setting, loadSettings } from './db.js?v=1796302575';
+import { can, canAny } from './perms.js?v=1796302575';
+import { penaltyModal } from './records.js?v=1796302575';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302575';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302575';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -231,9 +231,19 @@ export async function bookingsPage() {
     toast(`Marked ${status.replace('_', ' ')}`, 'good'); refresh();
   };
 
+  let fCoach = '', fPlayer = '', fDate = '';
   const draw = () => {
-    const rows = tab === 'all' ? all : all.filter((b) => b.status === tab);
+    let rows = tab === 'all' ? all : all.filter((b) => b.status === tab);
+    if (fCoach) rows = rows.filter((b) => (b.sessions || {}).coach_id === fCoach);
+    if (fPlayer) rows = rows.filter((b) => (nameOf(profs.map, b.player_id) || '').toLowerCase().includes(fPlayer.toLowerCase()));
+    if (fDate) rows = rows.filter((b) => dayKey((b.sessions || {}).starts_at || b.created_at) === fDate);
     node.innerHTML = `
+      <div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <select class="inp" id="fc" style="width:auto"><option value="">All coaches</option>${[...new Map(all.map((b) => [(b.sessions || {}).coach_id, (b.sessions || {}).coach_name]).filter(([k]) => k)).entries()].map(([id, n]) => `<option value="${id}" ${fCoach === id ? 'selected' : ''}>${esc(n || 'Coach')}</option>`).join('')}</select>
+        <input class="inp" id="fp" placeholder="Player name" value="${esc(fPlayer)}" style="flex:1;min-width:120px">
+        <input class="inp" id="fd" type="date" value="${fDate}" style="width:auto">
+        ${(fCoach || fPlayer || fDate) ? '<button class="btn xs ghost" id="fclear">Clear</button>' : ''}
+      </div>
       <div class="tabs">
         ${[['requested', `Requests (${all.filter((b) => b.status === 'requested').length})`], ['confirmed', 'Confirmed'], ['all', 'All']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}
       </div>
@@ -250,6 +260,10 @@ export async function bookingsPage() {
           </div></div>`;
       }).join('') : `<div class="empty"><b>Nothing here</b>New requests land in this list.</div>`}</div>`;
     node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
+    const fc = node.querySelector('#fc'); if (fc) fc.onchange = () => { fCoach = fc.value; draw(); };
+    const fp = node.querySelector('#fp'); if (fp) { fp.onchange = () => { fPlayer = fp.value.trim(); draw(); }; }
+    const fd = node.querySelector('#fd'); if (fd) fd.onchange = () => { fDate = fd.value; draw(); };
+    const fcl = node.querySelector('#fclear'); if (fcl) fcl.onclick = () => { fCoach = ''; fPlayer = ''; fDate = ''; draw(); };
     node.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const [id, st] = b.dataset.s.split(':'); act(id, st); }; });
   };
   draw();
