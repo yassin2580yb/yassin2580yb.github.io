@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796292157';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796292157';
-import { can } from './perms.js?v=1796292157';
+import { sb, state } from './db.js?v=1796299356';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796299356';
+import { can } from './perms.js?v=1796299356';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -17,7 +17,9 @@ export async function playerDetail({ id }) {
     sb.from('evaluations').select('*').eq('player_id', id).order('created_at', { ascending: false }).limit(10),
   ]);
   const a = acc.data;
-  const prof = await sb.from('profiles').select('id,full_name,email,phone,level,status,coach_note,archived_at').eq('id', id).maybeSingle();
+  const prof = await sb.from('profiles').select('id,full_name,email,phone,level,status,coach_note,archived_at,coach_id').eq('id', id).maybeSingle();
+  const { data: coachList } = await sb.from('public_coaches').select('id,full_name');
+  const coachName = (cid) => (coachList || []).find((c) => c.id === cid)?.full_name || '';
   const p = prof.data || {};
   const bookings = bk.data || [];
   const attendance = att.data || [];
@@ -33,9 +35,10 @@ export async function playerDetail({ id }) {
         <div class="between" style="align-items:flex-start;flex-wrap:wrap;gap:10px">
           <div><h3 style="margin:0">${esc(p.full_name || p.email || 'Player')}</h3>
             <div class="tiny muted">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''} · ${esc(p.status || '')}</div>
-            <div class="tiny" style="margin-top:6px">Level: <b>${esc(p.level || 'not set')}</b></div></div>
+            <div class="tiny" style="margin-top:6px">Level: <b>${esc(p.level || 'not set')}</b> · Coach: <b>${esc(coachName(p.coach_id) || 'not assigned')}</b></div></div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
             ${can('players.level') ? `<button class="btn xs ghost" id="lvl">Set level</button>` : ''}
+            ${can('players.manage') ? `<button class="btn xs ghost" id="coachbtn">Assign coach</button>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="credit">Add sessions</button>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="edit">Edit details</button>` : ''}
           </div>
@@ -43,7 +46,7 @@ export async function playerDetail({ id }) {
         <div class="grid4" style="margin-top:14px">
           <div class="stat"><div class="lb">Sessions left</div><div class="v">${left}</div></div>
           <div class="stat"><div class="lb">Used</div><div class="v">${a ? a.used_sessions : 0}</div></div>
-          <div class="stat"><div class="lb">Owed</div><div class="v">${money(owed)}<small>EGP</small></div></div>
+          ${can('payments.view') ? `<div class="stat"><div class="lb">Owed</div><div class="v">${money(owed)}<small>EGP</small></div></div>` : ''}
           <div class="stat"><div class="lb">No-shows</div><div class="v">${noShows.length}</div></div>
         </div>
       </div>
@@ -87,6 +90,18 @@ export async function playerDetail({ id }) {
           toast('Level updated', 'good'); refresh();
         } }] });
     };
+    const cb = node.querySelector('#coachbtn');
+    if (cb) cb.onclick = () => {
+      openModal({ title: 'Assign coach', hint: 'This coach sees this player, their bookings and evaluations. Other coaches only see the player if they coach one of their sessions.',
+        body: `<label class="field"><span>Coach</span><select class="inp" id="cc"><option value="">No coach</option>${(coachList || []).map((c) => `<option value="${c.id}" ${p.coach_id === c.id ? 'selected' : ''}>${esc(c.full_name)}</option>`).join('')}</select></label>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Save', cls: 'lime', onClick: async (n) => {
+          const v = n.querySelector('#cc').value || null;
+          if (v === (p.coach_id || null)) return true;
+          const { error } = await sb.from('profiles').update({ coach_id: v }).eq('id', id);
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast(v ? 'Coach assigned' : 'Coach removed', 'good'); refresh();
+        } }] });
+    };
     const ed = node.querySelector('#edit');
     if (ed) ed.onclick = () => {
       openModal({ title: 'Edit player', body: `<div class="grid2" style="gap:12px">
@@ -117,6 +132,7 @@ export async function playerDetail({ id }) {
       b.onclick = () => penaltyModal(id, attendance.find((x) => x.id === b.dataset.pen), () => refresh());
     });
 
+    if (!can('payments.view')) node.querySelectorAll('.card > h3').forEach((h) => { if (h.textContent.trim() === 'Payments') h.parentElement.remove(); });
     if (state.me.role === 'admin') node.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.3)">
       <h3 style="margin:0 0 4px">Danger zone</h3>
       <div class="hint">Removing a player takes away their access and hides them everywhere, but keeps their history. Deleting wipes everything for good.</div>

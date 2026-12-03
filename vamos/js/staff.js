@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796292157';
-import { can, canAny } from './perms.js?v=1796292157';
-import { penaltyModal } from './records.js?v=1796292157';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796292157';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796292157';
+import { sb, state, setting, loadSettings } from './db.js?v=1796299356';
+import { can, canAny } from './perms.js?v=1796299356';
+import { penaltyModal } from './records.js?v=1796299356';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796299356';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm } from './ui.js?v=1796299356';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -251,7 +251,7 @@ export async function bookingsPage() {
 /* =============================================================== players */
 export async function playersPage() {
   const node = document.createElement('div');
-  let q = '', rows = [], total = 0, acc = {}, timer = null;
+  let q = '', rows = [], total = 0, acc = {}, timer = null, coaches = [];
 
   node.innerHTML = `
     <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">
@@ -263,7 +263,7 @@ export async function playersPage() {
   const fetchRows = async () => {
     const term = q.trim().replace(/[%,()*]/g, ' ').trim();
     let query = sb.from('profiles')
-      .select('id,full_name,phone,level,role,status,email', { count: 'exact' })
+      .select('id,full_name,phone,level,role,status,email,coach_id', { count: 'exact' })
       .is('archived_at', null)
       .neq('role', 'admin')
       .order('status', { ascending: true })
@@ -274,6 +274,7 @@ export async function playersPage() {
     if (error) { toast(error.message, 'bad'); rows = []; total = 0; return; }
     rows = data || [];
     total = count || 0;
+    if (!coaches.length) { const { data: cs } = await sb.from('public_coaches').select('id,full_name'); coaches = cs || []; }
     acc = {};
     const ids = rows.map((r) => r.id);
     if (ids.length) {
@@ -292,7 +293,7 @@ export async function playersPage() {
       const [c, l] = statusBadge(p.status);
       return `<div class="item">
         <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
-        <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
+        <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'player' && p.coach_id ? ' · Coach ' + esc((coaches.find((c) => c.id === p.coach_id) || {}).full_name || '') : ''}</span>
         <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
         <div class="acts">
           ${p.role === 'player' ? `<a class="btn xs ghost" href="#/staff/player/${p.id}">Record</a>` : ''}
@@ -332,7 +333,7 @@ export async function playersPage() {
   };
 
   await load();
-  return { title: 'Players', sub: 'Approvals, packages, roles', node };
+  return { title: state.me.role === 'coach' ? 'My players' : 'Players', sub: state.me.role === 'coach' ? 'Players assigned to you or on your sessions' : 'Approvals, packages, roles', node };
 }
 
 async function creditsModal(playerId, p) {
