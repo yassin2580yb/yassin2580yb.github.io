@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796302365';
-import { can, canAny } from './perms.js?v=1796302365';
-import { penaltyModal } from './records.js?v=1796302365';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302365';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302365';
+import { sb, state, setting, loadSettings } from './db.js?v=1796302381';
+import { can, canAny } from './perms.js?v=1796302381';
+import { penaltyModal } from './records.js?v=1796302381';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302381';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302381';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -643,6 +643,39 @@ export async function settingsPage() {
     if (error) return toast(error.message, 'bad');
     await loadSettings();
     toast('Settings saved', 'good');
+  };
+  const exp = document.createElement('div');
+  exp.className = 'card';
+  exp.style.marginTop = '14px';
+  exp.innerHTML = `<h3 style="margin:0 0 4px">Your own copy of the data</h3>
+    <p class="hint">Downloads one CSV per table, straight from the database. Open them in Excel or Google Sheets. Take a copy whenever you want a backup.</p>
+    <button class="btn ghost sm" id="dl" style="margin-top:12px">Download backup (CSV)</button>
+    <p class="tiny muted" id="dlmsg" style="margin:8px 0 0"></p>`;
+  node.appendChild(exp);
+  exp.querySelector('#dl').onclick = async () => {
+    const btn = exp.querySelector('#dl'); btn.disabled = true;
+    const msg = exp.querySelector('#dlmsg');
+    const tables = ['profiles', 'sessions', 'bookings', 'payments', 'credits', 'evaluations'];
+    const stamp = new Date().toISOString().slice(0, 10);
+    let total = 0;
+    for (const t of tables) {
+      const { data, error } = await sb.from(t).select('*').limit(5000);
+      if (error) { msg.textContent = `${t}: ${error.message}`; btn.disabled = false; return; }
+      const rows = data || [];
+      total += rows.length;
+      const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+      const cell = (v) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/"/g, '""');
+      const csv = [cols.join(',')].concat(rows.map((r) => cols.map((c) => `"${cell(r[c])}"`).join(','))).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `vamos-${t}-${stamp}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    btn.disabled = false;
+    msg.textContent = `Downloaded ${tables.length} files, ${total} rows.`;
+    toast('Backup downloaded', 'good');
   };
   return { title: 'Settings', sub: 'Academy, payments, bookings', node };
 }
