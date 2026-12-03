@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796304594';
-import { can, canAny } from './perms.js?v=1796304594';
-import { penaltyModal } from './records.js?v=1796304594';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796304594';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796304594';
+import { sb, state, setting, loadSettings } from './db.js?v=1796305734';
+import { can, canAny } from './perms.js?v=1796305734';
+import { penaltyModal } from './records.js?v=1796305734';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796305734';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796305734';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -582,8 +582,9 @@ export async function packagesPage() {
       label: 'Save', cls: 'lime', onClick: async (node) => {
         const body = { name: node.querySelector('#n').value.trim(), sessions: Number(node.querySelector('#s').value), price: Number(node.querySelector('#p').value), description: node.querySelector('#d').value.trim() || null, active: node.querySelector('#a').value === 'true' };
         if (!body.name) { toast('Give it a name', 'bad'); return false; }
-        const q = p ? sb.from('packages').update(body).eq('id', p.id) : sb.from('packages').insert(body);
-        const { error } = await q; if (error) { toast(error.message, 'bad'); return false; }
+        const q = p ? sb.from('packages').update(body).eq('id', p.id).select('id') : sb.from('packages').insert(body).select('id');
+        const { data, error } = await q; if (error) { toast(error.message, 'bad'); return false; }
+        if (!data || !data.length) { toast('You do not have permission to edit packages and prices', 'bad'); return false; }
         toast('Saved', 'good'); refresh();
       },
     }],
