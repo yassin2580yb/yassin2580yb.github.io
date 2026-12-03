@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796307724';
-import { can, canAny } from './perms.js?v=1796307724';
-import { penaltyModal } from './records.js?v=1796307724';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307724';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796307724';
+import { sb, state, setting, loadSettings } from './db.js?v=1796307799';
+import { can, canAny } from './perms.js?v=1796307799';
+import { penaltyModal } from './records.js?v=1796307799';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796307799';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796307799';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');

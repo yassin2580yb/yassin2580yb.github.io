@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796307724';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796307724';
-import * as P from './player.js?v=1796307724';
-import * as S from './staff.js?v=1796307724';
-import { landing } from './landing.js?v=1796307724';
-import { login, signup, pending } from './auth.js?v=1796307724';
-import { welcome } from './onboard.js?v=1796307724';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796307724';
-import { detect, foreground } from './push.js?v=1796307724';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796307724';
-import * as T from './team.js?v=1796307724';
-import * as C from './coach.js?v=1796307724';
-import { playerDetail } from './records.js?v=1796307724';
-import { setPasswordPage } from './auth.js?v=1796307724';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796307799';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796307799';
+import * as P from './player.js?v=1796307799';
+import * as S from './staff.js?v=1796307799';
+import { landing } from './landing.js?v=1796307799';
+import { login, signup, pending } from './auth.js?v=1796307799';
+import { welcome } from './onboard.js?v=1796307799';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796307799';
+import { detect, foreground } from './push.js?v=1796307799';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796307799';
+import * as T from './team.js?v=1796307799';
+import * as C from './coach.js?v=1796307799';
+import { playerDetail } from './records.js?v=1796307799';
+import { setPasswordPage } from './auth.js?v=1796307799';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -360,9 +360,14 @@ function ensureDetect() {
 }
 
 sb.auth.onAuthStateChange((event, session) => {
-  if (event === 'SIGNED_IN' && session && !state.session) {
-    state.session = session;
-    loadMe().then(async () => { await loadPerms(true); subscribe(); ensureDetect(); route(); });
+  if (event === 'SIGNED_OUT') { state.session = null; state.me = null; window.__vamosPaintCta?.(); return; }
+  if (!session) return;
+  const had = !!state.session;
+  state.session = session;
+  // the header is painted before auth resolves, so upgrade it the moment the session is known
+  window.__vamosPaintCta?.();
+  if (!had) {
+    loadMe().then(async () => { await loadPerms(true); window.__vamosPaintCta?.(); subscribe(); ensureDetect(); route(); }).catch(() => {});
   }
 });
 window.addEventListener('hashchange', route);
@@ -378,9 +383,39 @@ function afterAuthDest() {
   return state.me && ['admin', 'operations', 'coach'].includes(state.me.role) ? '/staff' : '/app';
 }
 
+/* keep an installed app on the current build: check on every return to the foreground,
+   and reload once when a new service worker takes control (guarded so it cannot loop). */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }));
+      const check = () => reg.update().catch(() => {});
+      check();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;
+        if (sessionStorage.getItem('vamos-sw-reload') === '1') return;
+        reloading = true;
+        sessionStorage.setItem('vamos-sw-reload', '1');
+        setTimeout(() => { try { location.reload(); } catch (e) {} }, 50);
+      });
+      setTimeout(() => sessionStorage.removeItem('vamos-sw-reload'), 15000);
+    } catch (e) { console.warn('sw update', e && e.message); }
+  });
+}
+
 (async function start() {
   try {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    // paint the public shell first so a cold start from the home screen never shows a header-less page
+    try {
+      const p0 = (location.hash.slice(1) || '/').split('?')[0];
+      if (p0 === '/' || p0 === '') {
+        const node = await landing();
+        document.getElementById('app').appendChild(node);
+      }
+    } catch (e) { console.warn('early paint', e && e.message); }
     await boot();
     await loadSettings();
     if (state.session) { subscribe(); ensureDetect(); }

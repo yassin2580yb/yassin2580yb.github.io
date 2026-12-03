@@ -1,5 +1,5 @@
-import { sb, state, loadSettings, setting } from './db.js?v=1796307724';
-import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796307724';
+import { sb, state, loadSettings, setting } from './db.js?v=1796307799';
+import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796307799';
 
 const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")";
 
@@ -17,6 +17,15 @@ export async function landing() {
   const loc = setting('location', 'Sheikh Zayed, Egypt');
   const logged = !!state.session;
 
+  const paintCta = () => {
+    const slot = root.querySelector('#navcta');
+    if (!slot) return;
+    slot.innerHTML = state.session
+      ? `<a class="btn sm lime" href="#${state.me?.role === 'player' ? '/app' : '/staff'}">My account</a>`
+      : `<a class="btn sm ghost hidesm" href="#/login">Sign in</a><a class="btn sm lime" href="#/signup">Book a session</a>`;
+  };
+  window.__vamosPaintCta = paintCta;
+
   const root = document.createElement('div');
   root.className = 'land';
   root.innerHTML = `
@@ -26,11 +35,7 @@ export async function landing() {
       <a href="#academy">Academy</a><a href="#programs">Programs</a><a href="#coaches">Coaches</a>
       <a href="#schedule">Schedule</a><a href="#pricing">Pricing</a>
     </div>
-    <div class="row" style="gap:8px">
-      ${logged
-        ? `<a class="btn sm lime" href="#${state.me?.role === 'player' ? '/app' : '/staff'}">My account</a>`
-        : `<a class="btn sm ghost hidesm" href="#/login">Sign in</a><a class="btn sm lime" href="#/signup">Book a session</a>`}
-    </div>
+    <div class="row" style="gap:8px" id="navcta"></div>
   </nav>
 
   <header class="hero">
@@ -231,6 +236,7 @@ export async function landing() {
       <a class="credit" href="https://wa.me/201033110143" target="_blank" rel="noopener">Developed by Yassin Bassem</a>
     </div>
   </footer>`;
+  paintCta();
 
   // ---- coaches
   const cb = root.querySelector('#coachbox');
