@@ -460,3 +460,23 @@ table.tbl tr:hover td{background:rgba(255,255,255,.02)}
 .switch span::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
 .switch input:checked + span{background:var(--lime)}
 .switch input:checked + span::after{transform:translateX(20px)}
+
+/* ---------- responsive hardening: small phones ---------- */
+@media(max-width:560px){
+  html,body{overflow-x:hidden;max-width:100%}
+  .hero-cta{flex-direction:column;align-items:stretch;gap:10px}
+  .hero-cta .btn{flex:0 0 auto;width:100%;min-width:0;justify-content:center}
+  .hero-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hero-stats div{min-width:0}
+  .hero-stats div span{overflow-wrap:anywhere}
+  .modal{padding:12px}
+  .modal .box{padding:18px;border-radius:18px;max-height:92svh}
+  .item .acts .btn{flex:1 1 auto;min-width:0}
+  footer .fgrid{gap:18px}
+  footer .credit{margin-top:12px}
+}
+@media(max-width:420px){
+  h1.mega{font-size:clamp(40px,12.4vw,58px)}
+  .hero-stats div b{font-size:20px}
+  .seg button{padding:8px 6px;font-size:12.5px}
+}
