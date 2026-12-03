@@ -1,8 +1,8 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796301908';
-import { can, canAny } from './perms.js?v=1796301908';
-import { penaltyModal } from './records.js?v=1796301908';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796301908';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796301908';
+import { sb, state, setting, loadSettings } from './db.js?v=1796302019';
+import { can, canAny } from './perms.js?v=1796302019';
+import { penaltyModal } from './records.js?v=1796302019';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796302019';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796302019';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -663,8 +663,8 @@ export async function payrollPage() {
       </div>
       <div class="card"><div class="list">${rows.length ? rows.map((r) => `<div class="item" style="align-items:flex-start">
         <div class="body"><b>${esc(r.full_name)}</b>
-          <span style="display:block">${r.sessions} sessions · ${Number(r.hours)}h · rate ${Math.round(r.rate)} EGP</span>
-          <span class="tiny muted" style="display:block">Payroll ${Math.round(r.payroll)} EGP · revenue ${Math.round(r.revenue)} EGP (${r.attended_players} attended players)</span></div>
+          <span style="display:block">${r.sessions} session${r.sessions === 1 ? '' : 's'} · ${Number(r.hours)}h · rate ${Math.round(r.rate)} EGP</span>
+          <span class="tiny muted" style="display:block">Payroll ${Math.round(r.payroll)} EGP · revenue ${Math.round(r.revenue)} EGP (${r.attended_players} attended player${r.attended_players === 1 ? '' : 's'})</span></div>
         <b style="white-space:nowrap">${Math.round(r.payroll)} EGP</b></div>`).join('') : `<div class="empty"><b>Nothing this month yet</b>Payroll fills up as sessions are coached.</div>`}</div></div>
       <p class="tiny muted" style="margin:12px 0 0">Rule used for revenue: each attended player is valued at his package price per session (package price ÷ sessions in the package). No-shows and late cancellations count because they use a session.</p>`;
     node.querySelector('#pm').onchange = (e) => paint(e.target.value);
