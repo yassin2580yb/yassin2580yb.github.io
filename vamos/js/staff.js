@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796382187';
-import { BUILD_ID } from './config.js?v=1796382187';
-import { can, canAny } from './perms.js?v=1796382187';
-import { penaltyModal } from './records.js?v=1796382187';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382187';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382187';
+import { sb, state, setting, loadSettings } from './db.js?v=1796382266';
+import { BUILD_ID } from './config.js?v=1796382266';
+import { can, canAny } from './perms.js?v=1796382266';
+import { penaltyModal } from './records.js?v=1796382266';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382266';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382266';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -867,10 +867,18 @@ export async function attendancePage() {
       </div>
       ${calls.length ? `<div class="card" style="margin-bottom:16px;border-color:rgba(255,92,92,.4);background:linear-gradient(180deg,rgba(255,92,92,.08),rgba(255,92,92,.02))">
         <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Needs a call (${calls.length})</h3><span class="tiny muted">Said they are not coming</span></div>
-        <div class="list">${calls.map(({ b, s }) => `<div class="item">
-          <div class="date"><b>${hhmm12(s.starts_at).replace(/\s?[AP]M/, '')}</b><span>${hhmm12(s.starts_at).replace(/[\d: ]/g, '')}</span></div>
-          <div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(s.title)} · ${esc(hhmm12(s.starts_at))} · ${esc(s.coach_name || 'No coach')} · ${esc((profs.map[b.player_id] || {}).phone || 'no phone')}</span></div>
-          <div class="row" style="gap:6px;flex-wrap:wrap">${callBtn(b)}<button class="btn xs ghost" data-free="${b.id}">Free the spot</button></div></div>`).join('')}</div>
+        <div class="list">${calls.map(({ b, s }) => `<div style="padding:12px 14px;border:1px solid rgba(255,92,92,.25);border-radius:var(--r);background:rgba(255,92,92,.05)">
+          <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">
+            <div style="flex:none;width:52px;text-align:center;border-right:1px solid var(--line);padding-right:10px">
+              <b style="display:block;font-family:var(--disp);font-style:italic;font-size:21px;line-height:1">${hhmm12(s.starts_at).replace(/\s?[AP]M/, '')}</b>
+              <span class="tiny muted">${hhmm12(s.starts_at).replace(/[\d: ]/g, '')}</span>
+            </div>
+            <div style="min-width:0;flex:1">
+              <b style="display:block;font-size:14.5px">${esc(nameOf(profs.map, b.player_id))}</b>
+              <span class="tiny muted" style="display:block">${esc(s.title)} · ${esc(s.coach_name || 'No coach')} · ${esc((profs.map[b.player_id] || {}).phone || 'no phone')}</span>
+              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${callBtn(b)}<button class="btn xs ghost" data-free="${b.id}">Free the spot</button></div>
+            </div>
+          </div></div>`).join('')}</div>
       </div>` : ''}
       ${todays.length ? todays.map((x) => `<div class="card" style="margin-bottom:14px">
         <div class="between" style="align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px">
