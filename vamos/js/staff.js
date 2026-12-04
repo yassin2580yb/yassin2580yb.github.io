@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383400';
-import { BUILD_ID } from './config.js?v=1796383400';
-import { can, canAny } from './perms.js?v=1796383400';
-import { penaltyModal } from './records.js?v=1796383400';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383400';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383400';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383500';
+import { BUILD_ID } from './config.js?v=1796383500';
+import { can, canAny } from './perms.js?v=1796383500';
+import { penaltyModal } from './records.js?v=1796383500';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383500';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383500';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -227,14 +227,22 @@ async function sessionPlayers(sessionId, s) {
   const canBook = can('bookings.manage');
   let node;
   let all = [];
+  let attM = {};
+  const ATTL2 = { present: 'Attended', late: 'Attended late', no_show: 'No-show', excused: 'Excused' };
   const load = async () => {
     const { data } = await sb.from('bookings').select('*').eq('session_id', sessionId).order('created_at');
     all = data || [];
+    const ar = await sb.from('session_attendance').select('player_id,status,marked_by').eq('session_id', sessionId);
+    attM = {}; (ar.data || []).forEach((a) => { attM[a.player_id] = a; });
     const active = all.filter((b) => ['requested', 'confirmed', 'attended'].includes(b.status));
     node.querySelector('#hd').textContent = `${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)} · ${active.length}/${s.capacity} booked`;
     node.querySelector('#bl').innerHTML = all.length ? all.map((b) => {
       const [c, l] = statusBadge(b.status);
-      return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span></div><span class="badge ${c}">${l}</span></div>`;
+      const a = attM[b.player_id];
+      const said = b.rsvp === 'yes' ? 'Said: coming' : b.rsvp === 'no' ? 'Said: not coming' : 'Said: no answer';
+      const coach = a ? `Coach: ${ATTL2[a.status] || a.status}${a.marked_by ? ' (' + nameOf(map, a.marked_by) + ')' : ''}` : 'Coach: not marked';
+      const flag = a && a.status === 'no_show' && b.rsvp === 'yes' ? ' · confirmed but did not come' : '';
+      return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span><span class="tiny muted">${said} · ${coach}${flag}</span></div><span class="badge ${c}">${l}</span></div>`;
     }).join('') : `<div class="empty"><b>Nobody booked yet</b></div>`;
   };
   const html = `<div class="tiny muted" id="hd" style="margin-bottom:10px"></div>
@@ -856,6 +864,9 @@ export async function attendancePage() {
     ? await sb.from('bookings').select('id,session_id,player_id,status,rsvp,rsvp_at,rsvp_asked_at').in('session_id', ids).eq('status', 'confirmed')
     : { data: [] };
   const bks = bkRows || [];
+  const { data: attRows } = ids.length ? await sb.from('session_attendance').select('session_id,player_id,status,marked_by').in('session_id', ids) : { data: [] };
+  const attOf = {};
+  (attRows || []).forEach((a) => { attOf[a.session_id + ':' + a.player_id] = a; });
   const bySes = {};
   bks.forEach((b) => { (bySes[b.session_id] = bySes[b.session_id] || []).push(b); });
   const rank = (b) => (b.rsvp === 'no' ? 0 : b.rsvp === 'yes' ? 2 : 1);
@@ -871,6 +882,13 @@ export async function attendancePage() {
   let active = dayKeys[0];
   const phoneOf = (id) => String((profs.map[id] || {}).phone || '').replace(/[^\d+]/g, '');
 
+  const ATTL = { present: ['Attended', '#7be3a1'], late: ['Attended late', '#7be3a1'], no_show: ['No-show', '#ff9b9b'], excused: ['Excused', '#cbd5e1'] };
+  const coachLine = (a, b) => {
+    if (!a) return '<span class="muted">Coach record: not marked yet</span>';
+    const [l, c] = ATTL[a.status] || [a.status, '#cbd5e1'];
+    const flag = a.status === 'no_show' && b && b.rsvp === 'yes' ? ' <b style="color:#ffb3b3">· said coming, did not come</b>' : '';
+    return `<span class="muted">Coach record:</span> <b style="color:${c}">${l}</b>${a.marked_by ? ' <span class="muted">by ' + esc(nameOf(profs.map, a.marked_by)) + '</span>' : ''}${flag}`;
+  };
   const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : '<span class="badge y">No answer</span>');
   const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : '<span class="tiny muted">No phone on file</span>'; };
   const row = (b, free) => {
@@ -882,6 +900,7 @@ export async function attendancePage() {
         <span class="tiny muted">${esc(p.phone || 'no phone')} · ${when}</span></div>
         ${rsvpBadge(b)}
       </div>
+      <div class="tiny" style="margin-top:6px">${coachLine(attOf[b.session_id + ':' + b.player_id], b)}</div>
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${callBtn(b)}${free ? `<button class="btn xs ghost" data-free="${b.id}">Free the spot</button>` : ''}</div>
     </div>`;
   };
@@ -1004,19 +1023,29 @@ export async function playerAttendancePage() {
     if (!sel) { out.innerHTML = ''; return; }
     const p = players.find((x) => x.player_id === sel) || {};
     node.querySelector('#hits').innerHTML = ''; node.querySelector('#q').value = p.full_name || '';
-    const { data } = await sb.from('bookings').select('id,status,session_id,sessions(title,starts_at,coach_id)').eq('player_id', sel);
+    const [bq, aq] = await Promise.all([
+      sb.from('bookings').select('id,status,session_id,rsvp,sessions(title,starts_at,coach_id)').eq('player_id', sel),
+      sb.from('session_attendance').select('session_id,status,marked_by').eq('player_id', sel),
+    ]);
+    const attBy = {}; (aq.data || []).forEach((a) => { attBy[a.session_id] = a; });
     const now = Date.now();
-    let rows = (data || []).filter((b) => b.sessions).map((b) => {
-      let st = b.status;
+    let rows = (bq.data || []).filter((b) => b.sessions).map((b) => {
+      const a = attBy[b.session_id];
       const past = new Date(b.sessions.starts_at).getTime() < now;
-      return { ...b, st, past, day: dayKey(b.sessions.starts_at) };
+      // the coach's record wins; without one, fall back to the booking status
+      let st = b.status;
+      if (a && (a.status === 'present' || a.status === 'late')) st = 'attended';
+      else if (a && a.status === 'no_show') st = 'no_show';
+      else if (a && a.status === 'excused') st = 'cancelled';
+      return { ...b, st, a, past, day: dayKey(b.sessions.starts_at) };
     });
     if (from) rows = rows.filter((r) => r.day >= from);
     if (to) rows = rows.filter((r) => r.day <= to);
     rows.sort((a, b) => new Date(b.sessions.starts_at) - new Date(a.sessions.starts_at));
     const n = (st) => rows.filter((r) => r.st === st).length;
-    const unmarked = rows.filter((r) => r.st === 'confirmed' && r.past).length;
+    const unmarked = rows.filter((r) => r.st === 'confirmed' && r.past && !r.a).length;
     const upcoming = rows.filter((r) => ['confirmed', 'requested'].includes(r.st) && !r.past).length;
+    const ghost = rows.filter((r) => r.rsvp === 'yes' && r.st === 'no_show').length;
     const left = Math.max(Number(p.total_sessions || 0) - Number(p.used_sessions || 0) - Number(p.booked_sessions || 0), 0);
     const tile = (l, v, cls = '') => `<div class="stat ${cls}"><div class="lb">${l}</div><div class="v">${v}</div></div>`;
     out.innerHTML = `
@@ -1033,11 +1062,13 @@ export async function playerAttendancePage() {
         <div class="grid4" style="margin-top:12px">
           ${tile('Attended', n('attended'))}${tile('No-shows', n('no_show'))}${tile('Cancelled / excused', n('cancelled'))}${tile('Late cancellations', n('late_cancelled'))}
         </div>
-        <div class="tiny muted" style="margin-top:8px">Also in this period: ${upcoming} upcoming, ${unmarked} past and not marked yet (these count as used until staff marks or cancels them), ${n('rejected')} rejected.</div>
+        <div class="tiny muted" style="margin-top:8px">Counts come from the coach's attendance record (the player's yes/no answer is shown per session but never counted). Also in this period: ${ghost} said coming but did not come, ${upcoming} upcoming, ${unmarked} past and not marked yet (these count as used until staff marks or cancels them), ${n('rejected')} rejected.</div>
       </div>
       <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Sessions</h3><div class="list">${rows.length ? rows.map((r) => {
         const [l, c] = r.st === 'confirmed' && r.past ? ['Not marked', 'y'] : (LBL[r.st] || [r.st, 'n']);
-        return `<div class="item"><div class="body"><b>${esc(r.sessions.title || 'Session')}</b><span>${esc(fmtDay(r.sessions.starts_at))} · ${esc(fmtTime(r.sessions.starts_at))}</span></div><span class="badge ${c}">${l}</span></div>`;
+        const said = r.rsvp === 'yes' ? 'said coming' : r.rsvp === 'no' ? 'said not coming' : 'no answer';
+        const by = r.a && r.a.marked_by ? ' by ' + esc(nameOf(map, r.a.marked_by)) : '';
+        return `<div class="item"><div class="body"><b>${esc(r.sessions.title || 'Session')}</b><span>${esc(fmtDay(r.sessions.starts_at))} · ${esc(fmtTime(r.sessions.starts_at))}</span><span class="tiny muted">Player ${said} · Coach record: ${r.a ? esc(({ present: 'attended', late: 'attended late', no_show: 'no-show', excused: 'excused' })[r.a.status] || r.a.status) + by : 'none'}</span></div><span class="badge ${c}">${l}</span></div>`;
       }).join('') : '<div class="empty"><b>No sessions in this period</b></div>'}</div></div>`;
     out.querySelector('#pf').onchange = (e) => { from = e.target.value; show(); };
     out.querySelector('#pt').onchange = (e) => { to = e.target.value; show(); };
