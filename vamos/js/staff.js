@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796382700';
-import { BUILD_ID } from './config.js?v=1796382700';
-import { can, canAny } from './perms.js?v=1796382700';
-import { penaltyModal } from './records.js?v=1796382700';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382700';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382700';
+import { sb, state, setting, loadSettings } from './db.js?v=1796382900';
+import { BUILD_ID } from './config.js?v=1796382900';
+import { can, canAny } from './perms.js?v=1796382900';
+import { penaltyModal } from './records.js?v=1796382900';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382900';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382900';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -223,15 +223,53 @@ function sessionModal(s, { coaches, courts, day }) {
 }
 
 async function sessionPlayers(sessionId, s) {
-  const { data } = await sb.from('bookings').select('*').eq('session_id', sessionId).order('created_at');
   const { map } = await pmap();
-  openModal({
-    title: s.title, hint: `${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)} · ${(data || []).length}/${s.capacity} booked`,
-    body: `<div class="list">${(data || []).length ? data.map((b) => {
+  const canBook = can('bookings.manage');
+  let node;
+  let all = [];
+  const load = async () => {
+    const { data } = await sb.from('bookings').select('*').eq('session_id', sessionId).order('created_at');
+    all = data || [];
+    const active = all.filter((b) => ['requested', 'confirmed', 'attended'].includes(b.status));
+    node.querySelector('#hd').textContent = `${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)} · ${active.length}/${s.capacity} booked`;
+    node.querySelector('#bl').innerHTML = all.length ? all.map((b) => {
       const [c, l] = statusBadge(b.status);
       return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span></div><span class="badge ${c}">${l}</span></div>`;
-    }).join('') : `<div class="empty"><b>Nobody booked yet</b></div>`}</div>`,
-  });
+    }).join('') : `<div class="empty"><b>Nobody booked yet</b></div>`;
+  };
+  const html = `<div class="tiny muted" id="hd" style="margin-bottom:10px"></div>
+    ${canBook ? `<div class="field"><span>Add a player</span><input class="inp" id="ps" placeholder="Search registered players by name or phone" autocomplete="off"></div><div class="list" id="pr" style="margin-bottom:12px"></div>` : ''}
+    <div class="list" id="bl"></div>`;
+  node = openModal({ title: s.title, hint: '', body: html, actions: [{ label: 'Close', cls: 'ghost' }] }).node;
+  await load();
+  if (!canBook) return;
+  const accs = {};
+  const { data: av } = await sb.from('v_player_account').select('player_id,full_name,phone,email,status,total_sessions,used_sessions,booked_sessions');
+  (av || []).forEach((r) => { accs[r.player_id] = r; });
+  const pr = node.querySelector('#pr');
+  const draw = () => {
+    const q = node.querySelector('#ps').value.trim().toLowerCase();
+    if (!q) { pr.innerHTML = ''; return; }
+    const booked = new Set(all.filter((b) => ['requested', 'confirmed', 'attended'].includes(b.status)).map((b) => b.player_id));
+    const hits = (av || []).filter((r) => r.status === 'active' && `${r.full_name || ''} ${r.phone || ''} ${r.email || ''}`.toLowerCase().includes(q)).slice(0, 8);
+    pr.innerHTML = hits.length ? hits.map((r) => {
+      const left = Math.max(Number(r.total_sessions) - Number(r.used_sessions) - Number(r.booked_sessions), 0);
+      const isIn = booked.has(r.player_id);
+      return `<div class="item"><div class="body"><b>${esc(r.full_name || r.email)}</b><span>${esc(r.phone || r.email || '')} · ${r.total_sessions} total, ${r.used_sessions} used, ${left} left</span></div>
+        ${isIn ? '<span class="badge g">Booked</span>' : left <= 0 ? '<span class="badge r">No sessions left</span>' : `<button class="btn xs lime" data-add="${r.player_id}">Add</button>`}</div>`;
+    }).join('') : `<div class="tiny muted">No registered player matches that.</div>`;
+    pr.querySelectorAll('[data-add]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        const { error } = await sb.rpc('staff_book_player', { p_session: sessionId, p_player: b.dataset.add });
+        if (error) { toast(error.message, 'bad'); b.disabled = false; return; }
+        toast('Player booked and notified', 'good');
+        const r = accs[b.dataset.add]; if (r) r.booked_sessions = Number(r.booked_sessions) + 1;
+        await load(); draw();
+      };
+    });
+  };
+  node.querySelector('#ps').addEventListener('input', draw);
 }
 
 /* =============================================================== bookings */
@@ -339,7 +377,7 @@ export async function playersPage() {
       return `<div class="item">
         <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
         <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'player' && p.coach_id ? ' · Coach ' + esc((coaches.find((c) => c.id === p.coach_id) || {}).full_name || '') : ''}</span>
-        <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${Number(a.total_sessions || 0)} total</span><span class="badge n">${Number(a.used_sessions || 0)} used</span><span class="badge ${left > 0 ? 'g' : 'r'}">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
         <div class="acts">
           ${p.role === 'player' ? `<a class="btn xs ghost" href="#/staff/player/${p.id}">Record</a>` : ''}
           ${p.status === 'pending' && can('players.manage') ? `<button class="btn xs lime" data-approve="${p.id}">Approve</button>` : ''}
@@ -383,8 +421,8 @@ export async function playersPage() {
 
 async function creditsModal(playerId, p) {
   const { data: packs } = await sb.from('packages').select('*').eq('active', true).order('sort');
-  openModal({
-    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance. A package credit expires 30 days after it starts.`,
+  const m = openModal({
+    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance. The package is valid for 30 days from the start date you pick.`,
     body: `
       <label class="field"><span>Package</span><select class="inp" id="pk"><option value="">Custom</option>${(packs || []).map((k) => `<option value="${k.id}" data-s="${k.sessions}" data-p="${k.price}" data-n="${esc(k.name)}">${esc(k.name)} · ${k.sessions} sessions · ${money(k.price)} EGP</option>`).join('')}</select></label>
       <div class="grid2" style="gap:12px">
@@ -392,7 +430,10 @@ async function creditsModal(playerId, p) {
         <label class="field"><span>Sessions</span><input class="inp" id="se" type="number" min="1" value="8"></label>
         <label class="field"><span>Price (EGP)</span><input class="inp" id="pr" type="number" min="0" step="50" value="0"></label>
         <label class="field"><span>Pay by (optional)</span><input class="inp" id="du" type="date"></label>
-      </div>`,
+        <label class="field"><span>Start date</span><input class="inp" id="sd" type="date" value="${todayStr()}"></label>
+        <label class="field"><span>Already used before today</span><input class="inp" id="ub" type="number" min="0" value="0"></label>
+      </div>
+      <div class="tiny muted" id="pv" style="margin-top:6px"></div>`,
     actions: [{ label: 'Cancel', cls: 'ghost' }, {
       label: 'Add', cls: 'lime', onClick: async (node) => {
         const pk = node.querySelector('#pk');
@@ -406,17 +447,32 @@ async function creditsModal(playerId, p) {
           due_date: node.querySelector('#du').value || null,
           created_by: uid(),
         };
+        const sd = node.querySelector('#sd').value || todayStr();
+        const ub = Math.max(Number(node.querySelector('#ub').value) || 0, 0);
+        if (ub > body.sessions) { toast('Already used cannot be more than the sessions in the package', 'bad'); return false; }
+        const ex = new Date(sd + 'T12:00:00Z'); ex.setUTCDate(ex.getUTCDate() + 30);
+        body.starts_on = sd; body.expires_on = ex.toISOString().slice(0, 10); body.used_before = ub;
         const { error } = await sb.from('credits').insert(body);
         if (error) { toast(error.message, 'bad'); return false; }
         toast('Sessions added, player notified', 'good'); refresh();
       },
     }],
-  }).node.querySelector('#pk').addEventListener('change', (e) => {
+  });
+  m.node.querySelector('#pk').addEventListener('change', (e) => {
     const o = e.target.selectedOptions[0];
     if (!e.target.value) return;
     const box = e.target.closest('.box');
     box.querySelector('#lb').value = o.dataset.n; box.querySelector('#se').value = o.dataset.s; box.querySelector('#pr').value = o.dataset.p;
   });
+  const bx = m.node;
+  const pv = () => {
+    const se = Number(bx.querySelector('#se').value) || 0, ub = Math.max(Number(bx.querySelector('#ub').value) || 0, 0), sd = bx.querySelector('#sd').value;
+    if (!sd) return;
+    const ex = new Date(sd + 'T12:00:00Z'); ex.setUTCDate(ex.getUTCDate() + 30);
+    bx.querySelector('#pv').innerHTML = `Player will see: <b style="color:var(--tx)">${se} total, ${ub} used, ${Math.max(se - ub, 0)} left</b> · valid until <b style="color:var(--tx)">${fmtDay(ex.toISOString().slice(0, 10))}</b>`;
+  };
+  ['#se', '#ub', '#sd', '#pk'].forEach((q) => { bx.querySelector(q).addEventListener('input', pv); bx.querySelector(q).addEventListener('change', pv); });
+  pv();
 }
 
 /* =============================================================== payments */

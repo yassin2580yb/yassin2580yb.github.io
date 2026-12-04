@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796382700';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796382700';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796382700';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382700';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796382700';
+import { sb, state, setting, rpc } from './db.js?v=1796382900';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796382900';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796382900';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382900';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796382900';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -81,6 +81,8 @@ export async function home() {
       ${stat('Sessions used', acc.used_sessions, '')}
       ${stat('Paid', money(acc.paid), 'EGP')}
     </div>
+    ${(Number(acc.total_sessions) > 0 || Number(acc.used_sessions) > 0) ? `<p class="tiny" style="margin:10px 4px 0"><b style="color:var(--tx)">${acc.total_sessions} total, ${acc.used_sessions} used, ${left} left</b></p>` : ''}
+    ${left <= 0 && (Number(acc.total_sessions) > 0 || Number(acc.used_sessions) > 0) ? `<div class="card" style="margin-top:12px;border-color:rgba(255,92,92,.5);background:rgba(255,92,92,.07)"><h3 style="margin:0 0 4px;color:#ffb3b3">Your sessions are finished</h3><p class="tiny" style="margin:0">You have no sessions left to book. Please renew your subscription with the academy. Once it is renewed, your new sessions show up here.</p></div>` : ''}
     ${acc.package_expires ? `<p class="tiny muted" style="margin:10px 4px 0">Your package expires <b style="color:var(--tx)">${esc(fmtDay(acc.package_expires))}</b>. You have <b style="color:var(--tx)">${left} session${left === 1 ? '' : 's'} left</b> until then.</p>` : (Number(acc.total_sessions) === 0 && Number(acc.used_sessions) > 0 ? `<p class="tiny" style="margin:10px 4px 0;color:#ffcb85">Your package has expired. Message the academy to renew and keep training.</p>` : '')}
 
     <div class="grid2" style="margin-top:16px">
@@ -529,7 +531,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796382700')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796382900')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

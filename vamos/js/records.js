@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796382700';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796382700';
-import { can } from './perms.js?v=1796382700';
+import { sb, state } from './db.js?v=1796382900';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796382900';
+import { can } from './perms.js?v=1796382900';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -45,6 +45,7 @@ export async function playerDetail({ id }) {
         </div>
         <div class="grid4" style="margin-top:14px">
           <div class="stat"><div class="lb">Sessions left</div><div class="v">${left}</div></div>
+          <div class="stat"><div class="lb">Package</div><div class="v">${a ? a.total_sessions : 0}<small>total</small></div></div>
           <div class="stat"><div class="lb">Used</div><div class="v">${a ? a.used_sessions : 0}</div></div>
           ${can('payments.view') ? `<div class="stat"><div class="lb">Owed</div><div class="v">${money(owed)}<small>EGP</small></div></div>` : ''}
           <div class="stat"><div class="lb">No-shows</div><div class="v">${noShows.length}</div></div>
