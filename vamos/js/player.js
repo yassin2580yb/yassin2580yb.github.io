@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796381665';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796381665';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796381665';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381665';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381665';
+import { sb, state, setting, rpc } from './db.js?v=1796381833';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796381833';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796381833';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381833';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381833';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -417,8 +417,8 @@ export async function notifications() {
       <div class="row" style="gap:8px"><button class="btn sm ghost" id="allread">Mark all read</button></div>
     </div>
     <div class="list">${list.length ? list.map((n) => `
-      <div class="note ${n.read ? '' : 'unread'}" data-id="${n.id}">
-        <span class="ico">${icon(n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
+      <div class="note ${n.read ? '' : 'unread'}${n.type?.includes('rsvp_no') ? ' hot' : ''}" data-id="${n.id}">
+        <span class="ico">${icon(n.type?.includes('rsvp_no') ? 'phone' : n.type?.includes('rsvp_yes') ? 'check' : n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
         <div class="grow"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>
         <button class="iconbtn" data-del="${n.id}" style="width:30px;height:30px">${icon('trash', 15)}</button>
       </div>`).join('') : `<div class="empty"><b>No notifications</b>Bookings, payments and reminders land here.</div>`}</div>`;
@@ -467,7 +467,7 @@ export async function profile() {
           <h3 style="margin:0 0 4px">What you get notified about</h3>
           <p class="hint">Switch off anything you don't want. Session reminders and payment confirmations are the important ones.</p>
           <div class="list" style="margin-top:12px">${[
-            ['reminders', 'Session reminders', 'The day before and an hour before your session'],
+            ['reminders', 'Session reminders', 'Every evening before your session until you answer, plus an hour before it starts'],
             ['slots', 'Open slots', 'When a coach has a free spot at your level'],
             ['packages', 'Package alerts', 'Running low or about to expire'],
             ['payments', 'Payment reminders', 'Deadlines and outstanding balance'],
@@ -512,7 +512,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796381665')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796381833')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

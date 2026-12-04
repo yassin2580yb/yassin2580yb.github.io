@@ -340,6 +340,9 @@ html.drawer-open,html.drawer-open body{overflow:hidden}
 .note{display:flex;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;transition:background .2s}
 .note:hover{background:rgba(255,255,255,.06)}
 .note.unread{border-color:rgba(212,240,0,.28);background:rgba(212,240,0,.05)}
+.note.hot{border-color:rgba(255,92,92,.5);background:rgba(255,92,92,.07)}
+.note.hot .ico{background:rgba(255,92,92,.16);color:#ffa3a3}
+.note.hot b{color:#ffb3b3}
 .note .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(94,170,202,.14);color:var(--brand2);flex:none}
 .note b{font-size:13.5px;display:block}
 .note p{margin:3px 0 0;font-size:12.5px;color:var(--dim);line-height:1.45}

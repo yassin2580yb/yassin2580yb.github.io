@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796381665';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796381665';
-import * as P from './player.js?v=1796381665';
-import * as S from './staff.js?v=1796381665';
-import { landing } from './landing.js?v=1796381665';
-import { login, signup, pending } from './auth.js?v=1796381665';
-import { welcome } from './onboard.js?v=1796381665';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381665';
-import { detect, foreground } from './push.js?v=1796381665';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796381665';
-import * as T from './team.js?v=1796381665';
-import * as C from './coach.js?v=1796381665';
-import { playerDetail } from './records.js?v=1796381665';
-import { setPasswordPage } from './auth.js?v=1796381665';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796381833';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796381833';
+import * as P from './player.js?v=1796381833';
+import * as S from './staff.js?v=1796381833';
+import { landing } from './landing.js?v=1796381833';
+import { login, signup, pending } from './auth.js?v=1796381833';
+import { welcome } from './onboard.js?v=1796381833';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381833';
+import { detect, foreground } from './push.js?v=1796381833';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796381833';
+import * as T from './team.js?v=1796381833';
+import * as C from './coach.js?v=1796381833';
+import { playerDetail } from './records.js?v=1796381833';
+import { setPasswordPage } from './auth.js?v=1796381833';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -315,8 +315,8 @@ async function openDrawer() {
   const pb = d.querySelector('#pb');
   pb.innerHTML = `<div class="between" style="padding:0 2px 4px"><span class="tiny muted">Latest first</span><button class="btn xs ghost" id="all">Mark all read</button></div>`
     + (list.length ? list.map((n) => `
-    <div class="note ${n.read ? '' : 'unread'}" data-id="${n.id}">
-      <span class="ico">${icon(n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
+    <div class="note ${n.read ? '' : 'unread'}${n.type?.includes('rsvp_no') ? ' hot' : ''}" data-id="${n.id}">
+      <span class="ico">${icon(n.type?.includes('rsvp_no') ? 'phone' : n.type?.includes('rsvp_yes') ? 'check' : n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
       <div class="grow" style="min-width:0"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>
     </div>`).join('') : `<div class="empty"><b>Nothing yet</b>Bookings and payments land here.</div>`);
   d.querySelector('#all').onclick = async () => {
