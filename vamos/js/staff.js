@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383600';
-import { BUILD_ID } from './config.js?v=1796383600';
-import { can, canAny } from './perms.js?v=1796383600';
-import { penaltyModal } from './records.js?v=1796383600';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383600';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383600';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383700';
+import { BUILD_ID } from './config.js?v=1796383700';
+import { can, canAny } from './perms.js?v=1796383700';
+import { penaltyModal } from './records.js?v=1796383700';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383700';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383700';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -242,7 +242,7 @@ async function sessionPlayers(sessionId, s) {
       const said = b.rsvp === 'yes' ? 'Said: coming' : b.rsvp === 'no' ? 'Said: not coming' : 'Said: no answer';
       const coach = a ? `Coach: ${ATTL2[a.status] || a.status}${a.marked_by ? ' (' + nameOf(map, a.marked_by) + ')' : ''}` : 'Coach: not marked';
       const flag = a && a.status === 'no_show' && b.rsvp === 'yes' ? ' · confirmed but did not come' : '';
-      return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span><span class="tiny muted">${said} · ${coach}${flag}</span></div><span class="badge ${c}">${l}</span></div>`;
+      return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span><span class="tiny muted" style="display:block">${said} · ${coach}${flag}</span></div><span class="badge ${c}">${l}</span></div>`;
     }).join('') : `<div class="empty"><b>Nobody booked yet</b></div>`;
   };
   const html = `<div class="tiny muted" id="hd" style="margin-bottom:10px"></div>
@@ -1068,7 +1068,7 @@ export async function playerAttendancePage() {
         const [l, c] = r.st === 'confirmed' && r.past ? ['Not marked', 'y'] : (LBL[r.st] || [r.st, 'n']);
         const said = r.rsvp === 'yes' ? 'said coming' : r.rsvp === 'no' ? 'said not coming' : 'no answer';
         const by = r.a && r.a.marked_by ? ' by ' + esc(nameOf(map, r.a.marked_by)) : '';
-        return `<div class="item"><div class="body"><b>${esc(r.sessions.title || 'Session')}</b><span>${esc(fmtDay(r.sessions.starts_at))} · ${esc(fmtTime(r.sessions.starts_at))}</span><span class="tiny muted">Player ${said} · Coach record: ${r.a ? esc(({ present: 'attended', late: 'attended late', no_show: 'no-show', excused: 'excused' })[r.a.status] || r.a.status) + by : 'none'}</span></div><span class="badge ${c}">${l}</span></div>`;
+        return `<div class="item"><div class="body"><b>${esc(r.sessions.title || 'Session')}</b><span>${esc(fmtDay(r.sessions.starts_at))} · ${esc(fmtTime(r.sessions.starts_at))}</span><span class="tiny muted" style="display:block">Player ${said} · Coach record: ${r.a ? esc(({ present: 'attended', late: 'attended late', no_show: 'no-show', excused: 'excused' })[r.a.status] || r.a.status) + by : 'none'}</span></div><span class="badge ${c}">${l}</span></div>`;
       }).join('') : '<div class="empty"><b>No sessions in this period</b></div>'}</div></div>`;
     out.querySelector('#pf').onchange = (e) => { from = e.target.value; show(); };
     out.querySelector('#pt').onchange = (e) => { to = e.target.value; show(); };
