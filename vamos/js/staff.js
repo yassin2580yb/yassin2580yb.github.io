@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796382031';
-import { BUILD_ID } from './config.js?v=1796382031';
-import { can, canAny } from './perms.js?v=1796382031';
-import { penaltyModal } from './records.js?v=1796382031';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382031';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382031';
+import { sb, state, setting, loadSettings } from './db.js?v=1796382112';
+import { BUILD_ID } from './config.js?v=1796382112';
+import { can, canAny } from './perms.js?v=1796382112';
+import { penaltyModal } from './records.js?v=1796382112';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382112';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382112';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -822,9 +822,14 @@ export async function attendancePage() {
   const row = (b, free) => {
     const p = profs.map[b.player_id] || {};
     const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at) : (b.rsvp_asked_at ? 'asked ' + rel(b.rsvp_asked_at) : 'not asked yet');
-    return `<div class="item" style="padding:12px 14px">
-      <div class="body"><b>${esc(p.full_name || p.email || 'Player')}</b><span>${esc(p.phone || 'no phone')} · ${when}</span></div>
-      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">${rsvpBadge(b)}${callBtn(b)}${free ? `<button class="btn xs ghost" data-free="${b.id}">Free the spot</button>` : ''}</div></div>`;
+    return `<div style="padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.025)">
+      <div class="between" style="gap:8px;align-items:flex-start">
+        <div style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.full_name || p.email || 'Player')}</b>
+        <span class="tiny muted">${esc(p.phone || 'no phone')} · ${when}</span></div>
+        ${rsvpBadge(b)}
+      </div>
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${callBtn(b)}${free ? `<button class="btn xs ghost" data-free="${b.id}">Free the spot</button>` : ''}</div>
+    </div>`;
   };
   const group = (title, items, free) => `<div>
       <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px">${title} (${items.length})</div>
@@ -857,7 +862,7 @@ export async function attendancePage() {
       <div class="grid4" style="margin-bottom:16px">
         ${stat('Sessions', todays.length)}
         ${stat('Coming', sum('coming'))}
-        ${stat('Not coming', sum('no'), '', sum('no') ? 'acc' : '')}
+        <div class="stat" style="${sum('no') ? 'border-color:rgba(255,92,92,.45)' : ''}"><div class="lb">Not coming</div><div class="v" style="${sum('no') ? 'color:#ffa3a3' : ''}">${sum('no')}</div></div>
         ${stat('No answer', sum('waiting'))}
       </div>
       ${calls.length ? `<div class="card" style="margin-bottom:16px;border-color:rgba(255,92,92,.4);background:linear-gradient(180deg,rgba(255,92,92,.08),rgba(255,92,92,.02))">
