@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796323091';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796323091';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796323091';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796323091';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796323091';
+import { sb, state, setting, rpc } from './db.js?v=1796381665';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796381665';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796381665';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381665';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381665';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -37,6 +37,7 @@ export async function home() {
   const left = Math.max(acc.total_sessions - acc.used_sessions - acc.booked_sessions, 0);
   const owed = Math.max(Number(acc.charged) - Number(acc.paid), 0);
   const name = (state.me.full_name || 'player').split(' ')[0];
+  const needAsk = !!next && next.status === 'confirmed' && !next.rsvp && new Date(next.sessions.starts_at) > new Date();
 
   const node = document.createElement('div');
   node.innerHTML = `
@@ -51,8 +52,8 @@ export async function home() {
             <span class="small muted">${esc(next.sessions.title)}${next.sessions.level ? ' · ' + esc(next.sessions.level) : ''}</span>
           </div>
           <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
-            ${next.status === 'confirmed' && !next.attendance_confirmed ? `<button class="btn sm lime" id="att">${icon('check', 15)} Confirm attendance</button>` : ''}
-            ${next.attendance_confirmed ? `<span class="badge b">Attendance confirmed</span>` : ''}
+            ${next.rsvp === 'yes' ? `<span class="badge g">Coming</span>` : ''}
+            ${next.rsvp === 'no' ? `<span class="badge r">Not coming</span>` : ''}
             <button class="btn sm ghost" id="cancel">Cancel</button>
           </div>` : `
           <div class="d">No session booked</div>
@@ -60,6 +61,17 @@ export async function home() {
           <div class="row" style="gap:8px;margin-top:12px"><a class="btn sm lime" href="#/app/slots">See free slots ${icon('right', 14)}</a></div>`}
       </div>
     </div>
+
+    ${needAsk ? `<div class="card" style="margin-top:16px;border-color:rgba(212,240,0,.4);background:linear-gradient(180deg,rgba(212,240,0,.07),rgba(212,240,0,.02))">
+      <div class="kicker">${esc(fmtDayLong(next.sessions.starts_at))} · ${fmtTime(next.sessions.starts_at)}</div>
+      <h3 style="margin:8px 0 2px">Are you coming?</h3>
+      <p class="hint" style="margin:0">${esc(next.sessions.title || 'Session')}</p>
+      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn lime" id="rsvp-yes">${icon('check', 15)} Yes, I'm coming</button>
+        <button class="btn ghost" id="rsvp-no">No, I'm not coming</button>
+      </div>
+      <p class="tiny muted" style="margin:10px 0 0">No answer keeps your place booked.</p>
+    </div>` : ''}
 
     ${notifCard()}
 
@@ -95,12 +107,10 @@ export async function home() {
     </div>`;
 
   wireNotifCard(node);
-  const att = node.querySelector('#att');
-  if (att) att.onclick = async () => {
-    att.disabled = true;
-    try { await rpc('confirm_attendance', { p_booking: next.id }); toast('Attendance confirmed. See you on court.', 'good'); rerender(); }
-    catch (e) { toast(e.message, 'bad'); att.disabled = false; }
-  };
+  const yb = node.querySelector('#rsvp-yes');
+  const nb = node.querySelector('#rsvp-no');
+  if (yb) yb.onclick = () => answerRsvp(next, 'yes', yb);
+  if (nb) nb.onclick = () => answerRsvp(next, 'no', nb);
   const cn = node.querySelector('#cancel');
   if (cn) cn.onclick = () => cancelFlow(next);
 
@@ -108,6 +118,16 @@ export async function home() {
     b.onclick = (e) => { e.preventDefault(); const b2 = up.find((x) => x.id === b.dataset.cancel); if (b2) cancelFlow(b2); };
   });
   return { title: `Hey, ${name}`, sub: 'Your academy at a glance', node };
+}
+
+async function answerRsvp(bk, v, btn) {
+  if (v === 'no' && !(await confirmBox('You are not coming?', 'The academy sees your answer and will call you. Your place stays booked until they decide.', 'Yes, not coming', 'danger'))) return;
+  if (btn) btn.disabled = true;
+  try {
+    await rpc('set_attendance_rsvp', { p_booking: bk.id, p_rsvp: v });
+    toast(v === 'yes' ? 'See you on court.' : 'Thanks, we will call you.', 'good');
+    rerender();
+  } catch (e) { toast(e.message, 'bad'); if (btn) btn.disabled = false; }
 }
 
 function sessionRow(b) {
@@ -201,16 +221,17 @@ export async function sessions(params) {
         return `<div class="item" style="${hl ? 'border-color:rgba(212,240,0,.55);background:rgba(212,240,0,.05)' : ''}">
           <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
           <div class="body"><b>${esc(s.title || 'Session')}</b><span>${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}${s.level ? ' · ' + esc(s.level) : ''}</span>
-          <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.attendance_confirmed ? `<span class="badge b">Attending</span>` : ''}</div></div>
+          <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : ''}${b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : ''}</div></div>
           <div class="acts">
-            ${tab === 'up' && b.status === 'confirmed' && !b.attendance_confirmed ? `<button class="btn xs lime" data-att="${b.id}">Confirm</button>` : ''}
+            ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'yes' ? `<button class="btn xs lime" data-rsvp="yes" data-b="${b.id}">Coming</button>` : ''}
+            ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'no' ? `<button class="btn xs ghost" data-rsvp="no" data-b="${b.id}">Not coming</button>` : ''}
             ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
           </div></div>`;
       }).join('') : `<div class="empty"><b>Nothing here</b>${tab === 'up' ? 'Book a slot to get started.' : 'Your finished sessions will show here.'}</div>`}</div>`;
     node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
     node.querySelectorAll('[data-cancel]').forEach((b) => { b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.cancel); if (bk) cancelFlow(bk); }; });
-    node.querySelectorAll('[data-att]').forEach((b) => {
-      b.onclick = async () => { b.disabled = true; try { await rpc('confirm_attendance', { p_booking: b.dataset.att }); toast('Attendance confirmed', 'good'); rerender(); } catch (e) { toast(e.message, 'bad'); b.disabled = false; } };
+    node.querySelectorAll('[data-rsvp]').forEach((b) => {
+      b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.b); if (bk) answerRsvp(bk, b.dataset.rsvp, b); };
     });
   };
   draw();
@@ -491,7 +512,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796323091')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796381665')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

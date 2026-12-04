@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796323091';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796323091';
-import { can } from './perms.js?v=1796323091';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796323091';
+import { sb, state } from './db.js?v=1796381665';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796381665';
+import { can } from './perms.js?v=1796381665';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381665';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -24,7 +24,7 @@ export async function coachHome() {
     sb.rpc('my_coach_earnings'),
     sb.from('profiles').select('coach_rate_egp').eq('id', uid()).maybeSingle(),
   ]);
-  const mine = ses.data || [];
+  const mine = (ses.data || []).filter((s) => s.status !== 'cancelled');
   const people = Object.fromEntries((profs.data || []).map((p) => [p.id, p]));
   const ids = mine.map((s) => s.id);
   const bks = ids.length ? await sb.from('bookings').select('session_id,player_id,status').in('session_id', ids).in('status', ['requested', 'confirmed', 'attended']) : { data: [] };
