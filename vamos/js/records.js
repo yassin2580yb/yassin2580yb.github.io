@@ -1,6 +1,7 @@
-import { sb, state } from './db.js?v=1796383200';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796383200';
-import { can } from './perms.js?v=1796383200';
+import { sb, state } from './db.js?v=1796383300';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796383300';
+import { can } from './perms.js?v=1796383300';
+import { BUILD_ID } from './config.js?v=1796383300';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -118,18 +119,7 @@ export async function playerDetail({ id }) {
         } }] });
     };
     const cr = node.querySelector('#credit');
-    if (cr) cr.onclick = () => {
-      openModal({ title: 'Add sessions', hint: 'Creates a credit the player can book against.',
-        body: `<div class="grid2" style="gap:12px"><label class="field"><span>Label</span><input class="inp" id="lb" value="Package"></label>
-        <label class="field"><span>Sessions</span><input class="inp" id="ss" type="number" min="1" value="8"></label>
-        <label class="field"><span>Price (EGP)</span><input class="inp" id="pr" type="number" min="0" value="0"></label>
-        <label class="field"><span>Due date (optional)</span><input class="inp" id="dd" type="date"></label></div>`,
-        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Add', cls: 'lime', onClick: async (n) => {
-          const { error } = await sb.from('credits').insert({ player_id: id, label: n.querySelector('#lb').value.trim() || 'Package', sessions: Number(n.querySelector('#ss').value), price: Number(n.querySelector('#pr').value), due_date: n.querySelector('#dd').value || null, created_by: uid() });
-          if (error) { toast(error.message, 'bad'); return false; }
-          toast('Sessions added', 'good'); refresh();
-        } }] });
-    };
+    if (cr) cr.onclick = async () => { const m = await import('./staff.js?v=' + BUILD_ID); m.creditsModal(id, p); };
     node.querySelectorAll('[data-pen]').forEach((b) => {
       b.onclick = () => penaltyModal(id, attendance.find((x) => x.id === b.dataset.pen), () => refresh());
     });

@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383200';
-import { BUILD_ID } from './config.js?v=1796383200';
-import { can, canAny } from './perms.js?v=1796383200';
-import { penaltyModal } from './records.js?v=1796383200';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383200';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383200';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383300';
+import { BUILD_ID } from './config.js?v=1796383300';
+import { can, canAny } from './perms.js?v=1796383300';
+import { penaltyModal } from './records.js?v=1796383300';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383300';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383300';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -419,7 +419,7 @@ export async function playersPage() {
   return { title: state.me.role === 'coach' ? 'My players' : 'Players', sub: state.me.role === 'coach' ? 'Players assigned to you or on your sessions' : 'Approvals, packages, roles', node };
 }
 
-async function creditsModal(playerId, p) {
+export async function creditsModal(playerId, p) {
   const { data: packs } = await sb.from('packages').select('*').eq('active', true).order('sort');
   const m = openModal({
     title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance. The start date is only a record. Sessions never expire by time.`,
