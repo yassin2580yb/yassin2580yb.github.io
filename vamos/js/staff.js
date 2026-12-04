@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796382900';
-import { BUILD_ID } from './config.js?v=1796382900';
-import { can, canAny } from './perms.js?v=1796382900';
-import { penaltyModal } from './records.js?v=1796382900';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382900';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382900';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383100';
+import { BUILD_ID } from './config.js?v=1796383100';
+import { can, canAny } from './perms.js?v=1796383100';
+import { penaltyModal } from './records.js?v=1796383100';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383100';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383100';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -422,7 +422,7 @@ export async function playersPage() {
 async function creditsModal(playerId, p) {
   const { data: packs } = await sb.from('packages').select('*').eq('active', true).order('sort');
   const m = openModal({
-    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance. The package is valid for 30 days from the start date you pick.`,
+    title: 'Add sessions', hint: `For ${p?.full_name || 'player'}. This shows up in their account and balance. The start date is only a record. Sessions never expire by time.`,
     body: `
       <label class="field"><span>Package</span><select class="inp" id="pk"><option value="">Custom</option>${(packs || []).map((k) => `<option value="${k.id}" data-s="${k.sessions}" data-p="${k.price}" data-n="${esc(k.name)}">${esc(k.name)} · ${k.sessions} sessions · ${money(k.price)} EGP</option>`).join('')}</select></label>
       <div class="grid2" style="gap:12px">
@@ -430,7 +430,7 @@ async function creditsModal(playerId, p) {
         <label class="field"><span>Sessions</span><input class="inp" id="se" type="number" min="1" value="8"></label>
         <label class="field"><span>Price (EGP)</span><input class="inp" id="pr" type="number" min="0" step="50" value="0"></label>
         <label class="field"><span>Pay by (optional)</span><input class="inp" id="du" type="date"></label>
-        <label class="field"><span>Start date</span><input class="inp" id="sd" type="date" value="${todayStr()}"></label>
+        <label class="field"><span>Start date (record only)</span><input class="inp" id="sd" type="date" value="${todayStr()}"></label>
         <label class="field"><span>Already used before today</span><input class="inp" id="ub" type="number" min="0" value="0"></label>
       </div>
       <div class="tiny muted" id="pv" style="margin-top:6px"></div>`,
@@ -450,8 +450,7 @@ async function creditsModal(playerId, p) {
         const sd = node.querySelector('#sd').value || todayStr();
         const ub = Math.max(Number(node.querySelector('#ub').value) || 0, 0);
         if (ub > body.sessions) { toast('Already used cannot be more than the sessions in the package', 'bad'); return false; }
-        const ex = new Date(sd + 'T12:00:00Z'); ex.setUTCDate(ex.getUTCDate() + 30);
-        body.starts_on = sd; body.expires_on = ex.toISOString().slice(0, 10); body.used_before = ub;
+        body.starts_on = sd; body.used_before = ub;
         const { error } = await sb.from('credits').insert(body);
         if (error) { toast(error.message, 'bad'); return false; }
         toast('Sessions added, player notified', 'good'); refresh();
@@ -468,8 +467,7 @@ async function creditsModal(playerId, p) {
   const pv = () => {
     const se = Number(bx.querySelector('#se').value) || 0, ub = Math.max(Number(bx.querySelector('#ub').value) || 0, 0), sd = bx.querySelector('#sd').value;
     if (!sd) return;
-    const ex = new Date(sd + 'T12:00:00Z'); ex.setUTCDate(ex.getUTCDate() + 30);
-    bx.querySelector('#pv').innerHTML = `Player will see: <b style="color:var(--tx)">${se} total, ${ub} used, ${Math.max(se - ub, 0)} left</b> · valid until <b style="color:var(--tx)">${fmtDay(ex.toISOString().slice(0, 10))}</b>`;
+    bx.querySelector('#pv').innerHTML = `Player will see: <b style="color:var(--tx)">${se} total, ${ub} used, ${Math.max(se - ub, 0)} left</b>`;
   };
   ['#se', '#ub', '#sd', '#pk'].forEach((q) => { bx.querySelector(q).addEventListener('input', pv); bx.querySelector(q).addEventListener('change', pv); });
   pv();
@@ -977,4 +975,75 @@ export async function attendancePage() {
   };
   draw();
   return { title: 'Confirmations', sub: 'Coming, not coming, no answer, day by day', node };
+}
+
+
+/* ============================================================ attendance by player */
+export async function playerAttendancePage() {
+  const { map } = await pmap();
+  const { data: av } = await sb.from('v_player_account').select('player_id,full_name,phone,email,status,total_sessions,used_sessions,booked_sessions');
+  const players = (av || []).slice().sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  const node = document.createElement('div');
+  let sel = (location.hash.split('?')[1] || '').match(/p=([0-9a-f-]+)/)?.[1] || '';
+  let from = '', to = '';
+  const LBL = { attended: ['Attended', 'g'], no_show: ['No-show', 'r'], late_cancelled: ['Late cancel', 'y'], cancelled: ['Cancelled / excused', 'n'], rejected: ['Rejected', 'n'], requested: ['Requested', 'n'], confirmed: ['Booked', 'n'] };
+  const shell = () => {
+    node.innerHTML = `<div class="card"><label class="field"><span>Player</span><input class="inp" id="q" placeholder="Search a player by name or phone" autocomplete="off"></label><div class="list" id="hits"></div></div><div id="out"></div>`;
+    node.querySelector('#q').addEventListener('input', hits);
+  };
+  const hits = () => {
+    const q = node.querySelector('#q').value.trim().toLowerCase();
+    const h = node.querySelector('#hits');
+    if (!q) { h.innerHTML = ''; return; }
+    const r = players.filter((p) => `${p.full_name || ''} ${p.phone || ''} ${p.email || ''}`.toLowerCase().includes(q)).slice(0, 8);
+    h.innerHTML = r.length ? r.map((p) => `<div class="item" data-pick="${p.player_id}" style="cursor:pointer"><div class="body"><b>${esc(p.full_name || p.email)}</b><span>${esc(p.phone || p.email || '')}</span></div><span class="btn xs ghost">Open</span></div>`).join('') : '<div class="tiny muted">No registered player matches that.</div>';
+    h.querySelectorAll('[data-pick]').forEach((e) => { e.onclick = () => { sel = e.dataset.pick; show(); }; });
+  };
+  const show = async () => {
+    const out = node.querySelector('#out');
+    if (!sel) { out.innerHTML = ''; return; }
+    const p = players.find((x) => x.player_id === sel) || {};
+    node.querySelector('#hits').innerHTML = ''; node.querySelector('#q').value = p.full_name || '';
+    const { data } = await sb.from('bookings').select('id,status,session_id,sessions(title,starts_at,coach_id)').eq('player_id', sel);
+    const now = Date.now();
+    let rows = (data || []).filter((b) => b.sessions).map((b) => {
+      let st = b.status;
+      const past = new Date(b.sessions.starts_at).getTime() < now;
+      return { ...b, st, past, day: dayKey(b.sessions.starts_at) };
+    });
+    if (from) rows = rows.filter((r) => r.day >= from);
+    if (to) rows = rows.filter((r) => r.day <= to);
+    rows.sort((a, b) => new Date(b.sessions.starts_at) - new Date(a.sessions.starts_at));
+    const n = (st) => rows.filter((r) => r.st === st).length;
+    const unmarked = rows.filter((r) => r.st === 'confirmed' && r.past).length;
+    const upcoming = rows.filter((r) => ['confirmed', 'requested'].includes(r.st) && !r.past).length;
+    const left = Math.max(Number(p.total_sessions || 0) - Number(p.used_sessions || 0) - Number(p.booked_sessions || 0), 0);
+    const tile = (l, v, cls = '') => `<div class="stat ${cls}"><div class="lb">${l}</div><div class="v">${v}</div></div>`;
+    out.innerHTML = `
+      <div class="card" style="margin-top:14px">
+        <div class="between" style="flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">${esc(p.full_name || p.email || 'Player')}</h3><div class="tiny muted">${esc(p.phone || '')}</div></div>
+          <a class="btn xs ghost" href="#/staff/player/${sel}">Player record</a></div>
+        <div class="tiny" style="margin-top:10px">Balance: <b style="color:var(--tx)">${p.total_sessions || 0} total, ${p.used_sessions || 0} used, ${left} left</b></div>
+        <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">
+          <label class="field" style="margin:0"><span>From</span><input class="inp" type="date" id="pf" value="${from}"></label>
+          <label class="field" style="margin:0"><span>To</span><input class="inp" type="date" id="pt" value="${to}"></label>
+          <button class="btn xs ghost" id="pall">All time</button><button class="btn xs ghost" id="pmo">This month</button>
+        </div>
+        <div class="tiny muted" style="margin-top:8px">${from || to ? `Period: ${from || 'start'} to ${to || 'today'}` : 'Period: all time'} · ${rows.length} booking${rows.length === 1 ? '' : 's'}</div>
+        <div class="grid4" style="margin-top:12px">
+          ${tile('Attended', n('attended'))}${tile('No-shows', n('no_show'))}${tile('Cancelled / excused', n('cancelled'))}${tile('Late cancellations', n('late_cancelled'))}
+        </div>
+        <div class="tiny muted" style="margin-top:8px">Also in this period: ${upcoming} upcoming, ${unmarked} past and not marked yet (these count as used until staff marks or cancels them), ${n('rejected')} rejected.</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Sessions</h3><div class="list">${rows.length ? rows.map((r) => {
+        const [l, c] = r.st === 'confirmed' && r.past ? ['Not marked', 'y'] : (LBL[r.st] || [r.st, 'n']);
+        return `<div class="item"><div class="body"><b>${esc(r.sessions.title || 'Session')}</b><span>${esc(fmtDay(r.sessions.starts_at))} · ${esc(fmtTime(r.sessions.starts_at))}</span></div><span class="badge ${c}">${l}</span></div>`;
+      }).join('') : '<div class="empty"><b>No sessions in this period</b></div>'}</div></div>`;
+    out.querySelector('#pf').onchange = (e) => { from = e.target.value; show(); };
+    out.querySelector('#pt').onchange = (e) => { to = e.target.value; show(); };
+    out.querySelector('#pall').onclick = () => { from = ''; to = ''; show(); };
+    out.querySelector('#pmo').onclick = () => { const t = todayStr(); from = t.slice(0, 8) + '01'; to = t; show(); };
+  };
+  shell(); show();
+  return node;
 }

@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796382900';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796382900';
-import { can } from './perms.js?v=1796382900';
+import { sb, state } from './db.js?v=1796383100';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796383100';
+import { can } from './perms.js?v=1796383100';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -39,6 +39,7 @@ export async function playerDetail({ id }) {
           <div class="row" style="gap:6px;flex-wrap:wrap">
             ${can('players.level') ? `<button class="btn xs ghost" id="lvl">Set level</button>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="coachbtn">Assign coach</button>` : ''}
+            ${can('bookings.manage') ? `<a class="btn xs ghost" href="#/staff/player-attendance?p=${id}">Attendance</a>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="credit">Add sessions</button>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="edit">Edit details</button>` : ''}
           </div>
@@ -50,7 +51,6 @@ export async function playerDetail({ id }) {
           ${can('payments.view') ? `<div class="stat"><div class="lb">Owed</div><div class="v">${money(owed)}<small>EGP</small></div></div>` : ''}
           <div class="stat"><div class="lb">No-shows</div><div class="v">${noShows.length}</div></div>
         </div>
-        ${a && a.package_expires ? `<div class="tiny muted" style="margin-top:10px">Package expires <b style="color:var(--tx)">${esc(fmtDay(a.package_expires))}</b></div>` : (a && Number(a.total_sessions) === 0 && Number(a.used_sessions) > 0 ? `<div class="tiny" style="margin-top:10px;color:#ffcb85">Package expired, no active sessions left.</div>` : '')}
       </div>
 
       <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">No-shows</h3>
