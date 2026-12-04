@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383100';
-import { BUILD_ID } from './config.js?v=1796383100';
-import { can, canAny } from './perms.js?v=1796383100';
-import { penaltyModal } from './records.js?v=1796383100';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383100';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383100';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383200';
+import { BUILD_ID } from './config.js?v=1796383200';
+import { can, canAny } from './perms.js?v=1796383200';
+import { penaltyModal } from './records.js?v=1796383200';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383200';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383200';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -1045,5 +1045,5 @@ export async function playerAttendancePage() {
     out.querySelector('#pmo').onclick = () => { const t = todayStr(); from = t.slice(0, 8) + '01'; to = t; show(); };
   };
   shell(); show();
-  return node;
+  return { title: 'Attendance by player', sub: 'Search a player, see attended, no-shows and cancellations', node };
 }
