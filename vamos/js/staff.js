@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796382112';
-import { BUILD_ID } from './config.js?v=1796382112';
-import { can, canAny } from './perms.js?v=1796382112';
-import { penaltyModal } from './records.js?v=1796382112';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382112';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382112';
+import { sb, state, setting, loadSettings } from './db.js?v=1796382187';
+import { BUILD_ID } from './config.js?v=1796382187';
+import { can, canAny } from './perms.js?v=1796382187';
+import { penaltyModal } from './records.js?v=1796382187';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796382187';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796382187';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -821,7 +821,7 @@ export async function attendancePage() {
   const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : '<span class="tiny muted">No phone on file</span>'; };
   const row = (b, free) => {
     const p = profs.map[b.player_id] || {};
-    const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at) : (b.rsvp_asked_at ? 'asked ' + rel(b.rsvp_asked_at) : 'not asked yet');
+    const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at).replace(' ago', '') : (b.rsvp_asked_at ? 'asked ' + rel(b.rsvp_asked_at).replace(' ago', '') : 'not asked yet');
     return `<div style="padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.025)">
       <div class="between" style="gap:8px;align-items:flex-start">
         <div style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.full_name || p.email || 'Player')}</b>
