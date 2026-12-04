@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796381897';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796381897';
-import * as P from './player.js?v=1796381897';
-import * as S from './staff.js?v=1796381897';
-import { landing } from './landing.js?v=1796381897';
-import { login, signup, pending } from './auth.js?v=1796381897';
-import { welcome } from './onboard.js?v=1796381897';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381897';
-import { detect, foreground } from './push.js?v=1796381897';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796381897';
-import * as T from './team.js?v=1796381897';
-import * as C from './coach.js?v=1796381897';
-import { playerDetail } from './records.js?v=1796381897';
-import { setPasswordPage } from './auth.js?v=1796381897';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796381951';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796381951';
+import * as P from './player.js?v=1796381951';
+import * as S from './staff.js?v=1796381951';
+import { landing } from './landing.js?v=1796381951';
+import { login, signup, pending } from './auth.js?v=1796381951';
+import { welcome } from './onboard.js?v=1796381951';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381951';
+import { detect, foreground } from './push.js?v=1796381951';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796381951';
+import * as T from './team.js?v=1796381951';
+import * as C from './coach.js?v=1796381951';
+import { playerDetail } from './records.js?v=1796381951';
+import { setPasswordPage } from './auth.js?v=1796381951';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -295,11 +295,31 @@ function openNotifications() {
   openDrawer();
 }
 
+async function rsvpPhones(list) {
+  const ids = (list || []).filter((n) => String(n.type || '').includes('rsvp_') && n.related_id).map((n) => n.related_id);
+  if (!ids.length) return {};
+  const { data: bks } = await sb.from('bookings').select('id,player_id').in('id', ids);
+  const pids = [...new Set((bks || []).map((b) => b.player_id))];
+  if (!pids.length) return {};
+  const { data: profs } = await sb.from('profiles').select('id,phone').in('id', pids);
+  const ph = Object.fromEntries((profs || []).map((p) => [p.id, p.phone]));
+  return Object.fromEntries((bks || []).map((b) => [b.id, ph[b.player_id] || '']));
+}
+
 async function openDrawer() {
   if (drawerEl) return;
   const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40);
   if (drawerEl) return;
   const list = data || [];
+  const phones = await rsvpPhones(list);
+  const callHTML = (n) => {
+    if (!String(n.type || '').includes('rsvp_no')) return '';
+    const raw = phones[n.related_id];
+    const tel = raw ? String(raw).replace(/[^\d+]/g, '') : '';
+    return tel
+      ? `<a class="btn xs lime" href="tel:${esc(tel)}" onclick="event.stopPropagation()" style="align-self:center">Call ${esc(raw)}</a>`
+      : '<span class="tiny muted" style="align-self:center">No phone on file</span>';
+  };
   const d = document.createElement('div');
   d.className = 'drawer';
   d.innerHTML = `<div class="scrim"></div><div class="panel" role="dialog" aria-label="Notifications">
@@ -317,7 +337,7 @@ async function openDrawer() {
     + (list.length ? list.map((n) => `
     <div class="note ${n.read ? '' : 'unread'}${n.type?.includes('rsvp_no') ? ' hot' : ''}" data-id="${n.id}">
       <span class="ico">${icon(n.type?.includes('rsvp_no') ? 'phone' : n.type?.includes('rsvp_yes') ? 'check' : n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
-      <div class="grow" style="min-width:0"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>
+      <div class="grow" style="min-width:0"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>${callHTML(n)}
     </div>`).join('') : `<div class="empty"><b>Nothing yet</b>Bookings and payments land here.</div>`);
   d.querySelector('#all').onclick = async () => {
     await sb.rpc('mark_all_read');

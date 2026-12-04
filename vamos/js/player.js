@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796381897';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796381897';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796381897';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381897';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381897';
+import { sb, state, setting, rpc } from './db.js?v=1796381951';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796381951';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796381951';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381951';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796381951';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -410,6 +410,23 @@ export async function progress() {
 export async function notifications() {
   const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(100);
   const list = data || [];
+  const rsvpIds = list.filter((n) => String(n.type || '').includes('rsvp_') && n.related_id).map((n) => n.related_id);
+  let phones = {};
+  if (rsvpIds.length) {
+    const { data: bks } = await sb.from('bookings').select('id,player_id').in('id', rsvpIds);
+    const pids = [...new Set((bks || []).map((b) => b.player_id))];
+    const { data: profs } = pids.length ? await sb.from('profiles').select('id,phone').in('id', pids) : { data: [] };
+    const ph = Object.fromEntries((profs || []).map((p) => [p.id, p.phone]));
+    phones = Object.fromEntries((bks || []).map((b) => [b.id, ph[b.player_id] || '']));
+  }
+  const callHTML = (n) => {
+    if (!String(n.type || '').includes('rsvp_no')) return '';
+    const raw = phones[n.related_id];
+    const tel = raw ? String(raw).replace(/[^\d+]/g, '') : '';
+    return tel
+      ? `<a class="btn xs lime" href="tel:${esc(tel)}" onclick="event.stopPropagation()">Call ${esc(raw)}</a>`
+      : '<span class="tiny muted">No phone on file</span>';
+  };
   const node = document.createElement('div');
   node.innerHTML = `
     <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
@@ -419,7 +436,7 @@ export async function notifications() {
     <div class="list">${list.length ? list.map((n) => `
       <div class="note ${n.read ? '' : 'unread'}${n.type?.includes('rsvp_no') ? ' hot' : ''}" data-id="${n.id}">
         <span class="ico">${icon(n.type?.includes('rsvp_no') ? 'phone' : n.type?.includes('rsvp_yes') ? 'check' : n.type?.includes('payment') ? 'money' : n.type?.includes('booking') ? 'calendar' : n.type?.includes('reminder') ? 'clock' : 'bell', 17)}</span>
-        <div class="grow"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>
+        <div class="grow"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${rel(n.created_at)}</time></div>${callHTML(n)}
         <button class="iconbtn" data-del="${n.id}" style="width:30px;height:30px">${icon('trash', 15)}</button>
       </div>`).join('') : `<div class="empty"><b>No notifications</b>Bookings, payments and reminders land here.</div>`}</div>`;
   node.querySelector('#allread').onclick = async () => { await rpc('mark_all_read'); toast('All marked read'); rerender(); };
@@ -512,7 +529,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796381897')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796381951')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

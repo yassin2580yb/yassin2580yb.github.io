@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796381897';
-import { BUILD_ID } from './config.js?v=1796381897';
-import { can, canAny } from './perms.js?v=1796381897';
-import { penaltyModal } from './records.js?v=1796381897';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381897';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796381897';
+import { sb, state, setting, loadSettings } from './db.js?v=1796381951';
+import { BUILD_ID } from './config.js?v=1796381951';
+import { can, canAny } from './perms.js?v=1796381951';
+import { penaltyModal } from './records.js?v=1796381951';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381951';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796381951';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -818,7 +818,7 @@ export async function attendancePage() {
   const phoneOf = (id) => String((profs.map[id] || {}).phone || '').replace(/[^\d+]/g, '');
 
   const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : '<span class="badge y">No answer</span>');
-  const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : ''; };
+  const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : '<span class="tiny muted">No phone on file</span>'; };
   const row = (b, free) => {
     const p = profs.map[b.player_id] || {};
     const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at) : (b.rsvp_asked_at ? 'asked ' + rel(b.rsvp_asked_at) : 'not asked yet');
