@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796383700';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796383700';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796383700';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383700';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796383700';
+import { sb, state, setting, rpc } from './db.js?v=1796383900';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796383900';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796383900';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383900';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796383900';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -34,7 +34,7 @@ export async function home() {
   const [acc, bks] = await Promise.all([account(), myBookings()]);
   const up = bks.filter(isUpcoming).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
   const next = up[0];
-  const left = Math.max(acc.total_sessions - acc.used_sessions - acc.booked_sessions, 0);
+  const left = Math.max(acc.total_sessions - acc.used_sessions, 0);
   const owed = Math.max(Number(acc.charged) - Number(acc.paid), 0);
   const name = (state.me.full_name || 'player').split(' ')[0];
   const needAsk = !!next && next.status === 'confirmed' && !next.rsvp && new Date(next.sessions.starts_at) > new Date();
@@ -147,7 +147,7 @@ async function cancelFlow(b) {
   const soon = (new Date(s.starts_at) - Date.now()) / 3600000 < hrs;
   const ok = await confirmBox('Cancel this session?', `${s.title || 'Session'} on ${fmtDayLong(s.starts_at)} at ${fmtTime(s.starts_at)}.${soon && b.status === 'confirmed' ? ` This is inside the ${hrs}h window, so the session will still be counted.` : ' Your session credit goes back to your account.'}`, 'Cancel session', 'danger');
   if (!ok) return;
-  try { const st = await rpc('cancel_booking', { p_booking: b.id }); toast(st === 'late_cancelled' ? 'Cancelled. Inside the window, so it counts.' : 'Session cancelled.', st === 'late_cancelled' ? '' : 'good'); rerender(); }
+  try { const st = await rpc('cancel_booking', { p_booking: b.id }); toast(st === 'late_cancelled' ? 'Cancelled. Inside the window, the academy will decide.' : 'Session cancelled.', st === 'late_cancelled' ? '' : 'good'); rerender(); }
   catch (e) { toast(e.message, 'bad'); }
 }
 
@@ -530,7 +530,7 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796383700')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796383900')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

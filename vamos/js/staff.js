@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383700';
-import { BUILD_ID } from './config.js?v=1796383700';
-import { can, canAny } from './perms.js?v=1796383700';
-import { penaltyModal } from './records.js?v=1796383700';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383700';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383700';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383900';
+import { BUILD_ID } from './config.js?v=1796383900';
+import { can, canAny } from './perms.js?v=1796383900';
+import { penaltyModal } from './records.js?v=1796383900';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383900';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383900';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -20,6 +20,21 @@ async function pmap() {
   const rows = (data || []).filter((p) => !p.archived_at);
   return { rows, map: Object.fromEntries(rows.map((p) => [p.id, p])) };
 }
+
+const NOREC = 'Coach did not record attendance';
+async function pendingAttendance() {
+  const nowISO = new Date().toISOString();
+  const since = new Date(Date.now() - 60 * 864e5).toISOString();
+  const { data: bk } = await sb.from('bookings').select('player_id,session_id,sessions!inner(id,title,starts_at,ends_at,status,coach_id)').eq('status', 'confirmed').lt('sessions.ends_at', nowISO).gte('sessions.starts_at', since).eq('sessions.status', 'scheduled');
+  const rows = bk || [];
+  if (!rows.length) return [];
+  const ids = [...new Set(rows.map((r) => r.session_id))];
+  const { data: att } = await sb.from('session_attendance').select('session_id,player_id').in('session_id', ids);
+  const have = new Set((att || []).map((a) => a.session_id + ':' + a.player_id));
+  const by = {};
+  rows.filter((r) => !have.has(r.session_id + ':' + r.player_id)).forEach((r) => { (by[r.session_id] = by[r.session_id] || { s: r.sessions, n: 0 }).n++; });
+  return Object.values(by).sort((a, b) => new Date(b.s.starts_at) - new Date(a.s.starts_at));
+}
 const nameOf = (pm, id) => pm[id]?.full_name || pm[id]?.email || 'Player';
 
 function stat(label, value, unit = '', cls = '') {
@@ -27,7 +42,7 @@ function stat(label, value, unit = '', cls = '') {
 }
 const statusBadge = (s) => ({
   requested: ['y', 'Requested'], confirmed: ['g', 'Confirmed'], attended: ['b', 'Attended'], cancelled: ['n', 'Cancelled'],
-  late_cancelled: ['r', 'Late cancel'], rejected: ['r', 'Rejected'], no_show: ['r', 'No show'],
+  late_cancelled: ['r', 'Late cancel, decide'], rejected: ['r', 'Rejected'], no_show: ['r', 'No show'],
   pending: ['y', 'Pending'], active: ['g', 'Active'], suspended: ['r', 'Suspended'],
 }[s] || ['n', s || '']);
 
@@ -70,6 +85,11 @@ export async function dash() {
       <p class="tiny muted" style="margin:12px 0 0">Sessions you coached × your rate per session. The academy payroll uses these same figures.</p>
     </div>` : '';
 
+  const waitAtt = await pendingAttendance();
+  const lcSince = new Date(Date.now() - 30 * 864e5).toISOString();
+  const { data: lcRows } = await sb.from('bookings').select('player_id,session_id,sessions!inner(title,starts_at)').eq('status', 'late_cancelled').gte('sessions.starts_at', lcSince);
+  const lateC = lcRows || [];
+  const attCard = waitAtt.length ? `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.45)"><div class="between" style="margin-bottom:10px"><h3 style="margin:0;color:#ffb3b3">Waiting for attendance (${waitAtt.length})</h3><span class="tiny muted">${NOREC}</span></div><div class="list">${waitAtt.slice(0, 8).map((x) => `<div class="item"><div class="body"><b>${esc(x.s.title)}</b><span>${esc(fmtDay(x.s.starts_at))} · ${esc(fmtTime(x.s.starts_at))} · ${x.n} player${x.n === 1 ? '' : 's'} not marked${x.s.coach_id ? ' · ' + esc(nameOf(profs.map, x.s.coach_id)) : ''}</span></div><a class="btn xs ghost" href="#/staff/session/${x.s.id}">Mark now</a></div>`).join('')}</div></div>` : '';
   const node = document.createElement('div');
   node.innerHTML = `
     ${notifyCardHTML()}
@@ -80,6 +100,8 @@ export async function dash() {
       ${stat('Outstanding', money(owed), 'EGP')}
     </div>
     ${earningsCard}
+    ${attCard}
+    ${lateC.length ? `<div class="card" style="margin-top:16px;border-color:rgba(255,190,92,.45)"><div class="between" style="margin-bottom:10px"><h3 style="margin:0;color:#ffcb85">Late cancellation, decide (${lateC.length})</h3><span class="tiny muted">Not counted as used. Apply a penalty or not.</span></div><div class="list">${lateC.slice(0, 8).map((x) => `<div class="item"><div class="body"><b>${esc(nameOf(profs.map, x.player_id))}</b><span>${esc(x.sessions.title)} · ${esc(fmtDay(x.sessions.starts_at))} · ${esc(fmtTime(x.sessions.starts_at))}</span></div><a class="btn xs ghost" href="#/staff/player-attendance?p=${x.player_id}">Review</a></div>`).join('')}</div></div>` : ''}
     <div class="grid2" style="margin-top:16px">
       <div class="card">
         <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Open schedule</a></div>
@@ -240,7 +262,8 @@ async function sessionPlayers(sessionId, s) {
       const [c, l] = statusBadge(b.status);
       const a = attM[b.player_id];
       const said = b.rsvp === 'yes' ? 'Said: coming' : b.rsvp === 'no' ? 'Said: not coming' : 'Said: no answer';
-      const coach = a ? `Coach: ${ATTL2[a.status] || a.status}${a.marked_by ? ' (' + nameOf(map, a.marked_by) + ')' : ''}` : 'Coach: not marked';
+      const ended = new Date(s.ends_at || s.starts_at).getTime() < Date.now();
+      const coach = a ? `Coach: ${ATTL2[a.status] || a.status}${a.marked_by ? ' (' + nameOf(map, a.marked_by) + ')' : ''}` : (ended && b.status === 'confirmed' ? `<b style="color:#ffb3b3">${NOREC}</b>` : 'Coach: not marked yet');
       const flag = a && a.status === 'no_show' && b.rsvp === 'yes' ? ' · confirmed but did not come' : '';
       return `<div class="item"><div class="body"><b>${esc(nameOf(map, b.player_id))}</b><span>${esc(map[b.player_id]?.phone || '')}</span><span class="tiny muted" style="display:block">${said} · ${coach}${flag}</span></div><span class="badge ${c}">${l}</span></div>`;
     }).join('') : `<div class="empty"><b>Nobody booked yet</b></div>`;
@@ -261,7 +284,7 @@ async function sessionPlayers(sessionId, s) {
     const booked = new Set(all.filter((b) => ['requested', 'confirmed', 'attended'].includes(b.status)).map((b) => b.player_id));
     const hits = (av || []).filter((r) => r.status === 'active' && `${r.full_name || ''} ${r.phone || ''} ${r.email || ''}`.toLowerCase().includes(q)).slice(0, 8);
     pr.innerHTML = hits.length ? hits.map((r) => {
-      const left = Math.max(Number(r.total_sessions) - Number(r.used_sessions) - Number(r.booked_sessions), 0);
+      const left = Math.max(Number(r.total_sessions) - Number(r.used_sessions), 0);
       const isIn = booked.has(r.player_id);
       return `<div class="item"><div class="body"><b>${esc(r.full_name || r.email)}</b><span>${esc(r.phone || r.email || '')} · ${r.total_sessions} total, ${r.used_sessions} used, ${left} left</span></div>
         ${isIn ? '<span class="badge g">Booked</span>' : left <= 0 ? '<span class="badge r">No sessions left</span>' : `<button class="btn xs lime" data-add="${r.player_id}">Add</button>`}</div>`;
@@ -272,7 +295,6 @@ async function sessionPlayers(sessionId, s) {
         const { error } = await sb.rpc('staff_book_player', { p_session: sessionId, p_player: b.dataset.add });
         if (error) { toast(error.message, 'bad'); b.disabled = false; return; }
         toast('Player booked and notified', 'good');
-        const r = accs[b.dataset.add]; if (r) r.booked_sessions = Number(r.booked_sessions) + 1;
         await load(); draw();
       };
     });
@@ -380,7 +402,7 @@ export async function playersPage() {
     lst.innerHTML = rows.length ? rows.map((p) => {
       const a = acc[p.id] || {};
       const owed = Math.max(Number(a.charged || 0) - Number(a.paid || 0), 0);
-      const left = Math.max(Number(a.total_sessions || 0) - Number(a.used_sessions || 0) - Number(a.booked_sessions || 0), 0);
+      const left = Math.max(Number(a.total_sessions || 0) - Number(a.used_sessions || 0), 0);
       const [c, l] = statusBadge(p.status);
       return `<div class="item">
         <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
@@ -756,7 +778,7 @@ export async function settingsPage() {
         <h3 style="margin:0 0 4px">How it works</h3>
         <div class="col" style="gap:12px;margin-top:12px;font-size:13.5px;color:var(--dim);line-height:1.55">
           <div><b style="color:var(--txt)">Auto-confirm off</b> — a booking arrives as a request and you confirm it. Turn it on and every booking is confirmed instantly until the session is full.</div>
-          <div><b style="color:var(--txt)">Sessions left</b> — every booking uses one session from the player's package. When they run out they cannot book unless drop-in is allowed.</div>
+          <div><b style="color:var(--txt)">Sessions left</b> — total minus used. A session is used only when the coach records the player as attended, or when you apply a penalty. Booking, no-shows and late cancellations never deduct on their own.</div>
           <div><b style="color:var(--txt)">Cancellation window</b> — inside this window a cancel still counts as used. Outside it, the session goes back.</div>
           <div><b style="color:var(--txt)">Payments</b> — players report an InstaPay transfer, you confirm it in Payments. Confirming updates their balance and notifies them.</div>
         </div>
@@ -884,7 +906,7 @@ export async function attendancePage() {
 
   const ATTL = { present: ['Attended', '#7be3a1'], late: ['Attended late', '#7be3a1'], no_show: ['No-show', '#ff9b9b'], excused: ['Excused', '#cbd5e1'] };
   const coachLine = (a, b) => {
-    if (!a) return '<span class="muted">Coach record: not marked yet</span>';
+    if (!a) { const se = list.find((x) => x.id === b.session_id); return se && new Date(se.ends_at || se.starts_at).getTime() < Date.now() ? `<b style="color:#ffb3b3">${NOREC}</b>` : '<span class="muted">Coach record: not marked yet</span>'; }
     const [l, c] = ATTL[a.status] || [a.status, '#cbd5e1'];
     const flag = a.status === 'no_show' && b && b.rsvp === 'yes' ? ' <b style="color:#ffb3b3">· said coming, did not come</b>' : '';
     return `<span class="muted">Coach record:</span> <b style="color:${c}">${l}</b>${a.marked_by ? ' <span class="muted">by ' + esc(nameOf(profs.map, a.marked_by)) + '</span>' : ''}${flag}`;
@@ -1005,7 +1027,7 @@ export async function playerAttendancePage() {
   const node = document.createElement('div');
   let sel = (location.hash.split('?')[1] || '').match(/p=([0-9a-f-]+)/)?.[1] || '';
   let from = '', to = '';
-  const LBL = { attended: ['Attended', 'g'], no_show: ['No-show', 'r'], late_cancelled: ['Late cancel', 'y'], cancelled: ['Cancelled / excused', 'n'], rejected: ['Rejected', 'n'], requested: ['Requested', 'n'], confirmed: ['Booked', 'n'] };
+  const LBL = { attended: ['Attended', 'g'], no_show: ['No-show', 'r'], late_cancelled: ['Late cancellation, decide', 'y'], cancelled: ['Cancelled / excused', 'n'], rejected: ['Rejected', 'n'], requested: ['Requested', 'n'], confirmed: ['Booked', 'n'] };
   const shell = () => {
     node.innerHTML = `<div class="card"><label class="field"><span>Player</span><input class="inp" id="q" placeholder="Search a player by name or phone" autocomplete="off"></label><div class="list" id="hits"></div></div><div id="out"></div>`;
     node.querySelector('#q').addEventListener('input', hits);
@@ -1046,7 +1068,7 @@ export async function playerAttendancePage() {
     const unmarked = rows.filter((r) => r.st === 'confirmed' && r.past && !r.a).length;
     const upcoming = rows.filter((r) => ['confirmed', 'requested'].includes(r.st) && !r.past).length;
     const ghost = rows.filter((r) => r.rsvp === 'yes' && r.st === 'no_show').length;
-    const left = Math.max(Number(p.total_sessions || 0) - Number(p.used_sessions || 0) - Number(p.booked_sessions || 0), 0);
+    const left = Math.max(Number(p.total_sessions || 0) - Number(p.used_sessions || 0), 0);
     const tile = (l, v, cls = '') => `<div class="stat ${cls}"><div class="lb">${l}</div><div class="v">${v}</div></div>`;
     out.innerHTML = `
       <div class="card" style="margin-top:14px">
@@ -1062,10 +1084,10 @@ export async function playerAttendancePage() {
         <div class="grid4" style="margin-top:12px">
           ${tile('Attended', n('attended'))}${tile('No-shows', n('no_show'))}${tile('Cancelled / excused', n('cancelled'))}${tile('Late cancellations', n('late_cancelled'))}
         </div>
-        <div class="tiny muted" style="margin-top:8px">Counts come from the coach's attendance record (the player's yes/no answer is shown per session but never counted). Also in this period: ${ghost} said coming but did not come, ${upcoming} upcoming, ${unmarked} past and not marked yet (these count as used until staff marks or cancels them), ${n('rejected')} rejected.</div>
+        <div class="tiny muted" style="margin-top:8px">Counts come from the coach's attendance record, penalties are applied only by you (the player's yes/no answer is shown per session but never counted). Also in this period: ${ghost} said coming but did not come, ${upcoming} upcoming, ${unmarked} past without a coach record (they do NOT count as used until attendance is recorded), ${n('rejected')} rejected.</div>
       </div>
       <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Sessions</h3><div class="list">${rows.length ? rows.map((r) => {
-        const [l, c] = r.st === 'confirmed' && r.past ? ['Not marked', 'y'] : (LBL[r.st] || [r.st, 'n']);
+        const [l, c] = r.st === 'confirmed' && r.past && !r.a ? ['No coach record', 'r'] : (LBL[r.st] || [r.st, 'n']);
         const said = r.rsvp === 'yes' ? 'said coming' : r.rsvp === 'no' ? 'said not coming' : 'no answer';
         const by = r.a && r.a.marked_by ? ' by ' + esc(nameOf(map, r.a.marked_by)) : '';
         return `<div class="item"><div class="body"><b>${esc(r.sessions.title || 'Session')}</b><span>${esc(fmtDay(r.sessions.starts_at))} · ${esc(fmtTime(r.sessions.starts_at))}</span><span class="tiny muted" style="display:block">Player ${said} · Coach record: ${r.a ? esc(({ present: 'attended', late: 'attended late', no_show: 'no-show', excused: 'excused' })[r.a.status] || r.a.status) + by : 'none'}</span></div><span class="badge ${c}">${l}</span></div>`;
