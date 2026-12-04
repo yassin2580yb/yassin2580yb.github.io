@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796383300';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796383300';
-import * as P from './player.js?v=1796383300';
-import * as S from './staff.js?v=1796383300';
-import { landing } from './landing.js?v=1796383300';
-import { login, signup, pending } from './auth.js?v=1796383300';
-import { welcome } from './onboard.js?v=1796383300';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796383300';
-import { detect, foreground } from './push.js?v=1796383300';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796383300';
-import * as T from './team.js?v=1796383300';
-import * as C from './coach.js?v=1796383300';
-import { playerDetail } from './records.js?v=1796383300';
-import { setPasswordPage } from './auth.js?v=1796383300';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796383400';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796383400';
+import * as P from './player.js?v=1796383400';
+import * as S from './staff.js?v=1796383400';
+import { landing } from './landing.js?v=1796383400';
+import { login, signup, pending } from './auth.js?v=1796383400';
+import { welcome } from './onboard.js?v=1796383400';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796383400';
+import { detect, foreground } from './push.js?v=1796383400';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796383400';
+import * as T from './team.js?v=1796383400';
+import * as C from './coach.js?v=1796383400';
+import { playerDetail } from './records.js?v=1796383400';
+import { setPasswordPage } from './auth.js?v=1796383400';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
