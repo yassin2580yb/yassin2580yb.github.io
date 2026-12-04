@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796381833';
-import { BUILD_ID } from './config.js?v=1796381833';
-import { can, canAny } from './perms.js?v=1796381833';
-import { penaltyModal } from './records.js?v=1796381833';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381833';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796381833';
+import { sb, state, setting, loadSettings } from './db.js?v=1796381897';
+import { BUILD_ID } from './config.js?v=1796381897';
+import { can, canAny } from './perms.js?v=1796381897';
+import { penaltyModal } from './records.js?v=1796381897';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796381897';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796381897';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -790,9 +790,10 @@ export async function payrollPage() {
 /* ========================================================== confirmations */
 export async function attendancePage() {
   const start = cairoISO(todayStr(), '00:00');
-  const end = new Date(new Date(start).getTime() + 8 * 864e5).toISOString();
+  const HORIZON = 30;
+  const end = new Date(new Date(start).getTime() + HORIZON * 864e5).toISOString();
   const [ses, profs] = await Promise.all([
-    sb.from('v_sessions').select('*').gte('starts_at', start).lt('starts_at', end).order('starts_at').limit(400),
+    sb.from('v_sessions').select('*').gte('starts_at', start).lt('starts_at', end).order('starts_at').limit(800),
     pmap(),
   ]);
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
@@ -808,9 +809,12 @@ export async function attendancePage() {
     const rows = (bySes[s.id] || []).slice().sort((a, b) => rank(a) - rank(b) || nameOf(profs.map, a.player_id).localeCompare(nameOf(profs.map, b.player_id)));
     return { s, rows, coming: rows.filter((b) => b.rsvp === 'yes'), no: rows.filter((b) => b.rsvp === 'no'), waiting: rows.filter((b) => !b.rsvp) };
   }).filter((x) => x.rows.length);
-  const notComing = [];
-  sessions.forEach((x) => x.no.forEach((b) => notComing.push({ b, s: x.s })));
-  const tot = (k) => sessions.reduce((a, x) => a + x[k].length, 0);
+  const byDay = {};
+  sessions.forEach((x) => { const k = dayKey(x.s.starts_at); (byDay[k] = byDay[k] || []).push(x); });
+  const days = [];
+  for (let i = 0; i < HORIZON; i++) days.push(new Date(new Date(start).getTime() + i * 864e5));
+  const dayKeys = days.map((d) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
+  let active = dayKeys[0];
   const phoneOf = (id) => String((profs.map[id] || {}).phone || '').replace(/[^\d+]/g, '');
 
   const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : '<span class="badge y">No answer</span>');
@@ -829,26 +833,46 @@ export async function attendancePage() {
 
   const node = document.createElement('div');
   const draw = () => {
+    const todays = byDay[active] || [];
+    const sum = (k) => todays.reduce((a, x) => a + x[k].length, 0);
+    const calls = [];
+    todays.forEach((x) => x.no.forEach((b) => calls.push({ b, s: x.s })));
+    const idx = dayKeys.indexOf(active);
     node.innerHTML = `
-      <div class="grid4" style="margin-bottom:16px">
-        ${stat('Coming', tot('coming'))}
-        ${stat('Not coming', tot('no'), '', tot('no') ? 'acc' : '')}
-        ${stat('No answer', tot('waiting'))}
-        ${stat('Sessions', sessions.length)}
+      <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:10px">
+        <div class="row" style="gap:8px;align-items:center">
+          <button class="btn xs ghost" id="prev" ${idx <= 0 ? 'disabled' : ''}>‹</button>
+          <div><div class="disp" style="font-size:22px;line-height:1">${esc(fmtDayLong(cairoISO(active, '12:00')))}</div>
+          <div class="tiny muted">${todays.length} session${todays.length === 1 ? '' : 's'}${todays.length ? ' · ' + todays.map((x) => x.s.coach_name || 'No coach').filter((v, i, a) => a.indexOf(v) === i).join(', ') : ''}</div></div>
+          <button class="btn xs ghost" id="next" ${idx >= dayKeys.length - 1 ? 'disabled' : ''}>›</button>
+        </div>
+        <label class="row" style="gap:8px;align-items:center"><span class="tiny muted">Jump to</span>
+          <input class="inp" id="jump" type="date" value="${active}" min="${dayKeys[0]}" max="${dayKeys[dayKeys.length - 1]}" style="width:auto"></label>
       </div>
-      ${notComing.length ? `<div class="card" style="margin-bottom:16px;border-color:rgba(255,92,92,.4);background:linear-gradient(180deg,rgba(255,92,92,.08),rgba(255,92,92,.02))">
-        <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Needs a call (${notComing.length})</h3><span class="tiny muted">Said they are not coming</span></div>
-        <div class="list">${notComing.map(({ b, s }) => `<div class="item">
-          <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
-          <div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(s.title)} · ${dow(s.starts_at)} ${hhmm12(s.starts_at)} · ${esc((profs.map[b.player_id] || {}).phone || 'no phone')}</span></div>
+      <div class="daystrip" id="days" style="margin-bottom:16px">${days.map((d, i) => {
+        const k = dayKeys[i];
+        const n = (byDay[k] || []).length;
+        return `<button data-d="${k}" class="${k === active ? 'on' : ''}"><span>${dow(d.toISOString())}</span><b>${dnum(d.toISOString())}</b><span>${n ? n + ' ses' : dmon(d.toISOString())}</span></button>`;
+      }).join('')}</div>
+      <div class="grid4" style="margin-bottom:16px">
+        ${stat('Sessions', todays.length)}
+        ${stat('Coming', sum('coming'))}
+        ${stat('Not coming', sum('no'), '', sum('no') ? 'acc' : '')}
+        ${stat('No answer', sum('waiting'))}
+      </div>
+      ${calls.length ? `<div class="card" style="margin-bottom:16px;border-color:rgba(255,92,92,.4);background:linear-gradient(180deg,rgba(255,92,92,.08),rgba(255,92,92,.02))">
+        <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Needs a call (${calls.length})</h3><span class="tiny muted">Said they are not coming</span></div>
+        <div class="list">${calls.map(({ b, s }) => `<div class="item">
+          <div class="date"><b>${hhmm12(s.starts_at).replace(/\s?[AP]M/, '')}</b><span>${hhmm12(s.starts_at).replace(/[\d: ]/g, '')}</span></div>
+          <div class="body"><b>${esc(nameOf(profs.map, b.player_id))}</b><span>${esc(s.title)} · ${esc(hhmm12(s.starts_at))} · ${esc(s.coach_name || 'No coach')} · ${esc((profs.map[b.player_id] || {}).phone || 'no phone')}</span></div>
           <div class="row" style="gap:6px;flex-wrap:wrap">${callBtn(b)}<button class="btn xs ghost" data-free="${b.id}">Free the spot</button></div></div>`).join('')}</div>
       </div>` : ''}
-      ${sessions.length ? sessions.map((x) => `<div class="card" style="margin-bottom:14px">
+      ${todays.length ? todays.map((x) => `<div class="card" style="margin-bottom:14px">
         <div class="between" style="align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px">
           <div>
-            <div class="kicker">${esc(dow(x.s.starts_at))} ${dnum(x.s.starts_at)} ${esc(dmon(x.s.starts_at))} · ${esc(hhmm12(x.s.starts_at))}</div>
+            <div class="kicker">${esc(hhmm12(x.s.starts_at))}${x.s.court_name ? ' · ' + esc(x.s.court_name) : ''}</div>
             <h3 style="margin:8px 0 2px">${esc(x.s.title)}</h3>
-            <div class="tiny muted">${esc(x.s.coach_name || 'No coach')}${x.s.court_name ? ' · ' + esc(x.s.court_name) : ''} · ${x.rows.length} booked</div>
+            <div class="tiny muted">${esc(x.s.coach_name || 'No coach')} · ${x.rows.length} booked</div>
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <span class="badge g">${x.coming.length} coming</span>
@@ -861,7 +885,13 @@ export async function attendancePage() {
           ${group('Not coming', x.no, true)}
           ${group('No answer', x.waiting, false)}
         </div>
-      </div>`).join('') : `<div class="empty"><b>No booked sessions</b>Sessions in the next 8 days show up here once players book.</div>`}`;
+      </div>`).join('') : `<div class="empty"><b>Nothing booked on this day</b>${todays.length ? '' : 'Pick another day above.'}</div>`}`;
+
+    node.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { active = b.dataset.d; draw(); }; });
+    const prev = node.querySelector('#prev'); if (prev) prev.onclick = () => { if (idx > 0) { active = dayKeys[idx - 1]; draw(); } };
+    const next = node.querySelector('#next'); if (next) next.onclick = () => { if (idx < dayKeys.length - 1) { active = dayKeys[idx + 1]; draw(); } };
+    const jump = node.querySelector('#jump');
+    if (jump) jump.onchange = () => { if (dayKeys.includes(jump.value)) { active = jump.value; draw(); } else toast('Only the next 30 days are loaded here.', 'bad'); };
     node.querySelectorAll('[data-free]').forEach((btn) => {
       btn.onclick = async () => {
         const bk = bks.find((x) => x.id === btn.dataset.free);
@@ -877,5 +907,5 @@ export async function attendancePage() {
     });
   };
   draw();
-  return { title: 'Confirmations', sub: 'Who is coming, who is not, who has not answered', node };
+  return { title: 'Confirmations', sub: 'Coming, not coming, no answer, day by day', node };
 }
