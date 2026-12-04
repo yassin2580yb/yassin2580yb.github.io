@@ -35,7 +35,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const BUILD = "1796383500";
+const BUILD = "1796383600";
 const CACHE = "vamos-shell-" + BUILD;
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {

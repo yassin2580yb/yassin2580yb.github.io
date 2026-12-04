@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383500';
-import { BUILD_ID } from './config.js?v=1796383500';
-import { can, canAny } from './perms.js?v=1796383500';
-import { penaltyModal } from './records.js?v=1796383500';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383500';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383500';
+import { sb, state, setting, loadSettings } from './db.js?v=1796383600';
+import { BUILD_ID } from './config.js?v=1796383600';
+import { can, canAny } from './perms.js?v=1796383600';
+import { penaltyModal } from './records.js?v=1796383600';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383600';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383600';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -162,7 +162,7 @@ export async function sessionsPage() {
         toast('Session cancelled, players notified', 'good'); refresh();
       };
     });
-    box.querySelectorAll('[data-bookings]').forEach((b) => { b.onclick = () => sessionPlayers(b.dataset.bookings, list.find((s) => s.id === b.dataset.bookings)); });
+    box.querySelectorAll('[data-bookings]').forEach((b) => { b.onclick = () => { if (!can('bookings.manage') && can('attendance.mark')) { location.hash = '#/staff/session/' + b.dataset.bookings; return; } sessionPlayers(b.dataset.bookings, list.find((s) => s.id === b.dataset.bookings)); }; });
   };
   node.querySelector('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; active = b.dataset.d; draw(); };
   const newBtn = node.querySelector('#new');
