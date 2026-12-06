@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796650000';
-import { BUILD_ID } from './config.js?v=1796650000';
-import { can, canAny } from './perms.js?v=1796650000';
-import { penaltyModal } from './records.js?v=1796650000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796650000';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796650000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796650000';
+import { sb, state, setting, loadSettings } from './db.js?v=1796655000';
+import { BUILD_ID } from './config.js?v=1796655000';
+import { can, canAny } from './perms.js?v=1796655000';
+import { penaltyModal } from './records.js?v=1796655000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796655000';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796655000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796655000';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -165,10 +165,11 @@ export async function sessionsPage() {
     box.innerHTML = `<div class="list">${items.map((s) => `
       <div class="item">
         <div class="date"><b>${hmparts(s.starts_at).t}</b><span>${hmparts(s.starts_at).ap}</span></div>
-        <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted" style="display:block">${esc([(s.coach_id && s.coach_id !== uid()) ? (s.coach_name || 'No coach') : '', s.court_name || '', s.booked + '/' + s.capacity + ' booked', s.level || ''].filter(Boolean).join(' · '))}</span></div>
+        <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc((namesBySes[s.id] || []).join(', ') || 'No players booked')}</span><span class="tiny muted" style="display:block">${esc([(s.coach_id && s.coach_id !== uid()) ? (s.coach_name || 'No coach') : '', s.court_name || '', s.booked + '/' + s.capacity + ' booked', s.level || ''].filter(Boolean).join(' · '))}</span><div class="tagrow" style="margin-top:6px"><span class="badge ${s.visibility === 'public' ? 'g' : 'n'}">${s.visibility === 'public' ? 'Public slot' : 'Private'}</span></div></div>
         <div class="acts">
           ${canManageSessions ? `<button class="btn xs ghost" data-edit="${s.id}">Edit</button>` : ''}
           <button class="btn xs ghost" data-bookings="${s.id}">Players</button>
+          ${can('bookings.manage') && s.visibility !== 'public' ? `<button class="btn xs ghost" data-invite="${s.id}">Invite</button>` : ''}
           ${canManageSessions ? `<button class="btn xs danger" data-cancel="${s.id}">Cancel</button>` : ''}
         </div></div>`).join('')}</div>`;
     box.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => sessionModal(list.find((s) => s.id === b.dataset.edit), { coaches, courts: courts.data || [] }); });
@@ -181,6 +182,7 @@ export async function sessionsPage() {
         toast('Session cancelled, players notified', 'good'); refresh();
       };
     });
+    box.querySelectorAll('[data-invite]').forEach((b) => { b.onclick = () => inviteModal(list.find((s) => s.id === b.dataset.invite)); });
     box.querySelectorAll('[data-bookings]').forEach((b) => { b.onclick = () => { if (!can('bookings.manage') && can('attendance.mark')) { location.hash = '#/staff/session/' + b.dataset.bookings; return; } sessionPlayers(b.dataset.bookings, list.find((s) => s.id === b.dataset.bookings)); }; });
   };
   node.querySelector('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; active = b.dataset.d; draw(); };
@@ -207,6 +209,7 @@ function sessionModal(s, { coaches, courts, day }) {
         <label class="field"><span>Level</span><input class="inp" id="lv" value="${esc(s?.level || '')}" placeholder="Beginner / Intermediate / All"></label>
         <label class="field"><span>Coach</span><select class="inp" id="co"><option value="">No coach</option>${coaches.map((c) => `<option value="${c.id}" ${s?.coach_id === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
         <label class="field"><span>Court</span><select class="inp" id="ct"><option value="">No court</option>${courts.map((c) => `<option value="${c.id}" ${s?.court_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>Who sees it</span><select class="inp" id="vi"><option value="private" ${s?.visibility === 'public' ? '' : 'selected'}>Invited players only</option><option value="public" ${s?.visibility === 'public' ? 'selected' : ''}>Public free slot (anyone can book)</option></select></label>
         ${s ? '' : `<label class="field"><span>Repeat weekly</span><select class="inp" id="wk">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n === 1 ? 'Once only' : n + ' weeks'}</option>`).join('')}</select></label>`}
       </div>
       <label class="field"><span>Notes (internal)</span><input class="inp" id="no" value="${esc(s?.notes || '')}"></label>`,
@@ -218,7 +221,7 @@ function sessionModal(s, { coaches, courts, day }) {
         const base = {
           title: v('ti').trim() || 'Session', kind: v('ki'), level: v('lv').trim() || null,
           starts_at: starts, ends_at: ends, coach_id: v('co') || null, court_id: v('ct') || null,
-          capacity: Number(v('ca')) || 4, notes: v('no').trim() || null,
+          capacity: Number(v('ca')) || 4, notes: v('no').trim() || null, visibility: v('vi') || 'private',
         };
         if (s) {
           const { error } = await sb.from('sessions').update(base).eq('id', s.id);
@@ -236,6 +239,36 @@ function sessionModal(s, { coaches, courts, day }) {
           toast(weeks > 1 ? `${weeks} sessions created` : 'Session created', 'good');
         }
         refresh();
+      },
+    }],
+  });
+}
+
+async function inviteModal(s) {
+  const [{ data: invs }, profs] = await Promise.all([
+    sb.from('session_invites').select('player_id').eq('session_id', s.id),
+    pmap(),
+  ]);
+  const has = new Set((invs || []).map((i) => i.player_id));
+  const players = profs.rows.filter((p) => p.role === 'player' && p.status === 'active');
+  openModal({
+    title: 'Invite players',
+    hint: `${esc(s.title)} · ${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)}. Invited players see it in their app and can confirm; nobody else can see or book it.`,
+    body: players.length ? `<div class="list">${players.map((p) => `
+      <label class="item" style="cursor:pointer"><div class="body"><b>${esc(p.full_name || p.email || 'Player')}</b><span>${esc(p.level || 'No level set')}</span></div>
+      <input type="checkbox" data-p="${p.id}" ${has.has(p.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:#d4f000"></label>`).join('')}</div>`
+      : '<div class="empty"><b>No active players</b></div>',
+    actions: [{ label: 'Close', cls: 'ghost' }, {
+      label: 'Save invites', cls: 'lime', onClick: async (node) => {
+        const pick = [...node.querySelectorAll('[data-p]')].filter((c) => c.checked).map((c) => c.dataset.p);
+        const add = pick.filter((id) => !has.has(id));
+        const drop = [...has].filter((id) => !pick.includes(id));
+        try {
+          if (add.length) await sb.rpc('invite_players', { p_session: s.id, p_players: add });
+          for (const id of drop) await sb.rpc('uninvite_player', { p_session: s.id, p_player: id });
+          toast(add.length ? `${add.length} player${add.length === 1 ? '' : 's'} invited` : 'Invites updated', 'good');
+          refresh();
+        } catch (e) { toast(e.message, 'bad'); return false; }
       },
     }],
   });

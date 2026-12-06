@@ -1,9 +1,9 @@
-import { sb, state, setting, rpc } from './db.js?v=1796650000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796650000';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796650000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796650000';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796650000';
-import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796650000';
+import { sb, state, setting, rpc } from './db.js?v=1796655000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796655000';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796655000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796655000';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796655000';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796655000';
 
 const uid = () => state.session.user.id;
 
@@ -156,7 +156,7 @@ function rerender() { window.dispatchEvent(new CustomEvent('vamos-refresh')); }
 
 /* ---------------------------------------------------------------- slots */
 export async function slots() {
-  const { data: sess } = await sb.from('v_sessions').select('*').eq('status', 'scheduled').gte('starts_at', new Date().toISOString()).order('starts_at').limit(200);
+  const { data: sess } = await sb.from('v_sessions').select('*').eq('status', 'scheduled').eq('visibility', 'public').gte('starts_at', new Date().toISOString()).order('starts_at').limit(200);
   const list = (sess || []).filter((s) => !s.coach_blocked);
   const days = [...new Set(list.map((s) => dayKey(s.starts_at)))].slice(0, 14);
   let active = days[0] || dayKey(new Date().toISOString());
@@ -206,6 +206,14 @@ export async function sessions(params) {
     sb.from('session_attendance').select('*').eq('player_id', uid()),
   ]);
   const att = Object.fromEntries((attRows.data || []).map((a) => [a.session_id, a]));
+  // sessions the academy opened for this player only
+  const { data: invRows } = await sb.from('session_invites').select('session_id');
+  const invIds = (invRows || []).map((i) => i.session_id);
+  let invited = [];
+  if (invIds.length) {
+    const { data: invs } = await sb.from('v_sessions').select('*').in('id', invIds).eq('status', 'scheduled').gte('starts_at', new Date().toISOString()).order('starts_at');
+    invited = (invs || []).filter((sv) => !bks.some((b) => b.session_id === sv.id && ['requested', 'confirmed', 'attended'].includes(b.status)));
+  }
   const up = bks.filter((b) => isUpcoming(b) && !att[b.session_id]).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
   const past = bks.filter((b) => !up.includes(b)).sort((a, b) => new Date(b.sessions?.starts_at || 0) - new Date(a.sessions?.starts_at || 0));
   let tab = 'up';
@@ -248,10 +256,20 @@ export async function sessions(params) {
       </div></div>`;
   }).join('');
 
+  const inviteCards = () => (tab !== 'up' ? '' : invited.map((sv) => `
+    <div class="card" style="margin-bottom:14px">
+      <span class="kicker">Invitation · ${esc(fmtDayLong(sv.starts_at))} · ${fmtTime(sv.starts_at)}</span>
+      <h3 style="margin:8px 0 6px">${esc(sv.title || 'Session')}</h3>
+      <p class="hint" style="margin:0">The academy opened this session for you${sv.coach_name ? ` with ${esc(sv.coach_name)}` : ''}. Confirm and it goes on your schedule.</p>
+      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn lime" data-accept="${sv.id}">Confirm my place</button>
+      </div></div>`).join(''));
+
   const draw = () => {
     const rows = tab === 'up' ? up : past;
     node.innerHTML = `
       ${tab === 'up' ? quick() : ''}
+      ${tab === 'up' ? inviteCards() : ''}
       ${tab === 'up' ? offerCards() : ''}
       <div class="tabs"><button data-t="up" class="${tab === 'up' ? 'on' : ''}">Upcoming (${up.length})</button><button data-t="past" class="${tab === 'past' ? 'on' : ''}">History (${past.length})</button></div>
       <div class="list">${rows.length ? rows.map((b) => {
@@ -268,6 +286,13 @@ export async function sessions(params) {
             ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) && !(b.rsvp_ask_count >= 2 && !b.rsvp) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
           </div></div>`;
       }).join('') : `<div class="empty"><b>Nothing here</b>${tab === 'up' ? 'Book a slot to get started.' : 'Your finished sessions will show here.'}</div>`}</div>`;
+    node.querySelectorAll('[data-accept]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Confirming…';
+        try { await sb.rpc('book_session', { p_session: b.dataset.accept }); toast(setting('auto_confirm') === 'true' ? 'Your place is confirmed.' : 'Request sent. Waiting for the academy.', 'good'); rerender(); }
+        catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Confirm my place'; }
+      };
+    });
     node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
     node.querySelectorAll('[data-cancel]').forEach((b) => { b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.cancel); if (bk) cancelFlow(bk); }; });
     node.querySelectorAll('[data-rsvp]').forEach((b) => {
@@ -615,7 +640,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796650000')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796655000')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }
