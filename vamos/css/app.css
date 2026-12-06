@@ -615,3 +615,4 @@ html[data-theme="light"] .sc button.on{background:rgba(95,125,0,.12);border-colo
 .dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.13);display:block}
 html[data-theme="light"] .dots i{background:rgba(12,24,38,.13)}
 .dots i.on{background:var(--lime)}
+html[data-theme="light"] .dots i.on{background:var(--lime)}

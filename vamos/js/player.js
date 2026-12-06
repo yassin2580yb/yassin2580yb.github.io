@@ -1,9 +1,9 @@
-import { sb, state, setting, rpc } from './db.js?v=1796655000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796655000';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796655000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796655000';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796655000';
-import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796655000';
+import { sb, state, setting, rpc } from './db.js?v=1796660000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796660000';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796660000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796660000';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796660000';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796660000';
 
 const uid = () => state.session.user.id;
 
@@ -258,8 +258,9 @@ export async function sessions(params) {
 
   const inviteCards = () => (tab !== 'up' ? '' : invited.map((sv) => `
     <div class="card" style="margin-bottom:14px">
-      <span class="kicker">Invitation · ${esc(fmtDayLong(sv.starts_at))} · ${fmtTime(sv.starts_at)}</span>
-      <h3 style="margin:8px 0 6px">${esc(sv.title || 'Session')}</h3>
+      <span class="kicker">Invitation</span>
+      <h3 style="margin:8px 0 2px">${esc(sv.title || 'Session')}</h3>
+      <div class="small muted">${esc(fmtDayLong(sv.starts_at))} · ${fmtTime(sv.starts_at)}</div>
       <p class="hint" style="margin:0">The academy opened this session for you${sv.coach_name ? ` with ${esc(sv.coach_name)}` : ''}. Confirm and it goes on your schedule.</p>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn lime" data-accept="${sv.id}">Confirm my place</button>
@@ -480,7 +481,7 @@ export async function progress() {
         </div>
       </div>
       ${scorecard(latest.skills)}
-      ${latest.summary ? `<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">What happened</div><p style="margin:0;line-height:1.65;font-size:14.5px;color:#dbe4ee">${esc(latest.summary)}</p></div>` : ''}
+      ${latest.summary ? `<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">What happened</div><p style="margin:0;line-height:1.65;font-size:14.5px;color:var(--txt)">${esc(latest.summary)}</p></div>` : ''}
       ${latest.focus_next ? `<div style="margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(212,240,0,.07);border:1px solid rgba(212,240,0,.22)"><div class="tiny" style="text-transform:uppercase;letter-spacing:.14em;color:var(--lime);margin-bottom:6px">Focus next</div><p style="margin:0;line-height:1.6;font-size:14.5px">${esc(latest.focus_next)}</p></div>` : ''}
       ${latest.strengths ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Strengths</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.strengths)}</p></div>` : ''}
       ${latest.weaknesses ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Weaknesses</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.weaknesses)}</p></div>` : ''}
@@ -640,7 +641,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796655000')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796660000')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }
