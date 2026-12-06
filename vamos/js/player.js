@@ -232,7 +232,7 @@ export async function sessions(params) {
       <p class="hint" style="margin:0">${esc(ask.sessions.title || 'Session')}${ask.rsvp_ask_count >= 2 ? '. You have been asked twice and did not answer. Either confirm you are coming, or the session is counted against you.' : ''}</p>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn lime" data-quick="yes">${icon('check', 15)} Yes, I'm coming</button>
-        ${ask.rsvp_ask_count >= 2 ? '' : '<button class="btn ghost" data-quick="no">No, I'm not coming</button>'}
+        ${ask.rsvp_ask_count >= 2 ? '' : '<button class="btn ghost" data-quick="no">No, not coming</button>'}
       </div></div>`);
 
   const offerCards = () => Object.entries(offers).map(([bid, silent]) => {
