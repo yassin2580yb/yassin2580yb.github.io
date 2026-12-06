@@ -1,6 +1,6 @@
-import { pushState, enable, register } from './push.js?v=1796643100';
-import { esc, icon, openModal, isIOS, standalone, toast } from './ui.js?v=1796643100';
-import { state } from './db.js?v=1796643100';
+import { pushState, enable, register } from './push.js?v=1796650000';
+import { esc, icon, openModal, isIOS, standalone, toast } from './ui.js?v=1796650000';
+import { state } from './db.js?v=1796650000';
 
 /* The card is deliberately not dismissible. It stays on the dashboard on every
    sign-in until notifications are actually set up for this person: permission

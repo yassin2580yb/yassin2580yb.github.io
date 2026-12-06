@@ -1,16 +1,11 @@
-import { sb, state } from './db.js?v=1796643100';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796643100';
-import { can } from './perms.js?v=1796643100';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796643100';
+import { sb, state } from './db.js?v=1796650000';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796650000';
+import { can } from './perms.js?v=1796650000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796650000';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const SKILLS = [
-  ['technical', 'Technical'], ['tactical', 'Tactical awareness'], ['positioning', 'Positioning'],
-  ['defense', 'Defense'], ['attack', 'Attack'], ['bandeja', 'Bandeja'], ['vibora', 'Vibora'],
-  ['volley', 'Volley'], ['smash', 'Smash'], ['movement', 'Movement and footwork'],
-];
 const ATT = { present: ['g', 'Attended'], late: ['y', 'Late'], no_show: ['r', 'No-show'], excused: ['n', 'Excused'] };
 
 export async function coachHome() {

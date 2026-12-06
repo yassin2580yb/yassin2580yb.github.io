@@ -1,11 +1,11 @@
-import { sb, state, setting, rpc } from './db.js?v=1796643100';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796643100';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796643100';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796643100';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796643100';
+import { sb, state, setting, rpc } from './db.js?v=1796650000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796650000';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796650000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796650000';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796650000';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796650000';
 
 const uid = () => state.session.user.id;
-const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
 
 const badgeFor = (s) => ({
   requested: ['y', 'Awaiting confirmation'], confirmed: ['g', 'Confirmed'], attended: ['b', 'Attended'],
@@ -414,20 +414,17 @@ function openWhatsApp({ amount, ref, paymentId }) {
 }
 
 /* ---------------------------------------------------------------- progress */
-function radar(skills) {
-  const keys = SKILLS.map(([k]) => k);
-  const vals = keys.map((k) => Math.max(0, Math.min(10, Number(skills?.[k]) || 0)));
-  const cx = 150, cy = 148, R = 108, n = keys.length;
-  const pt = (i, r) => { const a = (Math.PI * 2 * i) / n - Math.PI / 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
-  const rings = [0.25, 0.5, 0.75, 1].map((f) => `<polygon points="${keys.map((_, i) => pt(i, R * f).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,.08)"/>`).join('');
-  const axes = keys.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.07)"/>`; }).join('');
-  const poly = vals.map((v, i) => pt(i, (v / 10) * R).join(',')).join(' ');
-  const labels = keys.map((k, i) => {
-    const [x, y] = pt(i, R + 24);
-    return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="#9aa8b8" font-size="10" font-family="Inter">${SKILLS[i][1]}</text>`;
+function scorecard(skills) {
+  const items = scoredItems(skills);
+  if (!items.length) return '';
+  return EVAL_GROUPS.map((g) => {
+    const rows = items.filter((i) => i.group === g.id);
+    if (!rows.length) return '';
+    return `<div class="evalgrp"><div class="evalgrp-h">${esc(g.label)}</div>${rows.map((i) => `
+      <div class="scoreline"><span class="nm">${esc(i.l)}</span>
+        <span class="dots">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= i.score ? 'on' : ''}"></i>`).join('')}</span>
+      </div>`).join('')}</div>`;
   }).join('');
-  const dots = vals.map((v, i) => { const [x, y] = pt(i, (v / 10) * R); return `<circle cx="${x}" cy="${y}" r="3" fill="#d4f000"/>`; }).join('');
-  return `<svg class="radar" viewBox="0 0 300 300">${rings}${axes}<polygon points="${poly}" fill="rgba(212,240,0,.16)" stroke="#d4f000" stroke-width="1.6"/>${dots}${labels}</svg>`;
 }
 
 export async function progress() {
@@ -456,8 +453,8 @@ export async function progress() {
             </div>
           </div>
         </div>
-        ${radar(latest.skills)}
       </div>
+      ${scorecard(latest.skills)}
       ${latest.summary ? `<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">What happened</div><p style="margin:0;line-height:1.65;font-size:14.5px;color:#dbe4ee">${esc(latest.summary)}</p></div>` : ''}
       ${latest.focus_next ? `<div style="margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(212,240,0,.07);border:1px solid rgba(212,240,0,.22)"><div class="tiny" style="text-transform:uppercase;letter-spacing:.14em;color:var(--lime);margin-bottom:6px">Focus next</div><p style="margin:0;line-height:1.6;font-size:14.5px">${esc(latest.focus_next)}</p></div>` : ''}
       ${latest.strengths ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Strengths</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.strengths)}</p></div>` : ''}
@@ -618,7 +615,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796643100')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796650000')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

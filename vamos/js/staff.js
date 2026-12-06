@@ -1,18 +1,14 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796643100';
-import { BUILD_ID } from './config.js?v=1796643100';
-import { can, canAny } from './perms.js?v=1796643100';
-import { penaltyModal } from './records.js?v=1796643100';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796643100';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796643100';
+import { sb, state, setting, loadSettings } from './db.js?v=1796650000';
+import { BUILD_ID } from './config.js?v=1796650000';
+import { can, canAny } from './perms.js?v=1796650000';
+import { penaltyModal } from './records.js?v=1796650000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796650000';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796650000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796650000';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
 const canManage = (k) => can(k);
-const SKILLS = [
-  ['technical', 'Technical'], ['tactical', 'Tactical awareness'], ['positioning', 'Positioning'],
-  ['defense', 'Defense'], ['attack', 'Attack'], ['bandeja', 'Bandeja'], ['vibora', 'Vibora'],
-  ['volley', 'Volley'], ['smash', 'Smash'], ['movement', 'Movement and footwork'],
-];
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
 
 async function pmap() {
@@ -685,13 +681,15 @@ export async function evalsPage() {
     <div class="grid2" style="align-items:start">
       <div class="card">
         <h3 style="margin:0 0 4px">New evaluation</h3>
-        <p class="hint">Rate the player and write what happened. They see it in their account straight away.</p>
+        <p class="hint">Tap a score for each shot and skill: 1 needs work, 5 strong. Skip anything you did not see today. They see it in their account straight away.</p>
         <label class="field" style="margin-top:14px"><span>Player</span><select class="inp" id="pl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
         <label class="field"><span>Overall <b id="ovl" style="color:var(--lime)">7</b>/10</span><input type="range" id="ov" min="1" max="10" value="7" style="width:100%"></label>
-        <div class="grid2" style="gap:10px">
-          ${SKILLS.map(([k, l]) => `<label class="field" style="margin:0"><span>${l} <b data-v="${k}" style="color:var(--lime)">6</b></span><input type="range" data-k="${k}" min="0" max="10" value="6" style="width:100%"></label>`).join('')}
-        </div>
-        <label class="field" style="margin-top:12px"><span>What happened</span><textarea class="inp" id="su" placeholder="Worked on the backhand return, movement improved, still late on the split step."></textarea></label>
+        ${EVAL_GROUPS.map((g) => `
+          <div class="evalgrp">
+            <div class="evalgrp-h">${esc(g.label)}<span class="tiny muted">${esc(g.hint)}</span></div>
+            ${g.items.map(([k, l]) => `<div class="evalrow"><span class="nm">${esc(l)}</span><div class="sc" data-k="${k}">${[1, 2, 3, 4, 5].map((s) => `<button type="button" data-s="${s}" aria-label="${esc(l)} ${s}">${s}</button>`).join('')}</div></div>`).join('')}
+          </div>`).join('')}
+        <label class="field" style="margin-top:16px"><span>What happened</span><textarea class="inp" id="su" placeholder="Worked on the backhand return, movement improved, still late on the split step."></textarea></label>
         <label class="field"><span>Focus next</span><textarea class="inp" id="fn" placeholder="Split step before the return, 10 minutes of wall work before every session."></textarea></label>
         <label class="field"><span>Strengths</span><textarea class="inp" id="st" placeholder="Net play, first serve"></textarea></label>
         <label class="field"><span>Weaknesses</span><textarea class="inp" id="wk" placeholder="Loses height on the bandeja, slow to recover"></textarea></label>
@@ -708,14 +706,36 @@ export async function evalsPage() {
     </div>`;
 
   const ov = node.querySelector('#ov');
-  ov.oninput = () => { node.querySelector('#ovl').textContent = ov.value; };
-  node.querySelectorAll('[data-k]').forEach((r) => { r.oninput = () => { node.querySelector(`[data-v="${r.dataset.k}"]`).textContent = r.value; }; });
+  const ovl = node.querySelector('#ovl');
+  const picks = {};
+  let ovTouched = false;
+  ov.oninput = () => { ovTouched = true; ovl.textContent = ov.value; };
+  node.querySelectorAll('.sc').forEach((box) => {
+    box.onclick = (ev) => {
+      const b = ev.target.closest('button[data-s]');
+      if (!b) return;
+      const s = Number(b.dataset.s);
+      picks[box.dataset.k] = s;
+      box.querySelectorAll('button').forEach((x) => {
+        const n = Number(x.dataset.s);
+        x.classList.toggle('on', n <= s);
+        x.classList.toggle('pick', n === s);
+      });
+      if (!ovTouched) {
+        const vals = Object.values(picks);
+        if (vals.length) {
+          const avg = vals.reduce((a, c) => a + c, 0) / vals.length;
+          ov.value = String(Math.max(1, Math.min(10, Math.round(avg * 2))));
+          ovl.textContent = ov.value;
+        }
+      }
+    };
+  });
   node.querySelector('#save').onclick = async () => {
     const btn = node.querySelector('#save'); btn.disabled = true;
-    const skills = {}; node.querySelectorAll('[data-k]').forEach((r) => { skills[r.dataset.k] = Number(r.value); });
     const body = {
       player_id: node.querySelector('#pl').value, coach_id: uid(),
-      overall: Number(ov.value), skills,
+      overall: Number(ov.value), skills: { _v: 2, ...picks },
       summary: node.querySelector('#su').value.trim() || null,
       focus_next: node.querySelector('#fn').value.trim() || null,
       strengths: node.querySelector('#st').value.trim() || null,
@@ -727,7 +747,7 @@ export async function evalsPage() {
     if (error) return toast(error.message, 'bad');
     toast('Evaluation saved, player notified', 'good'); refresh();
   };
-  return { title: 'Evaluations', sub: 'Rate players and set the next focus', node };
+  return { title: 'Evaluations', sub: 'Score every shot, set the next focus', node };
 }
 
 /* =============================================================== packages */
