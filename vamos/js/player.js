@@ -1,8 +1,8 @@
-import { sb, state, setting, rpc } from './db.js?v=1796383900';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796383900';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796383900';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383900';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796383900';
+import { sb, state, setting, rpc } from './db.js?v=1796643100';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796643100';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796643100';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796643100';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796643100';
 
 const uid = () => state.session.user.id;
 const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'Serve'], ['volley', 'Volley'], ['movement', 'Movement'], ['tactics', 'Tactics']];
@@ -10,6 +10,7 @@ const SKILLS = [['forehand', 'Forehand'], ['backhand', 'Backhand'], ['serve', 'S
 const badgeFor = (s) => ({
   requested: ['y', 'Awaiting confirmation'], confirmed: ['g', 'Confirmed'], attended: ['b', 'Attended'],
   cancelled: ['n', 'Cancelled'], late_cancelled: ['r', 'Late cancel'], rejected: ['r', 'Not accepted'], no_show: ['r', 'No show'],
+  removed_unpaid: ['r', 'Removed, unpaid'],
 }[s] || ['n', s || '']);
 
 function stat(label, value, unit = '', cls = '') {
@@ -64,13 +65,13 @@ export async function home() {
 
     ${needAsk ? `<div class="card" style="margin-top:16px;border-color:rgba(212,240,0,.4);background:linear-gradient(180deg,rgba(212,240,0,.07),rgba(212,240,0,.02))">
       <div class="kicker">${esc(fmtDayLong(next.sessions.starts_at))} · ${fmtTime(next.sessions.starts_at)}</div>
-      <h3 style="margin:8px 0 2px">Are you coming?</h3>
+      <h3 style="margin:8px 0 2px">${next.rsvp_ask_count >= 2 ? 'Confirm, or it is counted' : 'Are you coming?'}</h3>
       <p class="hint" style="margin:0">${esc(next.sessions.title || 'Session')}</p>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn lime" id="rsvp-yes">${icon('check', 15)} Yes, I'm coming</button>
-        <button class="btn ghost" id="rsvp-no">No, I'm not coming</button>
+        ${next.rsvp_ask_count >= 2 ? '' : `<button class="btn ghost" id="rsvp-no">No, I'm not coming</button>`}
       </div>
-      <p class="tiny muted" style="margin:10px 0 0">No answer keeps your place booked.</p>
+      <p class="tiny muted" style="margin:10px 0 0">${next.rsvp_ask_count >= 2 ? 'You have been asked twice and did not answer. Either confirm you are coming, or the session is counted against you. Cancelling is no longer possible.' : 'No answer keeps your place booked.'}</p>
     </div>` : ''}
 
     ${notifCard()}
@@ -210,10 +211,48 @@ export async function sessions(params) {
   let tab = 'up';
   const node = document.createElement('div');
   const focus = params.get('b');
+  // inside 48 hours: if my partner never confirmed, I choose keep or cancel
+  const offers = {};
+  for (const b of up) {
+    if (b.status !== 'confirmed' || b.rsvp !== 'yes') continue;
+    const hrs = (new Date(b.sessions.starts_at) - Date.now()) / 3600000;
+    if (hrs > 48) continue;
+    try {
+      const { data } = await sb.rpc('session_partners', { p_session: b.sessions.id });
+      const silent = (data || []).filter((x) => ['requested', 'confirmed'].includes(x.status) && !x.rsvp);
+      if (silent.length) offers[b.id] = silent;
+    } catch (e) { console.warn('partners', e.message); }
+  }
+
+  // tapping a session reminder opens straight here: one tap to answer, no navigating
+  const ask = up.find((b) => b.id === focus && b.status === 'confirmed' && !b.rsvp);
+  const quick = () => (!ask ? '' : `<div class="card" style="margin-bottom:14px;border-color:rgba(212,240,0,.5);background:linear-gradient(180deg,rgba(212,240,0,.1),rgba(212,240,0,.02))">
+      <span class="kicker">${esc(fmtDayLong(ask.sessions.starts_at))} · ${fmtTime(ask.sessions.starts_at)}</span>
+      <h3 style="margin:8px 0 4px">${ask.rsvp_ask_count >= 2 ? 'Confirm, or it is counted' : 'Are you coming?'}</h3>
+      <p class="hint" style="margin:0">${esc(ask.sessions.title || 'Session')}${ask.rsvp_ask_count >= 2 ? '. You have been asked twice and did not answer. Either confirm you are coming, or the session is counted against you.' : ''}</p>
+      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn lime" data-quick="yes">${icon('check', 15)} Yes, I'm coming</button>
+        ${ask.rsvp_ask_count >= 2 ? '' : '<button class="btn ghost" data-quick="no">No, I'm not coming</button>'}
+      </div></div>`);
+
+  const offerCards = () => Object.entries(offers).map(([bid, silent]) => {
+    const b = bks.find((x) => x.id === bid); if (!b) return '';
+    const s = b.sessions || {};
+    return `<div class="card" style="margin-bottom:14px;border-color:rgba(212,240,0,.45);background:linear-gradient(180deg,rgba(212,240,0,.08),rgba(212,240,0,.02))">
+      <span class="kicker">${esc(fmtDayLong(s.starts_at))} · ${fmtTime(s.starts_at)}</span>
+      <h3 style="margin:8px 0 6px">Keep it, or cancel it?</h3>
+      <p class="hint" style="margin:0">${esc(silent.map((p) => p.full_name).join(' and '))} did not confirm. Keep the session and you train on your own; the seat is not given to anyone else. Cancel and the session is off for both of you.</p>
+      <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn lime" data-keep="${b.id}">Keep my session</button>
+        <button class="btn ghost" data-gcancel="${b.id}">Cancel the session</button>
+      </div></div>`;
+  }).join('');
 
   const draw = () => {
     const rows = tab === 'up' ? up : past;
     node.innerHTML = `
+      ${tab === 'up' ? quick() : ''}
+      ${tab === 'up' ? offerCards() : ''}
       <div class="tabs"><button data-t="up" class="${tab === 'up' ? 'on' : ''}">Upcoming (${up.length})</button><button data-t="past" class="${tab === 'past' ? 'on' : ''}">History (${past.length})</button></div>
       <div class="list">${rows.length ? rows.map((b) => {
         const s = b.sessions || {};
@@ -222,11 +261,11 @@ export async function sessions(params) {
         return `<div class="item" style="${hl ? 'border-color:rgba(212,240,0,.55);background:rgba(212,240,0,.05)' : ''}">
           <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
           <div class="body"><b>${esc(s.title || 'Session')}</b><span>${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}${s.level ? ' · ' + esc(s.level) : ''}</span>
-          <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : ''}${b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : ''}</div></div>
+          <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : ''}${b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : ''}${b.rsvp_ask_count >= 2 && !b.rsvp ? `<span class="badge y">Asked ${b.rsvp_ask_count}×</span>` : ''}</div></div>
           <div class="acts">
             ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'yes' ? `<button class="btn xs lime" data-rsvp="yes" data-b="${b.id}">Coming</button>` : ''}
-            ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'no' ? `<button class="btn xs ghost" data-rsvp="no" data-b="${b.id}">Not coming</button>` : ''}
-            ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
+            ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'no' && !(b.rsvp_ask_count >= 2 && !b.rsvp) ? `<button class="btn xs ghost" data-rsvp="no" data-b="${b.id}">Not coming</button>` : ''}
+            ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) && !(b.rsvp_ask_count >= 2 && !b.rsvp) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
           </div></div>`;
       }).join('') : `<div class="empty"><b>Nothing here</b>${tab === 'up' ? 'Book a slot to get started.' : 'Your finished sessions will show here.'}</div>`}</div>`;
     node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
@@ -234,8 +273,32 @@ export async function sessions(params) {
     node.querySelectorAll('[data-rsvp]').forEach((b) => {
       b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.b); if (bk) answerRsvp(bk, b.dataset.rsvp, b); };
     });
+    node.querySelectorAll('[data-quick]').forEach((b) => {
+      b.onclick = () => { if (ask) answerRsvp(ask, b.dataset.quick, b); };
+    });
+    node.querySelectorAll('[data-keep]').forEach((b) => {
+      b.onclick = async () => {
+        if (!(await confirmBox('Keep this session?', 'Your partner comes off it and the seat stays closed, so nobody else can take it. You train on your own.', 'Keep my session'))) return;
+        b.disabled = true;
+        try { const { data } = await sb.rpc('keep_group_session', { p_booking: b.dataset.keep }); toast(data && data.removed ? 'Session is yours.' : 'Session kept.', 'good'); rerender(); }
+        catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+      };
+    });
+    node.querySelectorAll('[data-gcancel]').forEach((b) => {
+      b.onclick = async () => {
+        if (!(await confirmBox('Cancel the session?', 'The session is cancelled for both of you. Your session credit stays in your account.', 'Cancel the session', 'danger'))) return;
+        b.disabled = true;
+        try { await sb.rpc('cancel_group_session', { p_booking: b.dataset.gcancel }); toast('Session cancelled.', 'good'); rerender(); }
+        catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+      };
+    });
   };
   draw();
+  const ans = params.get('answer');
+  if (ask && (ans === 'yes' || ans === 'no')) {
+    const ok = ans === 'yes' || !(ask.rsvp_ask_count >= 2);
+    if (ok) answerRsvp(ask, ans, null);
+  }
   return { title: 'My sessions', sub: 'Confirm, cancel, review', node };
 }
 
@@ -458,6 +521,11 @@ export async function notifications() {
 export async function profile() {
   const me = state.me;
   const ios = isIOS() && !standalone();
+  const { data: frz } = await sb.from('freeze_requests')
+    .select('id,kind,status,reason,requested_at,decided_at,note')
+    .eq('player_id', me.id).order('requested_at', { ascending: false }).limit(3);
+  const openFrz = (frz || []).find((f) => f.status === 'requested');
+  const lastFrz = (frz || [])[0];
   const node = document.createElement('div');
   node.innerHTML = `
     <div class="grid2">
@@ -485,6 +553,7 @@ export async function profile() {
           <h3 style="margin:0 0 4px">What you get notified about</h3>
           <p class="hint">Switch off anything you don't want. Session reminders and payment confirmations are the important ones.</p>
           <div class="list" style="margin-top:12px">${[
+            ['bookings', 'Booking updates', 'When the academy confirms, cancels or moves a session'],
             ['reminders', 'Session reminders', 'Every evening before your session until you answer, plus an hour before it starts'],
             ['slots', 'Open slots', 'When a coach has a free spot at your level'],
             ['packages', 'Package alerts', 'Running low on sessions'],
@@ -495,6 +564,15 @@ export async function profile() {
             <label class="switch"><input type="checkbox" data-pref="${k}" ${((me.notify_prefs || {})[k] === false) ? '' : 'checked'}><span></span></label>
           </div>`).join('')}</div>
         </div>
+        ${openFrz ? `<div class="card" style="border-color:rgba(94,170,202,.4)">
+          <div class="between" style="align-items:flex-start;gap:12px"><div><h3 style="margin:0 0 4px">Freeze request sent</h3>
+          <p class="hint">The academy is reviewing it${openFrz.reason ? ': "' + esc(openFrz.reason) + '"' : ''}. Your sessions and your balance stay in your account.</p></div><span class="badge b">Waiting</span></div></div>`
+        : `<div class="card">
+          <h3 style="margin:0 0 4px">Going away for a while?</h3>
+          <p class="hint">Ask the academy to freeze your account. If they approve, you come off the schedule and your remaining sessions and balance stay exactly as they are, waiting for you when you are back. If you would rather have the money back, ask them for a refund.</p>
+          ${lastFrz && lastFrz.status === 'declined' ? `<p class="tiny" style="margin:10px 0 0;color:#ffb3b3">Your last request was declined${lastFrz.note ? ': ' + esc(lastFrz.note) : ''}.</p>` : ''}
+          <button class="btn ghost sm" id="frz" style="margin-top:12px">${icon('snow', 15)} Request a freeze</button>
+        </div>`}
         ${passkeyCardHTML()}
         <div class="card">
           <h3 style="margin:0 0 4px">Account</h3>
@@ -530,7 +608,17 @@ export async function profile() {
   if (dis) dis.onclick = async () => { await disablePush(); rerender(); };
   const tst = node.querySelector('#test');
   if (tst) tst.onclick = () => toast('Notifications are working. This is what a Vamos alert looks like.', 'good');
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796383900')).signOut(); go('#/'); };
+  const frzBtn = node.querySelector('#frz');
+  if (frzBtn) frzBtn.onclick = () => openModal({
+    title: 'Request a freeze', hint: 'Tell the academy why. They review it, and nothing is lost from your account either way.',
+    body: `<label class="field"><span>Why? (optional)</span><textarea class="inp" id="why" rows="3" placeholder="Travelling until the 20th"></textarea></label>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send request', cls: 'lime', onClick: async (n) => {
+      const { error } = await sb.rpc('request_freeze', { p_reason: n.querySelector('#why').value.trim() });
+      if (error) { toast(error.message, 'bad'); return false; }
+      toast('Request sent. The academy will review it.', 'good'); rerender();
+    } }],
+  });
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796643100')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

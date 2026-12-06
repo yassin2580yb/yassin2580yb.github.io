@@ -35,7 +35,10 @@ const ICONS = {
   phone:'<path d="M6 3h4l1.5 5-2.5 1.5a12 12 0 0 0 5.5 5.5L16 12.5 21 14v4a2 2 0 0 1-2.2 2A17 17 0 0 1 4 5.2 2 2 0 0 1 6 3z"/>',
   refresh:'<path d="M20 11a8 8 0 0 0-13.7-5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 13.7 5L20 16"/><path d="M20 20v-4h-4"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
-  fire:'<path d="M12 21c4 0 6-2.5 6-5.5 0-4-4-5-3-9-3 1-4 3-4 5 0-2-2-3-2-3-1 1.5-3 3.5-3 7C6 18.5 8 21 12 21z"/>'
+  fire:'<path d="M12 21c4 0 6-2.5 6-5.5 0-4-4-5-3-9-3 1-4 3-4 5 0-2-2-3-2-3-1 1.5-3 3.5-3 7C6 18.5 8 21 12 21z"/>',
+  sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  snow:'<path d="M12 2v20M4 6l16 12M20 6 4 18M12 6l-2.5-2M12 6l2.5-2M12 18l-2.5 2M12 18l2.5 2"/>'
 };
 export const icon = (n, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 export const $ = (s, r = document) => r.querySelector(s);
@@ -132,3 +135,15 @@ export const hmparts = (ts) => {
   const m = s.match(/^(\d+:\d+)\s*([AP]M)$/i);
   return { t: m ? m[1] : s, ap: m ? m[2].toUpperCase() : '' };
 };
+
+/* theme: the app has a light mode; the public landing stays dark */
+export const themeOn = () => document.documentElement.dataset.theme === 'light';
+export function applyTheme(light) {
+  if (light) document.documentElement.dataset.theme = 'light';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('vamos-theme', light ? 'light' : 'dark'); } catch {}
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', light ? '#eef2f6' : '#0b0f14');
+  window.dispatchEvent(new CustomEvent('vamos-theme', { detail: { light } }));
+}
+export function toggleTheme() { applyTheme(!themeOn()); return themeOn(); }

@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796383900';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay } from './ui.js?v=1796383900';
-import * as P from './player.js?v=1796383900';
-import * as S from './staff.js?v=1796383900';
-import { landing } from './landing.js?v=1796383900';
-import { login, signup, pending } from './auth.js?v=1796383900';
-import { welcome } from './onboard.js?v=1796383900';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796383900';
-import { detect, foreground } from './push.js?v=1796383900';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796383900';
-import * as T from './team.js?v=1796383900';
-import * as C from './coach.js?v=1796383900';
-import { playerDetail } from './records.js?v=1796383900';
-import { setPasswordPage } from './auth.js?v=1796383900';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796643100';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796643100';
+import * as P from './player.js?v=1796643100';
+import * as S from './staff.js?v=1796643100';
+import { landing } from './landing.js?v=1796643100';
+import { login, signup, pending } from './auth.js?v=1796643100';
+import { welcome } from './onboard.js?v=1796643100';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796643100';
+import { detect, foreground } from './push.js?v=1796643100';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796643100';
+import * as T from './team.js?v=1796643100';
+import * as C from './coach.js?v=1796643100';
+import { playerDetail } from './records.js?v=1796643100';
+import { setPasswordPage } from './auth.js?v=1796643100';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -124,6 +124,20 @@ async function route() {
     app.querySelector('#o').onclick = async () => { await signOut(); go('#/'); };
     return;
   }
+  if (state.me.status === 'frozen' && !['/app/profile', '/app/notifications'].includes(path)) {
+    app.innerHTML = `<div style="min-height:100svh;display:grid;place-items:center;padding:24px;text-align:center">
+      <div><div class="disp" style="font-size:44px">Frozen</div>
+      <p class="muted" style="max-width:380px;margin:12px auto 8px">Your account is frozen, so you are off the schedule. Your sessions and your balance stay in your account, exactly as they were. Come back whenever you want and they are waiting for you.</p>
+      <p class="tiny muted" style="max-width:380px;margin:0 auto 20px">If you would rather have your money back instead of sessions, ask the academy for a refund.</p>
+      <div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn lime" id="back">I want to come back</button><a class="btn ghost" href="#/app/profile">My account</a></div></div></div>`;
+    const b = app.querySelector('#back');
+    b.onclick = async () => {
+      b.disabled = true;
+      try { await sb.rpc('request_return'); b.textContent = 'Request sent'; toast('The academy knows you want to come back.', 'good'); }
+      catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+    };
+    return;
+  }
   if (path === '/welcome') { mounted = welcome(); app.appendChild(mounted); window.scrollTo(0, 0); return; }
   if (!state.me.onboarded_at && (path.startsWith('/app') || path.startsWith('/staff'))) { location.replace('#/welcome'); return; }
   if (isStaffRoute && !staffish) { location.replace('#/app'); return; }
@@ -190,6 +204,7 @@ function mountShell(app, { title, sub, node }, path) {
       <div class="topbar">
         <div class="tb-l" id="tbl"><div style="min-width:0"><h1>${esc(title || '')}</h1><div class="sub">${sub ? esc(sub) : '&nbsp;'}</div></div></div>
         <div class="row" style="gap:8px">
+          <button class="iconbtn" id="theme" aria-label="Light or dark" title="Light or dark">${icon(themeOn() ? 'moon' : 'sun', 18)}</button>
           <button class="iconbtn bell" id="bell" aria-label="Notifications">${icon('bell', 19)}<span class="dot hidden" data-dot></span></button>
         </div>
       </div>
@@ -208,6 +223,8 @@ function mountShell(app, { title, sub, node }, path) {
 
   shell.querySelector('#out').onclick = async () => { await signOut(); go('#/'); };
   shell.querySelector('#bell').onclick = openNotifications;
+  const th = shell.querySelector('#theme');
+  if (th) th.onclick = () => { const light = toggleTheme(); th.innerHTML = icon(light ? 'moon' : 'sun', 18); };
   shell.querySelector('#more').onclick = (e) => {
     e.preventDefault();
     openModal({

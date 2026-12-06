@@ -1,9 +1,9 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796383900';
-import { BUILD_ID } from './config.js?v=1796383900';
-import { can, canAny } from './perms.js?v=1796383900';
-import { penaltyModal } from './records.js?v=1796383900';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796383900';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796383900';
+import { sb, state, setting, loadSettings } from './db.js?v=1796643100';
+import { BUILD_ID } from './config.js?v=1796643100';
+import { can, canAny } from './perms.js?v=1796643100';
+import { penaltyModal } from './records.js?v=1796643100';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796643100';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796643100';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -43,7 +43,8 @@ function stat(label, value, unit = '', cls = '') {
 const statusBadge = (s) => ({
   requested: ['y', 'Requested'], confirmed: ['g', 'Confirmed'], attended: ['b', 'Attended'], cancelled: ['n', 'Cancelled'],
   late_cancelled: ['r', 'Late cancel, decide'], rejected: ['r', 'Rejected'], no_show: ['r', 'No show'],
-  pending: ['y', 'Pending'], active: ['g', 'Active'], suspended: ['r', 'Suspended'],
+  pending: ['y', 'Pending'], active: ['g', 'Active'], suspended: ['r', 'Suspended'], frozen: ['b', 'Frozen'],
+  removed_unpaid: ['r', 'Removed, unpaid'],
 }[s] || ['n', s || '']);
 
 /* =============================================================== dashboard */
@@ -364,9 +365,10 @@ export async function bookingsPage() {
 /* =============================================================== players */
 export async function playersPage() {
   const node = document.createElement('div');
-  let q = '', rows = [], total = 0, acc = {}, timer = null, coaches = [];
+  let q = '', rows = [], total = 0, acc = {}, timer = null, coaches = [], freezes = [];
 
   node.innerHTML = `
+    <div id="frzbox"></div>
     <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">
       <input class="inp" id="q" placeholder="Search name, email or phone" style="max-width:320px" autocomplete="off">
       <span class="small muted" id="cnt"></span>
@@ -376,7 +378,7 @@ export async function playersPage() {
   const fetchRows = async () => {
     const term = q.trim().replace(/[%,()*]/g, ' ').trim();
     let query = sb.from('profiles')
-      .select('id,full_name,phone,level,role,status,email,coach_id', { count: 'exact' })
+      .select('id,full_name,phone,level,role,status,email,coach_id,notify_prefs,frozen_at', { count: 'exact' })
       .is('archived_at', null)
       .neq('role', 'admin')
       .order('status', { ascending: true })
@@ -388,6 +390,8 @@ export async function playersPage() {
     rows = data || [];
     total = count || 0;
     if (!coaches.length) { const { data: cs } = await sb.from('public_coaches').select('id,full_name'); coaches = cs || []; }
+    const { data: fr } = await sb.from('freeze_requests').select('id,player_id,kind,reason,requested_at').eq('status', 'requested').order('requested_at');
+    freezes = fr || [];
     acc = {};
     const ids = rows.map((r) => r.id);
     if (ids.length) {
@@ -398,6 +402,41 @@ export async function playersPage() {
 
   const paint = () => {
     const lst = node.querySelector('#lst');
+    const fz = node.querySelector('#frzbox');
+    if (fz) {
+      fz.innerHTML = freezes.length ? `<div class="card" style="margin-bottom:14px;border-color:rgba(94,170,202,.45)">
+        <div class="between" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><div><h3 style="margin:0">Freeze requests (${freezes.length})</h3>
+        <p class="hint">A player asked to stop for a while. Approving takes him off the schedule and keeps his sessions and balance untouched.</p></div></div>
+        <div class="list" style="margin-top:12px">${freezes.map((f) => {
+          const nm = nameOf(Object.fromEntries(rows.map((r) => [r.id, r])), f.player_id);
+          return `<div class="item"><div class="body"><b>${esc(nm)}</b><span>${f.kind === 'return' ? 'Wants to come back' : (f.reason ? esc(f.reason) : 'No reason given')} · asked ${rel(f.requested_at)}</span></div>
+          <div class="acts"><button class="btn xs lime" data-fok="${f.id}">${f.kind === 'return' ? 'Bring back' : 'Approve'}</button><button class="btn xs ghost" data-fno="${f.id}">Decline</button></div></div>`;
+        }).join('')}</div></div>` : '';
+      fz.querySelectorAll('[data-fok]').forEach((b) => {
+        b.onclick = async () => {
+          const f = freezes.find((x) => x.id === b.dataset.fok);
+          if (!f) return;
+          b.disabled = true;
+          try {
+            if (f.kind === 'return') { const { data } = await sb.rpc('end_freeze', { p_user: f.player_id }); toast(`Back on: ${data && data.restored ? data.restored + ' booking(s) put back' : 'no bookings to put back'}`, 'good'); }
+            else { await sb.rpc('decide_freeze', { p_id: f.id, p_approve: true, p_note: null }); toast('Freeze approved. He is off the schedule.', 'good'); }
+            refresh();
+          } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+        };
+      });
+      fz.querySelectorAll('[data-fno]').forEach((b) => {
+        b.onclick = () => {
+          const f = freezes.find((x) => x.id === b.dataset.fno);
+          if (!f) return;
+          openModal({ title: 'Decline this request', hint: 'The player sees your note, so keep it short and clear.',
+            body: `<label class="field"><span>Note (optional)</span><input class="inp" id="fn" placeholder="Talk to us about the dates"></label>`,
+            actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Decline', cls: 'danger', onClick: async (n) => {
+              try { await sb.rpc('decide_freeze', { p_id: f.id, p_approve: false, p_note: n.querySelector('#fn').value.trim() || null }); toast('Declined', 'good'); refresh(); }
+              catch (e) { toast(e.message, 'bad'); return false; }
+            } }] });
+        };
+      });
+    }
     node.querySelector('#cnt').textContent = rows.length ? `${rows.length} of ${total} ${total === 1 ? 'person' : 'people'}` : '';
     lst.innerHTML = rows.length ? rows.map((p) => {
       const a = acc[p.id] || {};
@@ -415,6 +454,8 @@ export async function playersPage() {
           ${can('staff.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-coach="${p.id}">Make coach</button>` : ''}
           ${can('players.manage') && p.status === 'active' && p.role === 'player' ? `<button class="btn xs danger" data-suspend="${p.id}">Suspend</button>` : ''}
           ${can('players.manage') && p.status === 'suspended' ? `<button class="btn xs ghost" data-approve="${p.id}">Reactivate</button>` : ''}
+          ${can('players.manage') && p.status === 'frozen' ? `<button class="btn xs lime" data-thaw="${p.id}">End freeze</button>` : ''}
+          ${can('players.manage') && p.role === 'player' ? `<button class="btn xs ghost" data-notif="${p.id}">Notifications</button>` : ''}
         </div></div>`;
     }).join('') : `<div class="empty"><b>${q ? 'Nobody matches that' : 'No players yet'}</b>${q ? 'Try a different name, email or phone.' : 'Sign-ups show up here for approval.'}</div>`;
 
@@ -430,6 +471,31 @@ export async function playersPage() {
     lst.querySelectorAll('[data-suspend]').forEach((b) => { b.onclick = () => role(b.dataset.suspend, 'player', 'suspended'); });
     lst.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = async () => { if (await confirmBox('Make this player a coach?', 'They get access to the staff area: sessions, bookings and evaluations.', 'Make coach')) role(b.dataset.coach, 'coach', 'active'); }; });
     lst.querySelectorAll('[data-credits]').forEach((b) => { b.onclick = () => creditsModal(b.dataset.credits, rows.find((r) => r.id === b.dataset.credits)); });
+    lst.querySelectorAll('[data-thaw]').forEach((b) => {
+      b.onclick = async () => {
+        if (!(await confirmBox('End this freeze?', 'The player goes back on the schedule and his earlier upcoming bookings are put back where there is room.', 'End freeze'))) return;
+        b.disabled = true;
+        try { const { data } = await sb.rpc('end_freeze', { p_user: b.dataset.thaw }); toast(`Active again${data && data.restored ? ', ' + data.restored + ' booking(s) put back' : ''}`, 'good'); refresh(); }
+        catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+      };
+    });
+    lst.querySelectorAll('[data-notif]').forEach((b) => {
+      b.onclick = () => {
+        const p = rows.find((r) => r.id === b.dataset.notif); if (!p) return;
+        const prefs = p.notify_prefs || {};
+        const KEYS = [['bookings', 'Booking updates'], ['reminders', 'Session reminders'], ['slots', 'Open slots'], ['packages', 'Package alerts'], ['payments', 'Payment reminders'], ['announcements', 'Academy news']];
+        openModal({ title: `Notifications · ${p.full_name || p.email}`, hint: 'Everything is on unless you switch it off here. This only changes what this one person receives.',
+          body: `<div class="list">${KEYS.map(([k, t]) => `<div class="item" style="align-items:center"><div class="body"><b>${t}</b></div>
+            <label class="switch"><input type="checkbox" data-pk="${k}" ${prefs[k] === false ? '' : 'checked'}><span></span></label></div>`).join('')}</div>`,
+          actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Save', cls: 'lime', onClick: async (n) => {
+            const next = { ...prefs };
+            n.querySelectorAll('[data-pk]').forEach((el) => { next[el.dataset.pk] = el.checked; });
+            const { error } = await sb.from('profiles').update({ notify_prefs: next }).eq('id', p.id);
+            if (error) { toast(error.message, 'bad'); return false; }
+            toast('Saved', 'good'); refresh();
+          } }] });
+      };
+    });
   };
 
   const load = async () => {
@@ -883,7 +949,7 @@ export async function attendancePage() {
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
   const ids = list.map((s) => s.id);
   const { data: bkRows } = ids.length
-    ? await sb.from('bookings').select('id,session_id,player_id,status,rsvp,rsvp_at,rsvp_asked_at').in('session_id', ids).eq('status', 'confirmed')
+    ? await sb.from('bookings').select('id,session_id,player_id,status,rsvp,rsvp_at,rsvp_asked_at,rsvp_ask_count').in('session_id', ids).in('status', ['confirmed', 'removed_unpaid'])
     : { data: [] };
   const bks = bkRows || [];
   const { data: attRows } = ids.length ? await sb.from('session_attendance').select('session_id,player_id,status,marked_by').in('session_id', ids) : { data: [] };
@@ -893,9 +959,11 @@ export async function attendancePage() {
   bks.forEach((b) => { (bySes[b.session_id] = bySes[b.session_id] || []).push(b); });
   const rank = (b) => (b.rsvp === 'no' ? 0 : b.rsvp === 'yes' ? 2 : 1);
   const sessions = list.map((s) => {
-    const rows = (bySes[s.id] || []).slice().sort((a, b) => rank(a) - rank(b) || nameOf(profs.map, a.player_id).localeCompare(nameOf(profs.map, b.player_id)));
-    return { s, rows, coming: rows.filter((b) => b.rsvp === 'yes'), no: rows.filter((b) => b.rsvp === 'no'), waiting: rows.filter((b) => !b.rsvp) };
-  }).filter((x) => x.rows.length);
+    const all = (bySes[s.id] || []).slice();
+    const rows = all.filter((b) => b.status !== 'removed_unpaid').sort((a, b) => rank(a) - rank(b) || nameOf(profs.map, a.player_id).localeCompare(nameOf(profs.map, b.player_id)));
+    const unpaid = all.filter((b) => b.status === 'removed_unpaid');
+    return { s, rows, unpaid, coming: rows.filter((b) => b.rsvp === 'yes'), no: rows.filter((b) => b.rsvp === 'no'), waiting: rows.filter((b) => !b.rsvp) };
+  }).filter((x) => x.rows.length || x.unpaid.length);
   const byDay = {};
   sessions.forEach((x) => { const k = dayKey(x.s.starts_at); (byDay[k] = byDay[k] || []).push(x); });
   const days = [];
@@ -911,11 +979,12 @@ export async function attendancePage() {
     const flag = a.status === 'no_show' && b && b.rsvp === 'yes' ? ' <b style="color:#ffb3b3">· said coming, did not come</b>' : '';
     return `<span class="muted">Coach record:</span> <b style="color:${c}">${l}</b>${a.marked_by ? ' <span class="muted">by ' + esc(nameOf(profs.map, a.marked_by)) + '</span>' : ''}${flag}`;
   };
-  const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : '<span class="badge y">No answer</span>');
+  const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>'
+    : (b.rsvp_ask_count >= 2 ? `<span class="badge r">No answer ×${b.rsvp_ask_count}, cancel blocked</span>` : '<span class="badge y">No answer</span>'));
   const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : '<span class="tiny muted">No phone on file</span>'; };
   const row = (b, free) => {
     const p = profs.map[b.player_id] || {};
-    const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at).replace(' ago', '') : (b.rsvp_asked_at ? 'asked ' + rel(b.rsvp_asked_at).replace(' ago', '') : 'not asked yet');
+    const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at).replace(' ago', '') : (b.rsvp_asked_at ? `asked ${b.rsvp_ask_count || 1}×, last ` + rel(b.rsvp_asked_at).replace(' ago', '') : 'not asked yet');
     return `<div style="padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.025)">
       <div class="between" style="gap:8px;align-items:flex-start">
         <div style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.full_name || p.email || 'Player')}</b>
@@ -992,6 +1061,11 @@ export async function attendancePage() {
           ${group('Coming', x.coming, false)}
           ${group('Not coming', x.no, true)}
           ${group('No answer', x.waiting, false)}
+          ${x.unpaid.length ? `<div><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px">Removed, unpaid (${x.unpaid.length})</div>
+            <div class="list">${x.unpaid.map((b) => { const p = profs.map[b.player_id] || {}; return `<div style="padding:12px 14px;border:1px solid rgba(255,92,92,.3);border-radius:var(--r);background:rgba(255,92,92,.05)">
+              <b style="display:block;font-size:14px">${esc(p.full_name || p.email || 'Player')}</b>
+              <span class="tiny muted">${esc(p.phone || 'no phone')} · taken off 48h before, payment not in</span>
+              <div class="row" style="gap:6px;margin-top:8px">${callBtn(b)}</div></div>`; }).join('')}</div></div>` : ''}
         </div>
       </div>`).join('') : `<div class="empty"><b>Nothing booked on this day</b>${todays.length ? '' : 'Pick another day above.'}</div>`}`;
 

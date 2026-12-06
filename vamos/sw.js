@@ -8,20 +8,30 @@ const SCOPE = self.registration.scope;
 messaging.onBackgroundMessage((payload) => {
   const d = payload.data || {};
   const title = d.title || "Vamos";
-  return self.registration.showNotification(title, {
+  const link = d.link || SCOPE;
+  // a session reminder carries two buttons on the platforms that support them
+  // (Android/Chrome). iOS shows the notification only, so tapping it opens the
+  // app straight on the one-tap answer card instead.
+  const ask = /sessions\?b=/.test(String(link));
+  const opts = {
     body: d.body || "",
     icon: d.icon || SCOPE + "icons/icon-192.png",
     badge: d.badge || SCOPE + "icons/badge.png",
     tag: d.nid || undefined,
-    data: { link: d.link || SCOPE, nid: d.nid },
+    data: { link, nid: d.nid },
     vibrate: [120, 60, 120],
     renotify: false,
-  });
+  };
+  if (ask) opts.actions = [{ action: "yes", title: "Coming" }, { action: "no", title: "Not coming" }];
+  return self.registration.showNotification(title, opts);
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const link = (event.notification.data && event.notification.data.link) || SCOPE;
+  let link = (event.notification.data && event.notification.data.link) || SCOPE;
+  if (event.action === "yes" || event.action === "no") {
+    link += (String(link).includes("?") ? "&" : "?") + "answer=" + event.action;
+  }
   event.waitUntil((async () => {
     const all = await clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const c of all) {
@@ -35,7 +45,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const BUILD = "1796383900";
+const BUILD = "1796643100";
 const CACHE = "vamos-shell-" + BUILD;
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
