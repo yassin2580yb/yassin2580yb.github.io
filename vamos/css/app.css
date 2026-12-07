@@ -79,7 +79,7 @@ input,select,textarea{font-family:inherit}
 .hero-bg:after{content:"";position:absolute;inset:0;background:
   radial-gradient(56% 26% at 50% 13%,rgba(94,170,202,.24),transparent 72%),
   linear-gradient(180deg,transparent 64%,var(--bg) 97%)}
-.courtlines{position:absolute;left:50%;top:calc(92px + var(--safe-t));width:min(660px,140%);transform:translateX(-50%);z-index:1;opacity:.6;pointer-events:none}
+.courtlines{position:absolute;left:50%;top:calc(92px + var(--safe-t));width:min(660px,140%);transform:translateX(-50%);z-index:1;opacity:.6;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 58%,transparent 96%);mask-image:linear-gradient(180deg,#000 0%,#000 58%,transparent 96%)}
 .courtlines svg{width:100%;height:auto;display:block}
 .courtlines path,.courtlines line{fill:none;stroke:rgba(94,170,202,.26);stroke-width:1.2;stroke-dasharray:2200;stroke-dashoffset:2200;animation:draw 3.4s ease forwards}
 .hero-brand{position:absolute;left:0;right:0;top:calc(112px + var(--safe-t));z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 26px;text-align:center}

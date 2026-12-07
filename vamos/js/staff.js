@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796916003';
-import { BUILD_ID } from './config.js?v=1796916003';
-import { can, canAny } from './perms.js?v=1796916003';
-import { penaltyModal } from './records.js?v=1796916003';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916003';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796916003';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916003';
+import { sb, state, setting, loadSettings } from './db.js?v=1796916004';
+import { BUILD_ID } from './config.js?v=1796916004';
+import { can, canAny } from './perms.js?v=1796916004';
+import { penaltyModal } from './records.js?v=1796916004';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916004';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796916004';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916004';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
