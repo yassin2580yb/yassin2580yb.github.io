@@ -1,5 +1,5 @@
-import { sb, state, loadSettings, setting } from './db.js?v=1796900000';
-import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796900000';
+import { sb, state, loadSettings, setting } from './db.js?v=1796910000';
+import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money, themeOn, toggleTheme } from './ui.js?v=1796910000';
 
 const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")";
 
@@ -19,6 +19,8 @@ export async function landing() {
 
   const paintCta = () => {
     const slot = root.querySelector('#navcta');
+    const tbtn = root.querySelector('#ltheme');
+    if (tbtn) tbtn.onclick = () => { const light = toggleTheme(); tbtn.innerHTML = icon(light ? 'moon' : 'sun', 17); };
     if (!slot) return;
     slot.innerHTML = state.session
       ? `<a class="btn sm lime" href="#${state.me?.role === 'player' ? '/app' : '/staff'}">My account</a>`
@@ -35,7 +37,10 @@ export async function landing() {
       <a href="#academy">Academy</a><a href="#programs">Programs</a><a href="#coaches">Coaches</a>
       <a href="#schedule">Schedule</a><a href="#pricing">Pricing</a>
     </div>
-    <div class="row" style="gap:8px" id="navcta"></div>
+    <div class="row" style="gap:8px">
+      <button class="iconbtn" id="ltheme" aria-label="Light or dark" title="Light or dark">${icon(themeOn() ? 'moon' : 'sun', 17)}</button>
+      <span class="row" style="gap:8px" id="navcta"></span>
+    </div>
   </nav>
 
   <header class="hero">
@@ -128,20 +133,20 @@ export async function landing() {
         <div class="phone">
           <div class="notch"></div>
           <div class="screen">
-            <div class="ps-head"><img src="img/logo.png" alt=""><span style="color:#9aa8b8;font-size:11px">9:41</span></div>
-            <div class="ps-card" style="background:linear-gradient(135deg,#16232b,#101720);border-color:rgba(88,168,200,.25)">
-              <div class="row between"><span class="ps-pill">NEXT SESSION</span><span style="color:#6d7c8d;font-size:10px">Tue 7:00 PM</span></div>
+            <div class="ps-head"><img src="img/logo.png" alt=""><span style="color:var(--dim);font-size:11px">9:41</span></div>
+            <div class="ps-card" style="border-color:rgba(88,168,200,.25)">
+              <div class="row between"><span class="ps-pill">NEXT SESSION</span><span style="color:var(--dim2);font-size:10px">Tue 7:00 PM</span></div>
               <div class="t" style="margin-top:8px">Group · Level 2</div>
               <div class="s">Court 3 · Coach Omar</div>
               <div class="row" style="gap:6px;margin-top:10px"><span class="ps-pill" style="background:rgba(94,170,202,.16);color:#a8dcf2">CONFIRMED</span></div>
             </div>
             <div class="row" style="gap:8px;margin-bottom:10px">
-              <div class="ps-card grow" style="margin:0"><div style="font-size:10px;color:#6d7c8d;text-transform:uppercase;letter-spacing:.12em">Sessions left</div><div class="t" style="font-size:26px">6</div></div>
-              <div class="ps-card grow" style="margin:0"><div style="font-size:10px;color:#6d7c8d;text-transform:uppercase;letter-spacing:.12em">Balance</div><div class="t" style="font-size:26px">0<span style="font-size:12px;color:#9aa8b8;font-style:normal;font-family:Inter"> EGP</span></div></div>
+              <div class="ps-card grow" style="margin:0"><div style="font-size:10px;color:var(--dim2);text-transform:uppercase;letter-spacing:.12em">Sessions left</div><div class="t" style="font-size:26px">6</div></div>
+              <div class="ps-card grow" style="margin:0"><div style="font-size:10px;color:var(--dim2);text-transform:uppercase;letter-spacing:.12em">Balance</div><div class="t" style="font-size:26px">0<span style="font-size:12px;color:var(--dim);font-style:normal;font-family:Inter"> EGP</span></div></div>
             </div>
             <div class="ps-card"><div class="t" style="font-size:16px">Coach evaluation</div><div class="s" style="line-height:1.5;margin-top:6px">Backhand return is landing short. Focus next: split step before the return.</div>
-            <div class="row" style="gap:3px;margin-top:8px;color:#58a8c8">${icon('star', 12).repeat(5)}<span style="color:#9aa8b8;font-size:10px;margin-left:4px">8/10</span></div></div>
-            <div class="ps-card" style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:9px;background:rgba(88,168,200,.14);color:#58a8c8;display:grid;place-items:center">${icon('calendar', 14)}</span><div class="grow"><div style="font-size:11.5px;font-weight:600">Thu 7:00 PM · Group</div><div style="font-size:10px;color:#6d7c8d">3 spots left</div></div><span class="ps-pill">BOOK</span></div>
+            <div class="row" style="gap:3px;margin-top:8px;color:#58a8c8">${icon('star', 12).repeat(5)}<span style="color:var(--dim);font-size:10px;margin-left:4px">8/10</span></div></div>
+            <div class="ps-card" style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:9px;background:rgba(88,168,200,.14);color:#58a8c8;display:grid;place-items:center">${icon('calendar', 14)}</span><div class="grow"><div style="font-size:11.5px;font-weight:600">Thu 7:00 PM · Group</div><div style="font-size:10px;color:var(--dim2)">3 spots left</div></div><span class="ps-pill">BOOK</span></div>
             <div class="ps-nav"><div class="on">${icon('home', 14)}<span>Home</span></div><div>${icon('calendar', 14)}<span>Slots</span></div><div>${icon('money', 14)}<span>Pay</span></div><div>${icon('user', 14)}<span>Profile</span></div></div>
           </div>
         </div>
@@ -225,11 +230,11 @@ export async function landing() {
           <div class="col" style="gap:8px">
             <a href="#/login">Sign in</a><a href="#/signup">Create account</a>
             ${ph ? `<a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}
-            <span class="row" style="gap:6px;color:#6d7c8d">${icon('pin', 14)} ${esc(loc)}</span>
+            <span class="row" style="gap:6px;color:var(--dim2)">${icon('pin', 14)} ${esc(loc)}</span>
           </div>
         </div>
       </div>
-      <div class="between" style="margin-top:34px;padding-top:20px;border-top:1px solid var(--line);color:#6d7c8d;font-size:12px;flex-wrap:wrap;gap:8px">
+      <div class="between" style="margin-top:34px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim2);font-size:12px;flex-wrap:wrap;gap:8px">
         <span>© ${new Date().getFullYear()} Vamos Padel Academy. All rights reserved.</span>
         <span>Train smarter. Play stronger.</span>
       </div>
@@ -291,7 +296,7 @@ export async function landing() {
       <div class="price ${i === 0 ? 'hot' : ''}">
         ${i === 0 ? `<span class="badge y" style="margin-bottom:12px">Start here</span>` : ''}
         <div class="disp" style="font-size:24px">${esc(p.name)}</div>
-        <div class="amt" style="margin-top:10px">${money(p.price)}<span style="font-size:16px;font-family:Inter;font-style:normal;color:#9aa8b8"> EGP</span></div>
+        <div class="amt" style="margin-top:10px">${money(p.price)}<span style="font-size:16px;font-family:Inter;font-style:normal;color:var(--dim)"> EGP</span></div>
         <div class="tiny muted" style="margin-top:6px;letter-spacing:.1em;text-transform:uppercase">${p.sessions} session${p.sessions > 1 ? 's' : ''}</div>
         ${p.description ? `<p class="muted" style="font-size:14px;line-height:1.55;margin:14px 0 0">${esc(p.description)}</p>` : ''}
         <a class="btn ${i === 0 ? 'lime' : 'ghost'} wide" href="#/signup" style="margin-top:18px">Get started</a>
