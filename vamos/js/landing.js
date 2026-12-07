@@ -1,5 +1,5 @@
-import { sb, state, loadSettings, setting } from './db.js?v=1796916002';
-import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money, themeOn, toggleTheme } from './ui.js?v=1796916002';
+import { sb, state, loadSettings, setting } from './db.js?v=1796916003';
+import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money, themeOn, toggleTheme } from './ui.js?v=1796916003';
 
 const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")";
 
@@ -44,11 +44,15 @@ export async function landing() {
   </nav>
 
   <header class="hero">
-    <div class="hero-bg"><img src="${themeOn() ? 'img/hero-light.jpg' : 'img/p2.jpg'}" alt="Vamos padel court at dusk" id="heroimg"></div>
-    <div style="position:absolute;inset:0;z-index:1;background-image:${GRAIN};opacity:.07;pointer-events:none"></div>
+    <div class="hero-bg"></div>
+    <div style="position:absolute;inset:0;z-index:1;background-image:${GRAIN};opacity:.06;pointer-events:none"></div>
     <div class="courtlines"><svg viewBox="0 0 620 420" aria-hidden="true">
       <path d="M165 40 H455 L580 390 H40 Z"/><path d="M300 40 V390"/><path d="M104 218 H496"/>
       <path d="M76 300 H524"/><path d="M300 218 V300"/></svg></div>
+    <div class="hero-brand">
+      <img src="img/logo-hero.png" width="1588" height="372" alt="Vamos Padel Academy">
+      <span class="cap">Padel Academy</span>
+    </div>
     <div class="ball"></div>
     <div class="wrap hero-inner">
       <span class="kicker">${esc(loc)} &nbsp;·&nbsp; Padel Academy</span>
@@ -310,17 +314,6 @@ export async function landing() {
 
   // ---- motion
   const nav = root.querySelector('#lnav');
-  const img = root.querySelector('#heroimg');
-  const HERO = { light: 'img/hero-light.jpg', dark: 'img/p2.jpg' };
-  const setHero = () => {
-    if (!img) return;
-    const want = themeOn() ? HERO.light : HERO.dark;
-    if (img.getAttribute('src') !== want) {
-      img.setAttribute('src', want);
-      img.setAttribute('alt', themeOn() ? 'Player training on the Vamos padel court at dusk' : 'Vamos padel court at dusk');
-    }
-  };
-  window.addEventListener('vamos-theme', setHero);
   let raf = 0;
   const onScroll = () => {
     if (raf) return;
@@ -328,12 +321,11 @@ export async function landing() {
       raf = 0;
       const y = window.scrollY;
       nav.classList.toggle('solid', y > 40);
-      if (img && y < window.innerHeight * 1.2) img.style.transform = `scale(1.1) translateY(${y * 0.16}px)`;
     });
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
   const io = reveal(root);
-  root._cleanup = () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('vamos-theme', setHero); io.disconnect(); };
+  root._cleanup = () => { window.removeEventListener('scroll', onScroll); io.disconnect(); };
   return root;
 }
