@@ -1,9 +1,9 @@
-import { sb, state, setting, rpc } from './db.js?v=1796916006';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796916006';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796916006';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916006';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796916006';
-import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796916006';
+import { sb, state, setting, rpc } from './db.js?v=1796916007';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796916007';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796916007';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916007';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796916007';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796916007';
 
 const uid = () => state.session.user.id;
 
@@ -65,13 +65,13 @@ export async function home() {
 
     ${needAsk ? `<div class="card" style="margin-top:16px;border-color:rgba(88,168,200,.4);background:linear-gradient(180deg,rgba(88,168,200,.07),rgba(88,168,200,.02))">
       <div class="kicker">${esc(fmtDayLong(next.sessions.starts_at))} · ${fmtTime(next.sessions.starts_at)}</div>
-      <h3 style="margin:8px 0 2px">${next.rsvp_ask_count >= 2 ? 'Confirm, or it is counted' : 'Are you coming?'}</h3>
+      <h3 style="margin:8px 0 2px">Are you coming?</h3>
       <p class="hint" style="margin:0">${esc(next.sessions.title || 'Session')}</p>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn lime" id="rsvp-yes">${icon('check', 15)} Yes, I'm coming</button>
-        ${next.rsvp_ask_count >= 2 ? '' : `<button class="btn ghost" id="rsvp-no">No, I'm not coming</button>`}
+        <button class="btn ghost" id="rsvp-no">No, I'm not coming</button>
       </div>
-      <p class="tiny muted" style="margin:10px 0 0">${next.rsvp_ask_count >= 2 ? 'You have been asked twice and did not answer. Either confirm you are coming, or the session is counted against you. Cancelling is no longer possible.' : 'No answer keeps your place booked.'}</p>
+      <p class="tiny muted" style="margin:10px 0 0">If nobody confirms by midnight the night before, the session comes off the schedule and the academy decides what happens next.</p>
     </div>` : ''}
 
     ${notifCard()}
@@ -146,10 +146,20 @@ async function cancelFlow(b) {
   const s = b.sessions || {};
   const hrs = Number(setting('cancel_hours', '12')) || 0;
   const soon = (new Date(s.starts_at) - Date.now()) / 3600000 < hrs;
-  const ok = await confirmBox('Cancel this session?', `${s.title || 'Session'} on ${fmtDayLong(s.starts_at)} at ${fmtTime(s.starts_at)}.${soon && b.status === 'confirmed' ? ` This is inside the ${hrs}h window, so the session will still be counted.` : ' Your session credit goes back to your account.'}`, 'Cancel session', 'danger');
-  if (!ok) return;
-  try { const st = await rpc('cancel_booking', { p_booking: b.id }); toast(st === 'late_cancelled' ? 'Cancelled. Inside the window, the academy will decide.' : 'Session cancelled.', st === 'late_cancelled' ? '' : 'good'); rerender(); }
-  catch (e) { toast(e.message, 'bad'); }
+  openModal({
+    title: 'Cancel this session',
+    hint: `${s.title || 'Session'} on ${fmtDayLong(s.starts_at)} at ${fmtTime(s.starts_at)}.${soon && b.status === 'confirmed' ? ' This is inside the ' + hrs + 'h window.' : ''}`,
+    body: `<label class="field"><span>Why are you cancelling?</span><input class="inp" id="cr" placeholder="Something came up"></label>
+      <p class="tiny muted" style="margin:8px 0 0">The academy sees your reason and decides what happens next. Nothing is deducted automatically.</p>`,
+    actions: [{ label: 'Keep my place', cls: 'ghost' }, {
+      label: 'Cancel session', cls: 'danger', onClick: async (n) => {
+        const reason = n.querySelector('#cr').value.trim();
+        if (!reason) { toast('Add a short reason', 'bad'); return false; }
+        try { await rpc('cancel_booking_with_reason', { p_booking: b.id, p_reason: reason }); toast('Cancelled. The academy will look at it.', 'good'); rerender(); return true; }
+        catch (e) { toast(e.message, 'bad'); return false; }
+      },
+    }],
+  });
 }
 
 function rerender() { window.dispatchEvent(new CustomEvent('vamos-refresh')); }
@@ -236,11 +246,11 @@ export async function sessions(params) {
   const ask = up.find((b) => b.id === focus && b.status === 'confirmed' && !b.rsvp);
   const quick = () => (!ask ? '' : `<div class="card" style="margin-bottom:14px;border-color:rgba(88,168,200,.5);background:linear-gradient(180deg,rgba(88,168,200,.1),rgba(88,168,200,.02))">
       <span class="kicker">${esc(fmtDayLong(ask.sessions.starts_at))} · ${fmtTime(ask.sessions.starts_at)}</span>
-      <h3 style="margin:8px 0 4px">${ask.rsvp_ask_count >= 2 ? 'Confirm, or it is counted' : 'Are you coming?'}</h3>
-      <p class="hint" style="margin:0">${esc(ask.sessions.title || 'Session')}${ask.rsvp_ask_count >= 2 ? '. You have been asked twice and did not answer. Either confirm you are coming, or the session is counted against you.' : ''}</p>
+      <h3 style="margin:8px 0 4px">Are you coming?</h3>
+      <p class="hint" style="margin:0">${esc(ask.sessions.title || 'Session')}</p>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn lime" data-quick="yes">${icon('check', 15)} Yes, I'm coming</button>
-        ${ask.rsvp_ask_count >= 2 ? '' : '<button class="btn ghost" data-quick="no">No, not coming</button>'}
+        <button class="btn ghost" data-quick="no">No, not coming</button>
       </div></div>`);
 
   const offerCards = () => Object.entries(offers).map(([bid, silent]) => {
@@ -283,8 +293,8 @@ export async function sessions(params) {
           <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : ''}${b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : ''}${b.rsvp_ask_count >= 2 && !b.rsvp ? `<span class="badge y">Asked ${b.rsvp_ask_count}×</span>` : ''}</div></div>
           <div class="acts">
             ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'yes' ? `<button class="btn xs lime" data-rsvp="yes" data-b="${b.id}">Coming</button>` : ''}
-            ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'no' && !(b.rsvp_ask_count >= 2 && !b.rsvp) ? `<button class="btn xs ghost" data-rsvp="no" data-b="${b.id}">Not coming</button>` : ''}
-            ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) && !(b.rsvp_ask_count >= 2 && !b.rsvp) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
+            ${tab === 'up' && b.status === 'confirmed' && b.rsvp !== 'no' ? `<button class="btn xs ghost" data-rsvp="no" data-b="${b.id}">Not coming</button>` : ''}
+            ${tab === 'up' && ['requested', 'confirmed'].includes(b.status) ? `<button class="btn xs ghost" data-cancel="${b.id}">Cancel</button>` : ''}
           </div></div>`;
       }).join('') : `<div class="empty"><b>Nothing here</b>${tab === 'up' ? 'Book a slot to get started.' : 'Your finished sessions will show here.'}</div>`}</div>`;
     node.querySelectorAll('[data-accept]').forEach((b) => {
@@ -322,7 +332,7 @@ export async function sessions(params) {
   draw();
   const ans = params.get('answer');
   if (ask && (ans === 'yes' || ans === 'no')) {
-    const ok = ans === 'yes' || !(ask.rsvp_ask_count >= 2);
+    const ok = true;
     if (ok) answerRsvp(ask, ans, null);
   }
   return { title: 'My sessions', sub: 'Confirm, cancel, review', node };
@@ -641,7 +651,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796916006')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796916007')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

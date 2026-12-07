@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796916006';
-import { BUILD_ID } from './config.js?v=1796916006';
-import { can, canAny } from './perms.js?v=1796916006';
-import { penaltyModal } from './records.js?v=1796916006';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916006';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796916006';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916006';
+import { sb, state, setting, loadSettings } from './db.js?v=1796916007';
+import { BUILD_ID } from './config.js?v=1796916007';
+import { can, canAny } from './perms.js?v=1796916007';
+import { penaltyModal } from './records.js?v=1796916007';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916007';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796916007';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916007';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -1070,7 +1070,7 @@ export async function attendancePage() {
     return `<span class="muted">Coach record:</span> <b style="color:${c}">${l}</b>${a.marked_by ? ' <span class="muted">by ' + esc(nameOf(profs.map, a.marked_by)) + '</span>' : ''}${flag}`;
   };
   const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>'
-    : (b.rsvp_ask_count >= 2 ? `<span class="badge r">No answer ×${b.rsvp_ask_count}, cancel blocked</span>` : '<span class="badge y">No answer</span>'));
+    : (b.rsvp_ask_count >= 2 ? `<span class="badge y">No answer ×${b.rsvp_ask_count}</span>` : '<span class="badge y">No answer</span>'));
   const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : '<span class="tiny muted">No phone on file</span>'; };
   const row = (b, free) => {
     const p = profs.map[b.player_id] || {};
@@ -1450,4 +1450,104 @@ export async function coachSessionsPage() {
   };
   paint(months[0] || cur);
   return { title: 'Coach sessions', sub: 'How many sessions each coach ran', node };
+}
+
+/* ---------------------------------------------------------------- review */
+export async function reviewPage() {
+  const [q, profs, sess] = await Promise.all([
+    sb.from('review_queue').select('*').order('created_at', { ascending: false }).limit(400),
+    sb.from('profiles').select('id,full_name,email'),
+    sb.from('sessions').select('id,title,starts_at,ends_at,kind'),
+  ]);
+  const rows = q.data || [];
+  const open = rows.filter((r) => r.status === 'open');
+  const closed = rows.filter((r) => r.status !== 'open').slice(0, 40);
+  const pm = {}, sm = {};
+  (profs.data || []).forEach((p) => { pm[p.id] = p; });
+  (sess.data || []).forEach((x) => { sm[x.id] = x; });
+  const who = (r) => (pm[r.player_id] && (pm[r.player_id].full_name || pm[r.player_id].email)) || 'Player';
+  const ses = (r) => sm[r.session_id] || {};
+  const KIND = { cutoff: 'No confirmation by midnight', cancel_reason: 'Cancelled with a reason', no_show: 'No-show', other: 'Other' };
+  const DEC = { fine: 'Fine applied', deduct: 'Sessions deducted', none: 'No fine', both: 'Fine and sessions' };
+
+  const node = document.createElement('div');
+  const card = (r) => {
+    const x = ses(r);
+    return `<div class="item" style="align-items:flex-start">
+      <div class="body" style="min-width:0">
+        <b>${esc(who(r))}</b>
+        <span>${esc(x.title || 'Session')}${x.starts_at ? ' · ' + esc(fmtDayLong(x.starts_at)) + ' · ' + esc(fmtTime(x.starts_at)) : ''}</span>
+        <div class="tagrow" style="margin-top:6px"><span class="badge y">${esc(KIND[r.kind] || r.kind)}</span></div>
+        ${r.reason ? `<p class="small muted" style="margin:8px 0 0;white-space:normal;overflow-wrap:anywhere">${esc(r.reason)}</p>` : ''}
+      </div>
+      <div class="acts" style="flex-wrap:wrap">
+        <button class="btn xs lime" data-fine="${r.id}">Apply fine</button>
+        <button class="btn xs ghost" data-deduct="${r.id}">Deduct a session</button>
+        <button class="btn xs ghost" data-none="${r.id}">No fine</button>
+      </div></div>`;
+  };
+  const paint = () => {
+    node.innerHTML = `
+      <div class="card">
+        <div class="between" style="gap:10px;align-items:flex-start">
+          <div><span class="kicker">Needs your call</span><h2 style="margin:6px 0 2px">Review</h2>
+          <p class="small muted" style="margin:0">Sessions that came off the schedule without a confirmation, and cancellations with a reason. Nothing is deducted until you decide.</p></div>
+          <span class="badge ${open.length ? 'y' : 'g'}">${open.length} open</span>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        ${open.length ? open.map(card).join('') : '<div class="empty"><b>Nothing waiting</b>Every session so far was confirmed or handled.</div>'}
+      </div>
+      ${closed.length ? `<div class="card" style="margin-top:14px"><span class="kicker">Decided</span>
+        ${closed.map((r) => `<div class="item" style="align-items:flex-start"><div class="body" style="min-width:0"><b>${esc(who(r))}</b>
+          <span>${esc((ses(r).title || 'Session'))}${r.decided_at ? ' · ' + esc(rel(r.decided_at)) : ''}</span>
+          <div class="tagrow" style="margin-top:6px"><span class="badge ${r.decision === 'none' ? 'g' : 'b'}">${esc(DEC[r.decision] || r.decision || 'Decided')}</span></div></div></div>`).join('')}
+      </div>` : ''}`;
+    wire();
+  };
+  const mark = async (r, decision) => {
+    const { error } = await sb.from('review_queue').update({ status: 'decided', decision, decided_by: (state.me && state.me.id) || null, decided_at: new Date().toISOString() }).eq('id', r.id);
+    if (error) { toast(error.message, 'bad'); return false; }
+    return true;
+  };
+  const applyModal = (r, kind) => {
+    const isFine = kind === 'fine';
+    openModal({
+      title: isFine ? 'Fine' : 'Deduct sessions',
+      hint: `${who(r)} · ${(ses(r).title || 'Session')}${ses(r).starts_at ? ' · ' + fmtDayLong(ses(r).starts_at) : ''}`,
+      body: isFine
+        ? `<label class="field"><span>Fine amount (EGP)</span><input class="inp" id="am" type="number" min="0" step="50" value="0"></label>`
+        : `<label class="field"><span>Sessions to deduct</span><input class="inp" id="sn" type="number" min="1" value="1"></label>`,
+      actions: [{ label: 'Cancel', cls: 'ghost' }, {
+        label: isFine ? 'Apply fine' : 'Deduct', cls: 'lime', onClick: async (n) => {
+          const amount = isFine ? Number(n.querySelector('#am').value) || 0 : 0;
+          const sessions = isFine ? 0 : Number(n.querySelector('#sn').value) || 0;
+          if (isFine && amount <= 0) { toast('Enter an amount', 'bad'); return false; }
+          if (!isFine && sessions <= 0) { toast('Enter how many sessions', 'bad'); return false; }
+          const note = r.reason ? `${KIND[r.kind] || 'Review'}: ${r.reason}` : (KIND[r.kind] || 'No confirmation');
+          const { error } = await sb.rpc('apply_penalty', {
+            p_player: r.player_id, p_session: r.session_id || null, p_attendance: null,
+            p_kind: kind, p_amount: amount, p_sessions: sessions, p_note: note,
+          });
+          if (error) { toast(error.message, 'bad'); return false; }
+          if (!(await mark(r, kind))) return false;
+          toast(isFine ? 'Fine is on his record.' : 'Sessions deducted.', 'good');
+          paint();
+        },
+      }],
+    });
+  };
+  const wire = () => {
+    node.querySelectorAll('[data-fine]').forEach((b) => { b.onclick = () => applyModal(open.find((r) => r.id === b.dataset.fine), 'fine'); });
+    node.querySelectorAll('[data-deduct]').forEach((b) => { b.onclick = () => applyModal(open.find((r) => r.id === b.dataset.deduct), 'sessions'); });
+    node.querySelectorAll('[data-none]').forEach((b) => {
+      b.onclick = async () => {
+        const r = open.find((x) => x.id === b.dataset.none);
+        if (!(await confirmBox('No fine?', 'This closes the review with nothing on his record.', 'No fine'))) return;
+        if (await mark(r, 'none')) { toast('Closed, nothing applied.', 'good'); paint(); }
+      };
+    });
+  };
+  paint();
+  return { title: 'Review', sub: 'Fines and deductions are your call', node };
 }
