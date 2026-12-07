@@ -625,7 +625,7 @@ html[data-theme="light"] .hero-bg img{filter:saturate(.85) contrast(1) brightnes
 html[data-theme="light"] .hero-bg:after{background:
   linear-gradient(90deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.3) 45%,rgba(255,255,255,.1) 75%,rgba(255,255,255,.3) 100%),
   radial-gradient(90% 60% at 85% 20%,rgba(47,127,160,.08),transparent 70%),
-  linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.25) 35%,rgba(255,255,255,.86) 66%,var(--bg) 100%)}
+  linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(255,255,255,.5) 22%,rgba(255,255,255,.2) 40%,rgba(255,255,255,.86) 66%,var(--bg) 100%)}
 html[data-theme="light"] h1.mega .l2{-webkit-text-stroke:2px rgba(15,26,36,.85)}
 html[data-theme="light"] .hero-sub{color:#3b4a59}
 html[data-theme="light"] .marquee{background:#e7edf3}
