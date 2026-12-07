@@ -1,5 +1,5 @@
-import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported } from './db.js?v=1796660000';
-import { esc, icon, go, toast } from './ui.js?v=1796660000';
+import { signIn, signUp, state, signInWithGoogle, signInPasskey, passkeySupported } from './db.js?v=1796900000';
+import { esc, icon, go, toast } from './ui.js?v=1796900000';
 
 function art() {
   return `<div class="authart"><img src="img/f3.jpg" alt="">
@@ -80,7 +80,7 @@ export function login(params) {
     e.preventDefault();
     const em = root.querySelector('#em').value.trim();
     if (!em) return toast('Type your email first, then tap again', 'bad');
-    const { error } = await (await import('./db.js?v=1796660000')).sb.auth.resetPasswordForEmail(em);
+    const { error } = await (await import('./db.js?v=1796900000')).sb.auth.resetPasswordForEmail(em);
     toast(error ? error.message : 'If that email has an account, a reset link is on its way.', error ? 'bad' : 'good');
   };
   return root;
@@ -140,7 +140,7 @@ export function pending() {
       <h1>Almost in</h1>
       <p class="sub" style="margin-bottom:18px">Your account is created, ${esc((state.me?.full_name || '').split(' ')[0] || '')}. The academy reviews new players before their first session.</p>
       <div class="card" style="padding:18px">
-        <div class="row" style="gap:12px"><span style="color:var(--lime)">${icon('clock', 20)}</span><div><b style="font-size:14px">Waiting for approval</b><div class="small muted" style="margin-top:2px">You'll get a notification the moment you're approved. Usually the same day.</div></div></div>
+        <div class="row" style="gap:12px"><span style="color:var(--accent)">${icon('clock', 20)}</span><div><b style="font-size:14px">Waiting for approval</b><div class="small muted" style="margin-top:2px">You'll get a notification the moment you're approved. Usually the same day.</div></div></div>
       </div>
       <div class="row" style="gap:10px;margin-top:18px">
         <button class="btn ghost grow" id="reload">Check again</button>
@@ -149,7 +149,7 @@ export function pending() {
       <p class="alt" style="margin-top:18px"><a href="#/" style="color:var(--dim)">← Back to the academy</a></p>
     </div></div>`;
   root.querySelector('#reload').onclick = () => window.dispatchEvent(new CustomEvent('vamos-auth'));
-  root.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796660000')).signOut(); go('#/'); };
+  root.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796900000')).signOut(); go('#/'); };
   return root;
 }
 
@@ -183,7 +183,7 @@ export function setPasswordPage() {
     if (p1 !== p2) { er.textContent = 'The two passwords do not match.'; return; }
     const btn = root.querySelector('#sb'); btn.disabled = true;
     try {
-      const { sb } = await import('./db.js?v=1796660000');
+      const { sb } = await import('./db.js?v=1796900000');
       const { error } = await sb.rpc('set_my_password', { p_password: p1 });
       if (error) throw error;
       if (state.me) state.me.must_change_password = false;

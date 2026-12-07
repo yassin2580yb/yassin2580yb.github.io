@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796660000';
-import { BUILD_ID } from './config.js?v=1796660000';
-import { can, canAny } from './perms.js?v=1796660000';
-import { penaltyModal } from './records.js?v=1796660000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796660000';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796660000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796660000';
+import { sb, state, setting, loadSettings } from './db.js?v=1796900000';
+import { BUILD_ID } from './config.js?v=1796900000';
+import { can, canAny } from './perms.js?v=1796900000';
+import { penaltyModal } from './records.js?v=1796900000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796900000';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796900000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796900000';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -101,12 +101,12 @@ export async function dash() {
     ${lateC.length ? `<div class="card" style="margin-top:16px;border-color:rgba(255,190,92,.45)"><div class="between" style="margin-bottom:10px"><h3 style="margin:0;color:#ffcb85">Late cancellation, decide (${lateC.length})</h3><span class="tiny muted">Not counted as used. Apply a penalty or not.</span></div><div class="list">${lateC.slice(0, 8).map((x) => `<div class="item"><div class="body"><b>${esc(nameOf(profs.map, x.player_id))}</b><span>${esc(x.sessions.title)} · ${esc(fmtDay(x.sessions.starts_at))} · ${esc(fmtTime(x.sessions.starts_at))}</span></div><a class="btn xs ghost" href="#/staff/player-attendance?p=${x.player_id}">Review</a></div>`).join('')}</div></div>` : ''}
     <div class="grid2" style="margin-top:16px">
       <div class="card">
-        <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Open schedule</a></div>
+        <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--accent)" href="#/staff/sessions">Open schedule</a></div>
         <div class="list">${today.length ? today.map((s) => `
           <div class="item"><div class="date"><b>${hmparts(s.starts_at).t}</b><span>${hmparts(s.starts_at).ap}</span></div>
           <div class="body"><b>${esc(s.title)}</b><span style="display:block">${esc([s.coach_id && s.coach_id !== uid() ? (s.coach_name || 'No coach') : '', s.booked + '/' + s.capacity + ' booked', s.court_name || ''].filter(Boolean).join(' · '))}</span></div>
           <span class="badge ${s.booked >= s.capacity ? 'r' : 'g'}">${s.booked >= s.capacity ? 'Full' : s.capacity - s.booked + ' left'}</span></div>`).join('')
-          : `<div class="empty"><b>No sessions today</b><a href="#/staff/sessions" style="color:var(--lime)">Add one</a></div>`}</div>
+          : `<div class="empty"><b>No sessions today</b><a href="#/staff/sessions" style="color:var(--accent)">Add one</a></div>`}</div>
       </div>
       <div class="col" style="gap:16px">
         <div class="card">
@@ -118,7 +118,7 @@ export async function dash() {
             ${!reqs.length && !pendingPays.length && !pending ? `<div class="empty"><b>All clear</b>Nothing needs your attention.</div>` : ''}          </div>
         </div>
         <div class="grid2" style="gap:12px">
-          ${can('sessions.manage') ? `<a class="card tight" href="#/staff/sessions" style="display:flex;gap:10px;align-items:center"><span style="color:var(--lime)">${icon('calendar', 18)}</span><b style="font-size:14px">New session</b></a>` : ''}
+          ${can('sessions.manage') ? `<a class="card tight" href="#/staff/sessions" style="display:flex;gap:10px;align-items:center"><span style="color:var(--accent)">${icon('calendar', 18)}</span><b style="font-size:14px">New session</b></a>` : ''}
           ${can('staff.manage') || can('sessions.assign') ? `<a class="card tight" href="#/staff/schedule" style="display:flex;gap:10px;align-items:center"><span style="color:var(--brand2)">${icon('clock', 18)}</span><b style="font-size:14px">Coach schedule</b></a>` : ''}
           ${can('announcements.manage') ? `<a class="card tight" href="#/staff/announcements" style="display:flex;gap:10px;align-items:center"><span style="color:var(--brand2)">${icon('megaphone', 18)}</span><b style="font-size:14px">Announce</b></a>` : ''}
         </div>
@@ -256,7 +256,7 @@ async function inviteModal(s) {
     hint: `${esc(s.title)} · ${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)}. Invited players see it in their app and can confirm; nobody else can see or book it.`,
     body: players.length ? `<div class="list">${players.map((p) => `
       <label class="item" style="cursor:pointer"><div class="body"><b>${esc(p.full_name || p.email || 'Player')}</b><span>${esc(p.level || 'No level set')}</span></div>
-      <input type="checkbox" data-p="${p.id}" ${has.has(p.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:#d4f000"></label>`).join('')}</div>`
+      <input type="checkbox" data-p="${p.id}" ${has.has(p.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:#58a8c8"></label>`).join('')}</div>`
       : '<div class="empty"><b>No active players</b></div>',
     actions: [{ label: 'Close', cls: 'ghost' }, {
       label: 'Save invites', cls: 'lime', onClick: async (node) => {
@@ -716,7 +716,7 @@ export async function evalsPage() {
         <h3 style="margin:0 0 4px">New evaluation</h3>
         <p class="hint">Tap a score for each shot and skill: 1 needs work, 5 strong. Skip anything you did not see today. They see it in their account straight away.</p>
         <label class="field" style="margin-top:14px"><span>Player</span><select class="inp" id="pl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
-        <label class="field"><span>Overall <b id="ovl" style="color:var(--lime)">7</b>/10</span><input type="range" id="ov" min="1" max="10" value="7" style="width:100%"></label>
+        <label class="field"><span>Overall <b id="ovl" style="color:var(--accent)">7</b>/10</span><input type="range" id="ov" min="1" max="10" value="7" style="width:100%"></label>
         ${EVAL_GROUPS.map((g) => `
           <div class="evalgrp">
             <div class="evalgrp-h">${esc(g.label)}<span class="tiny muted">${esc(g.hint)}</span></div>

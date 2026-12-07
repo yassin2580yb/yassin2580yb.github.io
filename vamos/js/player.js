@@ -1,9 +1,9 @@
-import { sb, state, setting, rpc } from './db.js?v=1796660000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796660000';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796660000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796660000';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796660000';
-import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796660000';
+import { sb, state, setting, rpc } from './db.js?v=1796900000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796900000';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796900000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796900000';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796900000';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796900000';
 
 const uid = () => state.session.user.id;
 
@@ -63,7 +63,7 @@ export async function home() {
       </div>
     </div>
 
-    ${needAsk ? `<div class="card" style="margin-top:16px;border-color:rgba(212,240,0,.4);background:linear-gradient(180deg,rgba(212,240,0,.07),rgba(212,240,0,.02))">
+    ${needAsk ? `<div class="card" style="margin-top:16px;border-color:rgba(88,168,200,.4);background:linear-gradient(180deg,rgba(88,168,200,.07),rgba(88,168,200,.02))">
       <div class="kicker">${esc(fmtDayLong(next.sessions.starts_at))} · ${fmtTime(next.sessions.starts_at)}</div>
       <h3 style="margin:8px 0 2px">${next.rsvp_ask_count >= 2 ? 'Confirm, or it is counted' : 'Are you coming?'}</h3>
       <p class="hint" style="margin:0">${esc(next.sessions.title || 'Session')}</p>
@@ -87,14 +87,14 @@ export async function home() {
 
     <div class="grid2" style="margin-top:16px">
       <div class="card">
-        <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Upcoming</h3><a class="tiny" style="color:var(--lime)" href="#/app/sessions">All sessions</a></div>
+        <div class="between" style="margin-bottom:12px"><h3 style="margin:0">Upcoming</h3><a class="tiny" style="color:var(--accent)" href="#/app/sessions">All sessions</a></div>
         <div class="list" id="uplist">
           ${up.length ? up.slice(0, 4).map(sessionRow).join('') : `<div class="empty"><b>Nothing booked yet</b>Pick a slot and your coach will confirm it.</div>`}
         </div>
       </div>
       <div class="col" style="gap:16px">
         <a class="card" href="#/app/slots" style="display:flex;gap:14px;align-items:center">
-          <span class="ico" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(212,240,0,.12);color:var(--lime)">${icon('calendar', 20)}</span>
+          <span class="ico" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(88,168,200,.12);color:var(--accent)">${icon('calendar', 20)}</span>
           <div class="grow"><b style="display:block;font-size:15px">Book a slot</b><span class="small muted">Live availability for the next two weeks</span></div>${icon('right', 16)}
         </a>
         <a class="card" href="#/app/pay" style="display:flex;gap:14px;align-items:center">
@@ -234,7 +234,7 @@ export async function sessions(params) {
 
   // tapping a session reminder opens straight here: one tap to answer, no navigating
   const ask = up.find((b) => b.id === focus && b.status === 'confirmed' && !b.rsvp);
-  const quick = () => (!ask ? '' : `<div class="card" style="margin-bottom:14px;border-color:rgba(212,240,0,.5);background:linear-gradient(180deg,rgba(212,240,0,.1),rgba(212,240,0,.02))">
+  const quick = () => (!ask ? '' : `<div class="card" style="margin-bottom:14px;border-color:rgba(88,168,200,.5);background:linear-gradient(180deg,rgba(88,168,200,.1),rgba(88,168,200,.02))">
       <span class="kicker">${esc(fmtDayLong(ask.sessions.starts_at))} · ${fmtTime(ask.sessions.starts_at)}</span>
       <h3 style="margin:8px 0 4px">${ask.rsvp_ask_count >= 2 ? 'Confirm, or it is counted' : 'Are you coming?'}</h3>
       <p class="hint" style="margin:0">${esc(ask.sessions.title || 'Session')}${ask.rsvp_ask_count >= 2 ? '. You have been asked twice and did not answer. Either confirm you are coming, or the session is counted against you.' : ''}</p>
@@ -246,7 +246,7 @@ export async function sessions(params) {
   const offerCards = () => Object.entries(offers).map(([bid, silent]) => {
     const b = bks.find((x) => x.id === bid); if (!b) return '';
     const s = b.sessions || {};
-    return `<div class="card" style="margin-bottom:14px;border-color:rgba(212,240,0,.45);background:linear-gradient(180deg,rgba(212,240,0,.08),rgba(212,240,0,.02))">
+    return `<div class="card" style="margin-bottom:14px;border-color:rgba(88,168,200,.45);background:linear-gradient(180deg,rgba(88,168,200,.08),rgba(88,168,200,.02))">
       <span class="kicker">${esc(fmtDayLong(s.starts_at))} · ${fmtTime(s.starts_at)}</span>
       <h3 style="margin:8px 0 6px">Keep it, or cancel it?</h3>
       <p class="hint" style="margin:0">${esc(silent.map((p) => p.full_name).join(' and '))} did not confirm. Keep the session and you train on your own; the seat is not given to anyone else. Cancel and the session is off for both of you.</p>
@@ -277,7 +277,7 @@ export async function sessions(params) {
         const s = b.sessions || {};
         const [cls, label] = badgeFor(b.status);
         const hl = focus && b.id === focus;
-        return `<div class="item" style="${hl ? 'border-color:rgba(212,240,0,.55);background:rgba(212,240,0,.05)' : ''}">
+        return `<div class="item" style="${hl ? 'border-color:rgba(88,168,200,.55);background:rgba(88,168,200,.05)' : ''}">
           <div class="date"><b>${dnum(s.starts_at)}</b><span>${dmon(s.starts_at)}</span></div>
           <div class="body"><b>${esc(s.title || 'Session')}</b><span>${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}${s.level ? ' · ' + esc(s.level) : ''}</span>
           <div class="tagrow" style="margin-top:6px"><span class="badge ${att && att[s.id] ? (att[s.id].status === 'no_show' ? 'r' : 'b') : cls}">${att && att[s.id] ? ({ present: 'Attended', late: 'Late', no_show: 'No-show', excused: 'Excused' }[att[s.id].status] || label) : label}</span>${b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : ''}${b.rsvp === 'no' ? '<span class="badge r">Not coming</span>' : ''}${b.rsvp_ask_count >= 2 && !b.rsvp ? `<span class="badge y">Asked ${b.rsvp_ask_count}×</span>` : ''}</div></div>
@@ -482,7 +482,7 @@ export async function progress() {
       </div>
       ${scorecard(latest.skills)}
       ${latest.summary ? `<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">What happened</div><p style="margin:0;line-height:1.65;font-size:14.5px;color:var(--txt)">${esc(latest.summary)}</p></div>` : ''}
-      ${latest.focus_next ? `<div style="margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(212,240,0,.07);border:1px solid rgba(212,240,0,.22)"><div class="tiny" style="text-transform:uppercase;letter-spacing:.14em;color:var(--lime);margin-bottom:6px">Focus next</div><p style="margin:0;line-height:1.6;font-size:14.5px">${esc(latest.focus_next)}</p></div>` : ''}
+      ${latest.focus_next ? `<div style="margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(88,168,200,.07);border:1px solid rgba(88,168,200,.22)"><div class="tiny" style="text-transform:uppercase;letter-spacing:.14em;color:var(--accent);margin-bottom:6px">Focus next</div><p style="margin:0;line-height:1.6;font-size:14.5px">${esc(latest.focus_next)}</p></div>` : ''}
       ${latest.strengths ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Strengths</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.strengths)}</p></div>` : ''}
       ${latest.weaknesses ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Weaknesses</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.weaknesses)}</p></div>` : ''}
       ${latest.improvements ? `<div style="margin-top:12px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px">Areas to improve</div><p style="margin:0;line-height:1.6;font-size:14px;color:var(--dim)">${esc(latest.improvements)}</p></div>` : ''}
@@ -641,7 +641,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796660000')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796900000')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

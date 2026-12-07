@@ -1,5 +1,5 @@
-import { sb, state, loadSettings, setting } from './db.js?v=1796660000';
-import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796660000';
+import { sb, state, loadSettings, setting } from './db.js?v=1796900000';
+import { esc, icon, reveal, go, fmtDay, fmtTime, dow, dnum, dmon, money } from './ui.js?v=1796900000';
 
 const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")";
 
@@ -129,7 +129,7 @@ export async function landing() {
           <div class="notch"></div>
           <div class="screen">
             <div class="ps-head"><img src="img/logo.png" alt=""><span style="color:#9aa8b8;font-size:11px">9:41</span></div>
-            <div class="ps-card" style="background:linear-gradient(135deg,#1b2a1a,#101720);border-color:rgba(212,240,0,.25)">
+            <div class="ps-card" style="background:linear-gradient(135deg,#16232b,#101720);border-color:rgba(88,168,200,.25)">
               <div class="row between"><span class="ps-pill">NEXT SESSION</span><span style="color:#6d7c8d;font-size:10px">Tue 7:00 PM</span></div>
               <div class="t" style="margin-top:8px">Group · Level 2</div>
               <div class="s">Court 3 · Coach Omar</div>
@@ -140,8 +140,8 @@ export async function landing() {
               <div class="ps-card grow" style="margin:0"><div style="font-size:10px;color:#6d7c8d;text-transform:uppercase;letter-spacing:.12em">Balance</div><div class="t" style="font-size:26px">0<span style="font-size:12px;color:#9aa8b8;font-style:normal;font-family:Inter"> EGP</span></div></div>
             </div>
             <div class="ps-card"><div class="t" style="font-size:16px">Coach evaluation</div><div class="s" style="line-height:1.5;margin-top:6px">Backhand return is landing short. Focus next: split step before the return.</div>
-            <div class="row" style="gap:3px;margin-top:8px;color:#d4f000">${icon('star', 12).repeat(5)}<span style="color:#9aa8b8;font-size:10px;margin-left:4px">8/10</span></div></div>
-            <div class="ps-card" style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:9px;background:rgba(212,240,0,.14);color:#d4f000;display:grid;place-items:center">${icon('calendar', 14)}</span><div class="grow"><div style="font-size:11.5px;font-weight:600">Thu 7:00 PM · Group</div><div style="font-size:10px;color:#6d7c8d">3 spots left</div></div><span class="ps-pill">BOOK</span></div>
+            <div class="row" style="gap:3px;margin-top:8px;color:#58a8c8">${icon('star', 12).repeat(5)}<span style="color:#9aa8b8;font-size:10px;margin-left:4px">8/10</span></div></div>
+            <div class="ps-card" style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:9px;background:rgba(88,168,200,.14);color:#58a8c8;display:grid;place-items:center">${icon('calendar', 14)}</span><div class="grow"><div style="font-size:11.5px;font-weight:600">Thu 7:00 PM · Group</div><div style="font-size:10px;color:#6d7c8d">3 spots left</div></div><span class="ps-pill">BOOK</span></div>
             <div class="ps-nav"><div class="on">${icon('home', 14)}<span>Home</span></div><div>${icon('calendar', 14)}<span>Slots</span></div><div>${icon('money', 14)}<span>Pay</span></div><div>${icon('user', 14)}<span>Profile</span></div></div>
           </div>
         </div>
@@ -242,7 +242,7 @@ export async function landing() {
   const cb = root.querySelector('#coachbox');
   if (coaches.length) {
     const filler = coaches.length < 4 ? `<a class="coach" href="${esc(ig)}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;justify-content:center;border-style:dashed;border-color:rgba(255,255,255,.18)">
-        <span style="color:var(--lime);margin-bottom:12px">${icon('instagram', 22)}</span>
+        <span style="color:var(--accent);margin-bottom:12px">${icon('instagram', 22)}</span>
         <h3 style="margin:0 0 4px">The whole team</h3>
         <p style="margin:0">More coaches on court every week. See who is teaching on Instagram.</p></a>` : '';
     cb.innerHTML = `<div class="coaches">${coaches.map((c) => `

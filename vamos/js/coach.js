@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796660000';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796660000';
-import { can } from './perms.js?v=1796660000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796660000';
+import { sb, state } from './db.js?v=1796900000';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796900000';
+import { can } from './perms.js?v=1796900000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796900000';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -58,7 +58,7 @@ export async function coachHome() {
       </div>
       <p class="tiny muted" style="margin:12px 0 0">Each session is paid at the rate that applied when you coached it, so a later rate change never reprices past sessions. The academy payroll uses these same figures.</p>
     </div>
-    <div class="card"><div class="between" style="margin-bottom:10px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--lime)" href="#/staff/sessions">Full schedule</a></div>
+    <div class="card"><div class="between" style="margin-bottom:10px"><h3 style="margin:0">Today</h3><a class="tiny" style="color:var(--accent)" href="#/staff/sessions">Full schedule</a></div>
       <div class="list">${today.length ? today.map(card).join('') : `<div class="empty"><b>No sessions today</b>Check the schedule for the week.</div>`}</div></div>
     <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Next up</h3>
       <div class="list">${upcoming.slice(0, 8).map(card).join('') || '<p class="tiny muted" style="margin:0">Nothing scheduled yet.</p>'}</div></div>

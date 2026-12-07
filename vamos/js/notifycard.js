@@ -1,6 +1,6 @@
-import { pushState, enable, register } from './push.js?v=1796660000';
-import { esc, icon, openModal, isIOS, standalone, toast } from './ui.js?v=1796660000';
-import { state } from './db.js?v=1796660000';
+import { pushState, enable, register } from './push.js?v=1796900000';
+import { esc, icon, openModal, isIOS, standalone, toast } from './ui.js?v=1796900000';
+import { state } from './db.js?v=1796900000';
 
 /* The card is deliberately not dismissible. It stays on the dashboard on every
    sign-in until notifications are actually set up for this person: permission
@@ -40,8 +40,8 @@ export function notifyCardHTML() {
           ? 'This browser cannot show notifications. On iPhone, add Vamos to your Home Screen and open it from the icon. On a computer, use Chrome, Edge or Firefox.'
           : 'New bookings, confirmed payments and session reminders reach you even when the app is closed.';
   const label = iosTab ? 'Show me how' : grantedNoToken ? 'Try again' : 'Enable notifications';
-  return `<div class="card" id="notify-card" style="margin-bottom:16px;display:flex;gap:14px;align-items:flex-start;border-color:rgba(212,240,0,.28);background:linear-gradient(180deg,rgba(212,240,0,.07),rgba(212,240,0,.02))">
-    <span style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(212,240,0,.14);color:var(--lime);flex:none">${icon('bell', 18)}</span>
+  return `<div class="card" id="notify-card" style="margin-bottom:16px;display:flex;gap:14px;align-items:flex-start;border-color:rgba(88,168,200,.28);background:linear-gradient(180deg,rgba(88,168,200,.07),rgba(88,168,200,.02))">
+    <span style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(88,168,200,.14);color:var(--accent);flex:none">${icon('bell', 18)}</span>
     <div class="grow"><b style="font-size:14.5px">${esc(title)}</b>
       <p class="small muted" style="margin:4px 0 0;line-height:1.5">${esc(line)}</p>
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
