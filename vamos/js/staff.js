@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796916008';
-import { BUILD_ID } from './config.js?v=1796916008';
-import { can, canAny } from './perms.js?v=1796916008';
-import { penaltyModal } from './records.js?v=1796916008';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916008';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796916008';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916008';
+import { sb, state, setting, loadSettings } from './db.js?v=1796916009';
+import { BUILD_ID } from './config.js?v=1796916009';
+import { can, canAny } from './perms.js?v=1796916009';
+import { penaltyModal } from './records.js?v=1796916009';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916009';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796916009';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916009';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -1532,7 +1532,7 @@ export async function reviewPage() {
           if (error) { toast(error.message, 'bad'); return false; }
           if (!(await mark(r, kind))) return false;
           toast(isFine ? 'Fine is on his record.' : 'Sessions deducted.', 'good');
-          paint();
+          window.dispatchEvent(new CustomEvent('vamos-refresh'));
         },
       }],
     });
@@ -1544,7 +1544,7 @@ export async function reviewPage() {
       b.onclick = async () => {
         const r = open.find((x) => x.id === b.dataset.none);
         if (!(await confirmBox('No fine?', 'This closes the review with nothing on his record.', 'No fine'))) return;
-        if (await mark(r, 'none')) { toast('Closed, nothing applied.', 'good'); paint(); }
+        if (await mark(r, 'none')) { toast('Closed, nothing applied.', 'good'); window.dispatchEvent(new CustomEvent('vamos-refresh')); }
       };
     });
   };
