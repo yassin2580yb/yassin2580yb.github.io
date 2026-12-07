@@ -1,9 +1,9 @@
-import { sb, state, setting, rpc } from './db.js?v=1796913000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796913000';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796913000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796913000';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796913000';
-import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796913000';
+import { sb, state, setting, rpc } from './db.js?v=1796914000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796914000';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796914000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796914000';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796914000';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796914000';
 
 const uid = () => state.session.user.id;
 
@@ -641,7 +641,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796913000')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796914000')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }
