@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796916004';
-import { BUILD_ID } from './config.js?v=1796916004';
-import { can, canAny } from './perms.js?v=1796916004';
-import { penaltyModal } from './records.js?v=1796916004';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916004';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796916004';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916004';
+import { sb, state, setting, loadSettings } from './db.js?v=1796916005';
+import { BUILD_ID } from './config.js?v=1796916005';
+import { can, canAny } from './perms.js?v=1796916005';
+import { penaltyModal } from './records.js?v=1796916005';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916005';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796916005';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916005';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -201,7 +201,7 @@ function sessionModal(s, { coaches, courts, day }) {
     body: `
       <div class="grid2" style="gap:12px">
         <label class="field"><span>Title</span><input class="inp" id="ti" value="${esc(s?.title || 'Group training')}"></label>
-        <label class="field"><span>Type</span><select class="inp" id="ki">${['group', 'private', 'clinic', 'match'].map((k) => `<option ${s?.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+        <label class="field"><span>Type</span><select class="inp" id="ki">${['group', 'private'].map((k) => `<option ${s?.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
         <label class="field"><span>Date</span><input class="inp" id="dt" type="date" value="${d}"></label>
         <label class="field"><span>Start</span><input class="inp" id="tm" type="time" value="${t}"></label>
         <label class="field"><span>Duration (min)</span><input class="inp" id="du" type="number" min="30" step="15" value="${dur}"></label>
@@ -409,7 +409,6 @@ export async function playersPage() {
     let query = sb.from('profiles')
       .select('id,full_name,phone,level,role,status,email,coach_id,notify_prefs,frozen_at', { count: 'exact' })
       .is('archived_at', null)
-      .neq('role', 'admin')
       .order('status', { ascending: true })
       .order('full_name', { ascending: true })
       .limit(60);
@@ -474,13 +473,14 @@ export async function playersPage() {
       const [c, l] = statusBadge(p.status);
       return `<div class="item">
         <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((p.full_name || p.email || '?').trim()[0].toUpperCase())}</div>
-        <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'player' && p.coach_id ? ' · Coach ' + esc((coaches.find((c) => c.id === p.coach_id) || {}).full_name || '') : ''}</span>
+        <div class="body"><b>${esc(p.full_name || p.email)}</b><span>${p.role === 'coach' ? 'Coach' : p.role === 'admin' ? 'Admin' : 'Player'}${p.level ? ' · ' + esc(p.level) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}${p.role === 'player' && p.coach_id ? ' · Coach ' + esc((coaches.find((c) => c.id === p.coach_id) || {}).full_name || '') : ''}</span>
         <div class="row" style="gap:6px;margin-top:6px"><span class="badge ${c}">${l}</span>${p.role === 'player' ? `<span class="badge n">${Number(a.total_sessions || 0)} total</span><span class="badge n">${Number(a.used_sessions || 0)} used</span><span class="badge ${left > 0 ? 'g' : 'r'}">${left} left</span>${owed > 0 ? `<span class="badge y">${money(owed)} EGP owed</span>` : ''}` : ''}</div></div>
         <div class="acts">
           ${p.role === 'player' ? `<a class="btn xs ghost" href="#/staff/player/${p.id}">Record</a>` : ''}
           ${p.status === 'pending' && can('players.manage') ? `<button class="btn xs lime" data-approve="${p.id}">Approve</button>` : ''}
           ${can('players.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-credits="${p.id}">Add sessions</button>` : ''}
           ${can('staff.manage') && p.role === 'player' && p.status === 'active' ? `<button class="btn xs ghost" data-coach="${p.id}">Make coach</button>` : ''}
+          ${can('staff.manage') && p.role !== 'admin' ? `<button class="btn xs ghost" data-mkadmin="${p.id}">Make admin</button>` : ''}
           ${can('players.manage') && p.status === 'active' && p.role === 'player' ? `<button class="btn xs danger" data-suspend="${p.id}">Suspend</button>` : ''}
           ${can('players.manage') && p.status === 'suspended' ? `<button class="btn xs ghost" data-approve="${p.id}">Reactivate</button>` : ''}
           ${can('players.manage') && p.status === 'frozen' ? `<button class="btn xs lime" data-thaw="${p.id}">End freeze</button>` : ''}
@@ -499,6 +499,7 @@ export async function playersPage() {
     lst.querySelectorAll('[data-approve]').forEach((b) => { b.onclick = () => role(b.dataset.approve, 'player', 'active'); });
     lst.querySelectorAll('[data-suspend]').forEach((b) => { b.onclick = () => role(b.dataset.suspend, 'player', 'suspended'); });
     lst.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = async () => { if (await confirmBox('Make this player a coach?', 'They get access to the staff area: sessions, bookings and evaluations.', 'Make coach')) role(b.dataset.coach, 'coach', 'active'); }; });
+    lst.querySelectorAll('[data-mkadmin]').forEach((b) => { b.onclick = async () => { const who = rows.find((r) => r.id === b.dataset.mkadmin); if (await confirmBox('Give admin access?', `${(who && (who.full_name || who.email)) || 'This account'} gets the whole staff area: money, settings, team, and the ability to make other people admin.`, 'Make admin')) role(b.dataset.mkadmin, 'admin', 'active'); }; });
     lst.querySelectorAll('[data-credits]').forEach((b) => { b.onclick = () => creditsModal(b.dataset.credits, rows.find((r) => r.id === b.dataset.credits)); });
     lst.querySelectorAll('[data-thaw]').forEach((b) => {
       b.onclick = async () => {
@@ -943,6 +944,42 @@ export async function settingsPage() {
     msg.textContent = `Downloaded ${tables.length} files, ${total} rows.`;
     toast('Backup downloaded', 'good');
   };
+
+  const bandsCard = document.createElement('div');
+  bandsCard.className = 'card';
+  bandsCard.style.marginTop = '14px';
+  let bands = courtBands();
+  const paintBands = () => {
+    bandsCard.innerHTML = `<h3 style="margin:0 0 4px">Court price by time</h3>
+      <p class="hint">What an hour on court costs you at different times of day. The profit page uses these to work out what each session cost you in court time. A session is priced at the band its start time falls in.</p>
+      <div class="list" id="bl" style="margin-top:12px">${bands.length ? bands.map((b, i) => `<div class="item">
+        <div class="body"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <label class="field" style="margin:0;min-width:104px"><span>From</span><input class="inp" type="time" data-bf="${i}" value="${esc(b.from)}"></label>
+          <label class="field" style="margin:0;min-width:104px"><span>To</span><input class="inp" type="time" data-bt="${i}" value="${esc(b.to)}"></label>
+          <label class="field" style="margin:0;min-width:120px"><span>EGP per hour</span><input class="inp" type="number" min="0" step="10" data-bp="${i}" value="${Number(b.price) || 0}"></label>
+        </div></div>
+        <div class="acts"><button class="btn xs danger" data-bdel="${i}">Remove</button></div></div>`).join('')
+        : '<div class="empty"><b>No time bands yet</b>Add one for each price you charge, for example 4pm-7pm and 7pm-midnight.</div>'}</div>
+      <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost sm" id="badd">Add a time band</button><button class="btn lime sm" id="bsave">Save court prices</button></div>`;
+    bandsCard.querySelector('#badd').onclick = () => { bands.push({ from: '16:00', to: '19:00', price: 0 }); paintBands(); };
+    bandsCard.querySelectorAll('[data-bf]').forEach((el) => { el.onchange = () => { bands[Number(el.dataset.bf)].from = el.value; }; });
+    bandsCard.querySelectorAll('[data-bt]').forEach((el) => { el.onchange = () => { bands[Number(el.dataset.bt)].to = el.value; }; });
+    bandsCard.querySelectorAll('[data-bp]').forEach((el) => { el.onchange = () => { bands[Number(el.dataset.bp)].price = Number(el.value) || 0; }; });
+    bandsCard.querySelectorAll('[data-bdel]').forEach((el) => { el.onclick = () => { bands.splice(Number(el.dataset.bdel), 1); paintBands(); }; });
+    bandsCard.querySelector('#bsave').onclick = async (ev) => {
+      const btn = ev.currentTarget; btn.disabled = true;
+      const clean = bands.filter((b) => b.from && b.to).map((b) => ({ from: b.from, to: b.to, price: Number(b.price) || 0 }));
+      const { error } = await sb.from('settings').upsert([{ key: 'court_rates', value: JSON.stringify(clean) }]);
+      btn.disabled = false;
+      if (error) return toast(error.message, 'bad');
+      bands = clean;
+      await loadSettings();
+      toast('Court prices saved', 'good');
+      paintBands();
+    };
+  };
+  paintBands();
+  node.appendChild(bandsCard);
   return { title: 'Settings', sub: 'Academy, payments, bookings', node };
 }
 
@@ -1156,15 +1193,22 @@ export async function playerAttendancePage() {
   let from = '', to = '';
   const LBL = { attended: ['Attended', 'g'], no_show: ['No-show', 'r'], late_cancelled: ['Late cancellation, decide', 'y'], cancelled: ['Cancelled / excused', 'n'], rejected: ['Rejected', 'n'], requested: ['Requested', 'n'], confirmed: ['Booked', 'n'] };
   const shell = () => {
-    node.innerHTML = `<div class="card"><label class="field"><span>Player</span><input class="inp" id="q" placeholder="Search a player by name or phone" autocomplete="off"></label><div class="list" id="hits"></div></div><div id="out"></div>`;
+    node.innerHTML = `<div class="card"><label class="field"><span>Search (optional)</span><input class="inp" id="q" placeholder="Type a name or phone to narrow the list" autocomplete="off"></label>
+      <div class="tiny muted" id="cnt" style="margin-top:8px"></div>
+      <div class="list" id="hits" style="margin-top:10px"></div></div><div id="out"></div>`;
     node.querySelector('#q').addEventListener('input', hits);
   };
   const hits = () => {
     const q = node.querySelector('#q').value.trim().toLowerCase();
     const h = node.querySelector('#hits');
-    if (!q) { h.innerHTML = ''; return; }
-    const r = players.filter((p) => `${p.full_name || ''} ${p.phone || ''} ${p.email || ''}`.toLowerCase().includes(q)).slice(0, 8);
-    h.innerHTML = r.length ? r.map((p) => `<div class="item" data-pick="${p.player_id}" style="cursor:pointer"><div class="body"><b>${esc(p.full_name || p.email)}</b><span>${esc(p.phone || p.email || '')}</span></div><span class="btn xs ghost">Open</span></div>`).join('') : '<div class="tiny muted">No registered player matches that.</div>';
+    const all = players.filter((p) => !q || `${p.full_name || ''} ${p.phone || ''} ${p.email || ''}`.toLowerCase().includes(q));
+    const r = all.slice(0, 80);
+    const cnt = node.querySelector('#cnt');
+    if (cnt) cnt.textContent = `${all.length} player${all.length === 1 ? '' : 's'}${q ? ' matching' : ''}`;
+    h.innerHTML = r.length ? r.map((p) => {
+      const left = Math.max(Number(p.total_sessions || 0) - Number(p.used_sessions || 0), 0);
+      return `<div class="item" data-pick="${p.player_id}" style="cursor:pointer"><div class="body"><b>${esc(p.full_name || p.email)}</b><span>${esc(p.phone || p.email || '')}</span></div><span class="badge ${left > 0 ? 'g' : 'n'}">${left} left</span></div>`;
+    }).join('') : '<div class="tiny muted">No player matches that.</div>';
     h.querySelectorAll('[data-pick]').forEach((e) => { e.onclick = () => { sel = e.dataset.pick; show(); }; });
   };
   const show = async () => {
@@ -1224,6 +1268,186 @@ export async function playerAttendancePage() {
     out.querySelector('#pall').onclick = () => { from = ''; to = ''; show(); };
     out.querySelector('#pmo').onclick = () => { const t = todayStr(); from = t.slice(0, 8) + '01'; to = t; show(); };
   };
-  shell(); show();
-  return { title: 'Attendance by player', sub: 'Search a player, see attended, no-shows and cancellations', node };
+  shell(); hits(); show();
+  return { title: 'Attendance by player', sub: 'Everyone listed, pick a player to see attended, no-shows and cancellations', node };
+}
+
+/* ========================================================== court prices + month helpers */
+function courtBands() {
+  try {
+    const v = JSON.parse(setting('court_rates') || '[]');
+    if (!Array.isArray(v)) return [];
+    return v.filter((b) => b && b.from && b.to).map((b) => ({ from: String(b.from).slice(0, 5), to: String(b.to).slice(0, 5), price: Number(b.price) || 0 }));
+  } catch { return []; }
+}
+const bmins = (v) => { const [h, m] = String(v).split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+function cairoMinutes(iso) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso));
+  const h = Number((parts.find((x) => x.type === 'hour') || {}).value || 0);
+  const m = Number((parts.find((x) => x.type === 'minute') || {}).value || 0);
+  return h * 60 + m;
+}
+function courtRateAt(iso) {
+  const t = cairoMinutes(iso);
+  for (const b of courtBands()) {
+    const f = bmins(b.from);
+    const to = bmins(b.to) || 1440;
+    if (t >= f && t < to) return Number(b.price) || 0;
+  }
+  return Number(setting('court_hour_price') || 0) || 0;
+}
+const mKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7);
+const mLabel = (mk) => new Date(mk + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+/* ========================================================== players & payments (owner view) */
+export async function playerPackagesPage() {
+  const [{ data: acc }, { data: creds }] = await Promise.all([
+    sb.from('v_player_account').select('*'),
+    sb.from('credits').select('player_id,label,sessions,price,created_at,expires_on,starts_on').order('created_at', { ascending: false }),
+  ]);
+  const latest = {};
+  (creds || []).forEach((c) => { if (!latest[c.player_id]) latest[c.player_id] = c; });
+  const owed = (r) => Math.max(Number(r.charged || 0) - Number(r.paid || 0), 0);
+  const rows = (acc || []).filter((r) => r.status !== 'archived').slice().sort((a, b) => {
+    const oa = owed(a) > 0 ? 1 : 0;
+    const ob = owed(b) > 0 ? 1 : 0;
+    if (oa !== ob) return ob - oa;
+    return (a.full_name || '').localeCompare(b.full_name || '');
+  });
+  const totalOwed = rows.reduce((t, r) => t + owed(r), 0);
+  const totalPaid = rows.reduce((t, r) => t + Number(r.paid || 0), 0);
+  const noPackage = rows.filter((r) => !latest[r.player_id]).length;
+  const node = document.createElement('div');
+  node.innerHTML = `
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="stat acc"><div class="lb">Not paid yet</div><div class="v">${money(totalOwed)}<small>EGP</small></div></div>
+      <div class="stat"><div class="lb">Paid so far</div><div class="v">${money(totalPaid)}<small>EGP</small></div></div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin:0 0 4px">Packages and payment</h3>
+      <p class="hint">Every player, the package he is on, and whether he has paid. Green means nothing owed, amber means money still with him.${noPackage ? ' ' + noPackage + ' player' + (noPackage === 1 ? ' has' : 's have') + ' no package yet.' : ''}</p>
+    </div>
+    <div class="list">${rows.length ? rows.map((r) => {
+      const c = latest[r.player_id];
+      const left = Math.max(Number(r.total_sessions || 0) - Number(r.used_sessions || 0), 0);
+      const owe = owed(r);
+      const pkg = c ? esc(c.label || 'Package') : 'No package yet';
+      const per = c && Number(c.sessions) ? ' · ' + money(Math.round(Number(c.price) / Number(c.sessions))) + ' EGP a session' : '';
+      return `<div class="item">
+        <div class="av" style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#2b6c88);display:grid;place-items:center;font-weight:700;color:#06121a;flex:none">${esc((r.full_name || r.email || '?').trim()[0].toUpperCase())}</div>
+        <div class="body"><b>${esc(r.full_name || r.email)}</b>
+          <span>${pkg}${per}</span>
+          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+            <span class="badge n">${Number(r.total_sessions || 0)} total</span>
+            <span class="badge n">${Number(r.used_sessions || 0)} used</span>
+            <span class="badge ${left > 0 ? 'g' : 'r'}">${left} left</span>
+            <span class="badge ${owe > 0 ? 'y' : 'g'}">${owe > 0 ? money(owe) + ' EGP not paid' : 'Paid'}</span>
+          </div>
+          <span class="tiny muted" style="display:block;margin-top:6px">Charged ${money(r.charged || 0)} EGP · paid ${money(r.paid || 0)} EGP${c && c.expires_on ? ' · package ends ' + esc(fmtDay(c.expires_on)) : ''}</span>
+        </div>
+        <div class="acts"><a class="btn xs ghost" href="#/staff/player/${r.player_id}">Open</a></div>
+      </div>`;
+    }).join('') : '<div class="empty"><b>No players yet</b></div>'}</div>`;
+  return { title: 'Players & payments', sub: 'Who is on which package, and who has paid', node };
+}
+
+/* ========================================================== monthly profit */
+export async function profitPage() {
+  const [ses, att, profs, creds] = await Promise.all([
+    sb.from('sessions').select('id,title,starts_at,ends_at,coach_id,status').order('starts_at', { ascending: false }).limit(2000),
+    sb.from('session_attendance').select('session_id,player_id,status'),
+    sb.from('profiles').select('id,full_name,coach_rate_egp,role'),
+    sb.from('credits').select('player_id,price,sessions,created_at').order('created_at', { ascending: false }),
+  ]);
+  const S = (ses.data || []).filter((x) => x.status !== 'cancelled');
+  const attBy = {};
+  (att.data || []).forEach((a) => { (attBy[a.session_id] = attBy[a.session_id] || []).push(a); });
+  const perSessionValue = {};
+  (creds.data || []).forEach((c) => { if (!(c.player_id in perSessionValue)) perSessionValue[c.player_id] = Number(c.price || 0) / Math.max(Number(c.sessions || 0), 1); });
+  const dropIn = Number(setting('drop_in_price') || 0) || 0;
+  const rateOf = {};
+  const nameOfCoach = {};
+  (profs.data || []).forEach((p) => { rateOf[p.id] = Number(p.coach_rate_egp || 0) || 250; nameOfCoach[p.id] = p.full_name || 'Coach'; });
+  const months = [...new Set(S.map((x) => mKey(x.starts_at)))].sort().reverse();
+  const cur = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7);
+  if (!months.includes(cur)) months.unshift(cur);
+  const node = document.createElement('div');
+  const paint = (mk) => {
+    const rows = S.filter((x) => mKey(x.starts_at) === mk);
+    let revenue = 0, coachCost = 0, courtCost = 0, attended = 0;
+    const byCoach = {};
+    rows.forEach((x) => {
+      const hrs = Math.max((new Date(x.ends_at) - new Date(x.starts_at)) / 36e5, 0);
+      const cc = hrs * courtRateAt(x.starts_at);
+      const cr = rateOf[x.coach_id] || 250;
+      const a = (attBy[x.id] || []).filter((r) => ['present', 'late'].includes(r.status));
+      const rev = a.reduce((t, r) => t + (r.player_id in perSessionValue ? perSessionValue[r.player_id] : dropIn), 0);
+      revenue += rev; coachCost += cr; courtCost += cc; attended += a.length;
+      const k = x.coach_id || 'none';
+      byCoach[k] = byCoach[k] || { sessions: 0, revenue: 0, payroll: 0, court: 0 };
+      byCoach[k].sessions++; byCoach[k].revenue += rev; byCoach[k].payroll += cr; byCoach[k].court += cc;
+    });
+    const net = revenue - coachCost - courtCost;
+    node.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <div class="between" style="gap:12px;flex-wrap:wrap;align-items:center">
+          <div><h3 style="margin:0 0 4px">What you kept this month</h3>
+          <p class="tiny muted" style="margin:0">Sessions on court, minus what each coach is paid for them, minus what the court costs at that hour.</p></div>
+          <select class="inp" id="pm" style="width:auto">${months.map((m) => `<option value="${m}" ${m === mk ? 'selected' : ''}>${mLabel(m)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600">Net profit</div>
+        <div style="font-family:var(--disp);font-style:italic;font-size:52px;line-height:1;margin-top:8px;color:${net >= 0 ? 'var(--accent)' : '#ffa3a3'}">${money(net)}<small style="font-size:18px;font-style:normal;font-family:var(--sans);color:var(--dim);margin-left:4px">EGP</small></div>
+        <div class="tiny muted" style="margin-top:8px">${rows.length} session${rows.length === 1 ? '' : 's'} this month · ${attended} attended player${attended === 1 ? '' : 's'}</div>
+      </div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div class="stat"><div class="lb">Money in</div><div class="v">${money(revenue)}<small>EGP</small></div></div>
+        <div class="stat"><div class="lb">Coaches</div><div class="v">${money(coachCost)}<small>EGP</small></div></div>
+      </div>
+      <div class="stat" style="margin-bottom:14px"><div class="lb">Court time</div><div class="v">${money(courtCost)}<small>EGP</small></div></div>
+      <div class="card"><h3 style="margin:0 0 10px">By coach</h3><div class="list">${Object.keys(byCoach).length ? Object.entries(byCoach).map(([id, v]) => `<div class="item"><div class="body"><b>${esc(nameOfCoach[id] || 'Coach')}</b><span>${v.sessions} session${v.sessions === 1 ? '' : 's'} · money in ${money(v.revenue)} EGP · coach ${money(v.payroll)} EGP · court ${money(v.court)} EGP</span></div><b style="white-space:nowrap">${money(v.revenue - v.payroll - v.court)} EGP</b></div>`).join('') : '<div class="empty"><b>No sessions this month</b></div>'}</div></div>
+      <p class="tiny muted" style="margin:12px 0 0">How it is worked out: a session's money is each attended player at his package price divided by the sessions in that package (the same rule payroll already uses). Coach cost is the coach's own session rate. Court cost is the session length in hours times the court price band its start time falls in, set in Settings.</p>`;
+    node.querySelector('#pm').onchange = (e) => paint(e.target.value);
+  };
+  paint(months[0] || cur);
+  return { title: 'Profit', sub: 'What you kept, month by month', node };
+}
+
+/* ========================================================== sessions per coach */
+export async function coachSessionsPage() {
+  const [ses, profs] = await Promise.all([
+    sb.from('sessions').select('id,title,starts_at,coach_id,status').order('starts_at', { ascending: false }).limit(2000),
+    sb.from('profiles').select('id,full_name,role,coach_rate_egp'),
+  ]);
+  const S = (ses.data || []).filter((x) => x.status !== 'cancelled');
+  const nameOfCoach = {};
+  (profs.data || []).forEach((p) => { nameOfCoach[p.id] = p.full_name || 'Coach'; });
+  const months = [...new Set(S.map((x) => mKey(x.starts_at)))].sort().reverse();
+  const cur = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7);
+  if (!months.includes(cur)) months.unshift(cur);
+  const node = document.createElement('div');
+  const paint = (mk) => {
+    const rows = S.filter((x) => mKey(x.starts_at) === mk);
+    const by = {};
+    rows.forEach((x) => { const k = x.coach_id || 'none'; by[k] = by[k] || []; by[k].push(x); });
+    const order = Object.keys(by).sort((a, b) => by[b].length - by[a].length);
+    node.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <div class="between" style="gap:12px;flex-wrap:wrap;align-items:center">
+          <div><h3 style="margin:0 0 4px">Sessions per coach</h3><p class="tiny muted" style="margin:0">How many sessions each coach ran, and on which days.</p></div>
+          <select class="inp" id="cm" style="width:auto">${months.map((m) => `<option value="${m}" ${m === mk ? 'selected' : ''}>${mLabel(m)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="list">${order.length ? order.map((id) => {
+        const list = by[id].slice().sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at));
+        return `<div class="item" style="align-items:flex-start"><div class="body"><b>${esc(nameOfCoach[id] || 'Coach')}</b>
+          <span>${list.length} session${list.length === 1 ? '' : 's'}</span>
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${list.map((x) => `<span class="badge n">${esc(fmtDay(x.starts_at))} · ${esc(fmtTime(x.starts_at))}</span>`).join('')}</div></div>
+          <b style="white-space:nowrap">${list.length}</b></div>`;
+      }).join('') : '<div class="empty"><b>No sessions this month</b></div>'}</div>`;
+    node.querySelector('#cm').onchange = (e) => paint(e.target.value);
+  };
+  paint(months[0] || cur);
+  return { title: 'Coach sessions', sub: 'How many sessions each coach ran', node };
 }

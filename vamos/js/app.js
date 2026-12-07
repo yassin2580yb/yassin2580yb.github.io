@@ -1,17 +1,17 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796916004';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796916004';
-import * as P from './player.js?v=1796916004';
-import * as S from './staff.js?v=1796916004';
-import { landing } from './landing.js?v=1796916004';
-import { login, signup, pending } from './auth.js?v=1796916004';
-import { welcome } from './onboard.js?v=1796916004';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796916004';
-import { detect, foreground } from './push.js?v=1796916004';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796916004';
-import * as T from './team.js?v=1796916004';
-import * as C from './coach.js?v=1796916004';
-import { playerDetail } from './records.js?v=1796916004';
-import { setPasswordPage } from './auth.js?v=1796916004';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796916005';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796916005';
+import * as P from './player.js?v=1796916005';
+import * as S from './staff.js?v=1796916005';
+import { landing } from './landing.js?v=1796916005';
+import { login, signup, pending } from './auth.js?v=1796916005';
+import { welcome } from './onboard.js?v=1796916005';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796916005';
+import { detect, foreground } from './push.js?v=1796916005';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796916005';
+import * as T from './team.js?v=1796916005';
+import * as C from './coach.js?v=1796916005';
+import { playerDetail } from './records.js?v=1796916005';
+import { setPasswordPage } from './auth.js?v=1796916005';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -26,7 +26,9 @@ const NAV_DEF = [
   ['/staff/player-attendance', 'Attendance by player', 'users', 'bookings.manage'],
   ['/staff/players', 'Players', 'users', 'players.view'],
   ['/staff/payments', 'Payments', 'money', 'payments.view'],
-  ['/staff/payroll', 'Payroll', 'money', 'payments.view'],
+  ['/staff/player-packages', 'Players & payments', 'card', 'payments.view'],
+  ['/staff/profit', 'Profit', 'chart', 'payments.view'],
+  ['/staff/coach-sessions', 'Coach sessions', 'clock', 'payments.view'],
   ['/staff/evaluations', 'Evaluations', 'star', 'evals.write'],
   ['/staff/schedule', 'Coach schedule', 'clock', 'sessions.assign'],
   ['/staff/team', 'Team', 'shield', 'staff.manage'],
@@ -43,7 +45,7 @@ const PAGES = {
   '/app/progress': P.progress, '/app/notifications': P.notifications, '/app/profile': P.profile,
   '/staff': () => (roleOf() === 'coach' ? C.coachHome() : S.dash()),
   '/staff/sessions': S.sessionsPage, '/staff/bookings': S.bookingsPage, '/staff/attendance': S.attendancePage, '/staff/player-attendance': S.playerAttendancePage,
-  '/staff/players': S.playersPage, '/staff/payments': S.paymentsPage, '/staff/payroll': S.payrollPage, '/staff/evaluations': S.evalsPage,
+  '/staff/players': S.playersPage, '/staff/payments': S.paymentsPage, '/staff/payroll': S.payrollPage, '/staff/player-packages': S.playerPackagesPage, '/staff/profit': S.profitPage, '/staff/coach-sessions': S.coachSessionsPage, '/staff/evaluations': S.evalsPage,
   '/staff/packages': S.packagesPage, '/staff/courts': S.courtsPage, '/staff/announcements': S.announcePage,
   '/staff/settings': S.settingsPage, '/staff/team': T.teamPage, '/staff/schedule': T.schedulePage,
   '/staff/audit': T.auditPage, '/set-password': setPasswordPage,
@@ -51,7 +53,7 @@ const PAGES = {
 };
 const PAGE_PERM = {
   '/staff/sessions': 'sessions.view', '/staff/bookings': 'bookings.view', '/staff/attendance': 'bookings.manage', '/staff/player-attendance': 'bookings.manage', '/staff/players': 'players.view',
-  '/staff/payments': 'payments.view', '/staff/payroll': 'payments.view', '/staff/evaluations': 'evals.write', '/staff/packages': 'packages.manage',
+  '/staff/payments': 'payments.view', '/staff/payroll': 'payments.view', '/staff/player-packages': 'payments.view', '/staff/profit': 'payments.view', '/staff/coach-sessions': 'payments.view', '/staff/evaluations': 'evals.write', '/staff/packages': 'packages.manage',
   '/staff/courts': 'sessions.manage', '/staff/announcements': 'announcements.manage', '/staff/settings': 'settings.manage',
   '/staff/team': 'staff.manage', '/staff/schedule': 'sessions.assign', '/staff/audit': 'audit.view',
 };
@@ -60,7 +62,7 @@ const TITLES = {
   '/app': 'Home', '/app/slots': 'Free slots', '/app/sessions': 'My sessions', '/app/pay': 'Payments',
   '/app/progress': 'My progress', '/app/notifications': 'Notifications', '/app/profile': 'Profile',
   '/staff': 'Dashboard', '/staff/sessions': 'Sessions', '/staff/bookings': 'Bookings', '/staff/attendance': 'Confirmations', '/staff/player-attendance': 'Attendance by player', '/staff/players': 'Players',
-  '/staff/payments': 'Payments', '/staff/payroll': 'Payroll', '/staff/evaluations': 'Evaluations', '/staff/plans': 'Training plans',
+  '/staff/payments': 'Payments', '/staff/payroll': 'Payroll', '/staff/player-packages': 'Players & payments', '/staff/profit': 'Profit', '/staff/coach-sessions': 'Coach sessions', '/staff/evaluations': 'Evaluations', '/staff/plans': 'Training plans',
   '/staff/schedule': 'Coach schedule', '/staff/team': 'Team', '/staff/packages': 'Packages', '/staff/courts': 'Courts',
   '/staff/announcements': 'Announcements', '/staff/audit': 'Activity log', '/staff/settings': 'Settings',
   '/staff/notifications': 'Notifications',

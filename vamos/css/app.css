@@ -657,3 +657,24 @@ html[data-theme="light"] .onb{background:radial-gradient(120% 70% at 50% 0%,#fff
   html[data-theme="light"] .land-nav{background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.6) 68%,rgba(255,255,255,0) 100%)}
   html[data-theme="light"] .land-nav.solid{background:rgba(255,255,255,.92)}
 }
+
+/* ---------- mobile layout safety, long ids, desktop selects ---------- */
+select.inp option,select.inp optgroup{background:#141a23;color:#eef3f8}
+html[data-theme="light"] select.inp option,html[data-theme="light"] select.inp optgroup{background:#fff;color:#0f1a24}
+.item .body span,.item .body small{overflow-wrap:anywhere}
+.item .body b{overflow-wrap:anywhere}
+@media(max-width:560px){
+  .item{flex-wrap:wrap;align-items:flex-start}
+  .item .acts{width:100%;justify-content:flex-start;margin-top:10px}
+  .item .body b{white-space:normal;overflow:visible;text-overflow:clip}
+  .grid2,.grid4{grid-template-columns:1fr 1fr;gap:12px}
+  .stat{padding:14px 13px 12px}
+  .stat .v{font-size:30px}
+  .stat .v small{font-size:13px}
+  .card{padding:16px;overflow-wrap:anywhere}
+  .between{flex-wrap:wrap}
+  .inp{max-width:100%}
+  .btn{max-width:100%;white-space:normal}
+  .btn.xs{white-space:nowrap}
+}
+@media(max-width:400px){.grid4{grid-template-columns:1fr 1fr}.stat .v{font-size:26px}}
