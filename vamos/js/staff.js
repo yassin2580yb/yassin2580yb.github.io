@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796916010';
-import { BUILD_ID } from './config.js?v=1796916010';
-import { can, canAny } from './perms.js?v=1796916010';
-import { penaltyModal } from './records.js?v=1796916010';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916010';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796916010';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916010';
+import { sb, state, setting, loadSettings } from './db.js?v=1796916011';
+import { BUILD_ID } from './config.js?v=1796916011';
+import { can, canAny } from './perms.js?v=1796916011';
+import { penaltyModal } from './records.js?v=1796916011';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916011';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796916011';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916011';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -1296,6 +1296,15 @@ function courtRateAt(iso) {
   }
   return Number(setting('court_hour_price') || 0) || 0;
 }
+function courtBandAt(iso) {
+  const t = cairoMinutes(iso);
+  for (const b of courtBands()) {
+    const f = bmins(b.from);
+    const to = bmins(b.to) || 1440;
+    if (t >= f && t < to) return b;
+  }
+  return null;
+}
 const mKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7);
 const mLabel = (mk) => new Date(mk + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
@@ -1365,9 +1374,30 @@ export async function profitPage() {
   const S = (ses.data || []).filter((x) => x.status !== 'cancelled'
     && new Date(x.starts_at).getTime() < nowMs
     && ((attBy[x.id] || []).length > 0 || ['completed', 'done'].includes(x.status)));
-  const perSessionValue = {};
-  (creds.data || []).forEach((c) => { if (!(c.player_id in perSessionValue)) perSessionValue[c.player_id] = Number(c.price || 0) / Math.max(Number(c.sessions || 0), 1); });
   const dropIn = Number(setting('drop_in_price') || 0) || 0;
+  const creditsByPlayer = {};
+  (creds.data || []).forEach((c) => { (creditsByPlayer[c.player_id] = creditsByPlayer[c.player_id] || []).push(c); });
+  Object.values(creditsByPlayer).forEach((l) => l.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)));
+  const perCreditValue = (c) => Number(c.price || 0) / Math.max(Number(c.sessions || 0), 1);
+  const attTimeline = {};
+  S.forEach((x) => (attBy[x.id] || []).filter((r) => ['present', 'late'].includes(r.status)).forEach((r) => {
+    (attTimeline[r.player_id] = attTimeline[r.player_id] || []).push({ session: x, player: r.player_id });
+  }));
+  const attValue = {};
+  Object.entries(attTimeline).forEach(([pid, list]) => {
+    list.sort((a, b) => new Date(a.session.starts_at) - new Date(b.session.starts_at));
+    const cs = creditsByPlayer[pid] || [];
+    let idx = 0; let used = 0;
+    list.forEach((item) => {
+      while (idx < cs.length && used >= Math.max(Number(cs[idx].sessions || 0), 1)) { idx++; used = 0; }
+      const covered = idx < cs.length ? cs[idx] : null;
+      if (covered) used++;
+      const fallback = cs.length ? perCreditValue(cs[cs.length - 1]) : dropIn;
+      attValue[`${item.session.id}|${pid}`] = covered
+        ? { value: perCreditValue(covered), exact: true }
+        : { value: fallback, exact: cs.length === 0 && dropIn > 0 };
+    });
+  });
   const rateOf = {};
   const nameOfCoach = {};
   (profs.data || []).forEach((p) => { rateOf[p.id] = Number(p.coach_rate_egp || 0) || 250; nameOfCoach[p.id] = p.full_name || 'Coach'; });
@@ -1377,14 +1407,16 @@ export async function profitPage() {
   const node = document.createElement('div');
   const paint = (mk) => {
     const rows = S.filter((x) => mKey(x.starts_at) === mk);
-    let revenue = 0, coachCost = 0, courtCost = 0, attended = 0;
+    let revenue = 0, coachCost = 0, courtCost = 0, attended = 0, estimated = false, unpriced = 0;
     const byCoach = {};
     rows.forEach((x) => {
       const hrs = Math.max((new Date(x.ends_at) - new Date(x.starts_at)) / 36e5, 0);
-      const cc = hrs * courtRateAt(x.starts_at);
+      const band = courtBandAt(x.starts_at);
+      if (!band) unpriced++;
+      const cc = hrs * (band ? Number(band.price) || 0 : (Number(setting('court_hour_price') || 0) || 0));
       const cr = (x.rate_egp != null ? Number(x.rate_egp) : (rateOf[x.coach_id] || 250)) * hrs;
       const a = (attBy[x.id] || []).filter((r) => ['present', 'late'].includes(r.status));
-      const rev = a.reduce((t, r) => t + (r.player_id in perSessionValue ? perSessionValue[r.player_id] : dropIn), 0);
+      const rev = a.reduce((t, r) => { const v = attValue[`${x.id}|${r.player_id}`] || { value: dropIn, exact: false }; if (!v.exact) estimated = true; return t + v.value; }, 0);
       revenue += rev; coachCost += cr; courtCost += cc; attended += a.length;
       const k = x.coach_id || 'none';
       byCoach[k] = byCoach[k] || { sessions: 0, revenue: 0, payroll: 0, court: 0 };
@@ -1405,12 +1437,12 @@ export async function profitPage() {
         <div class="tiny muted" style="margin-top:8px">${rows.length} session${rows.length === 1 ? '' : 's'} this month · ${attended} attended player${attended === 1 ? '' : 's'}</div>
       </div>
       <div class="grid2" style="margin-bottom:14px">
-        <div class="stat"><div class="lb">Session value earned</div><div class="v">${money(revenue)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">What the attended places were worth, not cash collected. Money actually paid is on Players &amp; payments.</div></div>
+        <div class="stat"><div class="lb">Session value earned</div><div class="v">${money(revenue)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">What the attended places were worth, not cash collected. Money actually paid is on Players &amp; payments.</div>${estimated ? '<div class="tiny" style="margin-top:6px;color:#f2c98a">Estimate: at least one attended place could not be matched to the package that covered it.</div>' : ''}</div>
         <div class="stat"><div class="lb">Coaches</div><div class="v">${money(coachCost)}<small>EGP</small></div></div>
       </div>
       <div class="stat" style="margin-bottom:14px"><div class="lb">Court time</div><div class="v">${money(courtCost)}<small>EGP</small></div></div>
       <div class="card"><h3 style="margin:0 0 10px">By coach</h3><div class="list">${Object.keys(byCoach).length ? Object.entries(byCoach).map(([id, v]) => `<div class="item"><div class="body"><b>${esc(nameOfCoach[id] || 'Coach')}</b><span>${v.sessions} session${v.sessions === 1 ? '' : 's'} · value earned ${money(v.revenue)} EGP · coach ${money(v.payroll)} EGP · court ${money(v.court)} EGP</span></div><b style="white-space:nowrap">${money(v.revenue - v.payroll - v.court)} EGP</b></div>`).join('') : '<div class="empty"><b>No sessions this month</b></div>'}</div></div>
-      <p class="tiny muted" style="margin:12px 0 0">How it is worked out: session value is each attended player at his package price divided by the sessions in that package. Coach cost is the rate that applied to that session, times its length in hours (a 90-minute session is 1.5 hours). Court cost is the same hours times the price band the start time falls in, set in Settings.${courtRateAt(new Date().toISOString()) ? '' : ' No court price bands are set yet, so court time is counted as zero.'}</p>`;
+      <p class="tiny muted" style="margin:12px 0 0">How it is worked out: session value is each attended player at his package price divided by the sessions in that package. Coach cost is the rate that applied to that session, times its length in hours (a 90-minute session is 1.5 hours). Court cost is the same hours times the price band the start time falls in, set in Settings.${unpriced ? ` ${unpriced} of the ${rows.length} session${rows.length === 1 ? '' : 's'} this month fall${unpriced === 1 ? 's' : ''} outside every court price band, so ${unpriced === 1 ? 'its' : 'their'} court time is counted as zero.` : ''}</p>`;
     node.querySelector('#pm').onchange = (e) => paint(e.target.value);
   };
   paint(months[0] || cur);
