@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796916005';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796916005';
-import { can } from './perms.js?v=1796916005';
-import { BUILD_ID } from './config.js?v=1796916005';
+import { sb, state } from './db.js?v=1796916006';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796916006';
+import { can } from './perms.js?v=1796916006';
+import { BUILD_ID } from './config.js?v=1796916006';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -42,6 +42,7 @@ export async function playerDetail({ id }) {
             ${can('players.manage') ? `<button class="btn xs ghost" id="coachbtn">Assign coach</button>` : ''}
             ${can('bookings.manage') ? `<a class="btn xs ghost" href="#/staff/player-attendance?p=${id}">Attendance</a>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="credit">Add sessions</button>` : ''}
+            ${can('penalties.apply') ? `<button class="btn xs ghost" id="finebtn">Fine / deduct</button>` : ''}
             ${can('players.manage') ? `<button class="btn xs ghost" id="edit">Edit details</button>` : ''}
           </div>
         </div>
@@ -120,6 +121,8 @@ export async function playerDetail({ id }) {
     };
     const cr = node.querySelector('#credit');
     if (cr) cr.onclick = async () => { const m = await import('./staff.js?v=' + BUILD_ID); m.creditsModal(id, p); };
+    const fb = node.querySelector('#finebtn');
+    if (fb) fb.onclick = () => fineModal(id, () => refresh());
     node.querySelectorAll('[data-pen]').forEach((b) => {
       b.onclick = () => penaltyModal(id, attendance.find((x) => x.id === b.dataset.pen), () => refresh());
     });
@@ -220,6 +223,43 @@ export function penaltyModal(playerId, att, done) {
         });
         if (error) { toast(error.message, 'bad'); return false; }
         toast('Penalty applied and the player notified', 'good'); done && done();
+      },
+    }],
+  });
+  setTimeout(() => {
+    const kd = document.querySelector('#kd');
+    if (!kd) return;
+    kd.onchange = () => {
+      document.querySelector('#fine').style.display = ['fine', 'both'].includes(kd.value) ? 'block' : 'none';
+      document.querySelector('#sess').style.display = ['sessions', 'both'].includes(kd.value) ? 'block' : 'none';
+    };
+  }, 40);
+}
+
+
+export function fineModal(playerId, done) {
+  openModal({
+    title: 'Fine or deduct sessions',
+    hint: 'This goes on the player record straight away and the player is told. Use it for a no-show, a late cancellation, or anything you agreed with him.',
+    body: `<label class="field"><span>What to apply</span><select class="inp" id="kd">
+        <option value="fine">A fine</option>
+        <option value="sessions">Deduct sessions</option>
+        <option value="both">Both a fine and sessions</option></select></label>
+      <div id="fine"><label class="field"><span>Fine amount (EGP)</span><input class="inp" id="am" type="number" min="0" step="50" value="0"></label></div>
+      <div id="sess" style="display:none"><label class="field"><span>Sessions to deduct</span><input class="inp" id="sn" type="number" min="1" value="1"></label></div>
+      <label class="field"><span>Reason (the player sees this)</span><input class="inp" id="nt" placeholder="No-show on Sunday, no notice"></label>`,
+    actions: [{ label: 'Cancel', cls: 'ghost' }, {
+      label: 'Apply', cls: 'lime', onClick: async (n) => {
+        const kind = n.querySelector('#kd').value;
+        const note = n.querySelector('#nt').value.trim();
+        if (!note) { toast('Add a reason, the player sees it', 'bad'); return false; }
+        const { error } = await sb.rpc('apply_penalty', {
+          p_player: playerId, p_session: null, p_attendance: null, p_kind: kind,
+          p_amount: Number(n.querySelector('#am').value) || 0, p_sessions: Number(n.querySelector('#sn').value) || 0, p_note: note,
+        });
+        if (error) { toast(error.message, 'bad'); return false; }
+        toast('Applied. It is on his record and he has been told.', 'good');
+        done && done();
       },
     }],
   });
