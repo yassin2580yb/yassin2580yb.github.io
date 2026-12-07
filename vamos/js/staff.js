@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796916009';
-import { BUILD_ID } from './config.js?v=1796916009';
-import { can, canAny } from './perms.js?v=1796916009';
-import { penaltyModal } from './records.js?v=1796916009';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916009';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796916009';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916009';
+import { sb, state, setting, loadSettings } from './db.js?v=1796916010';
+import { BUILD_ID } from './config.js?v=1796916010';
+import { can, canAny } from './perms.js?v=1796916010';
+import { penaltyModal } from './records.js?v=1796916010';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796916010';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796916010';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796916010';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -1354,14 +1354,17 @@ export async function playerPackagesPage() {
 /* ========================================================== monthly profit */
 export async function profitPage() {
   const [ses, att, profs, creds] = await Promise.all([
-    sb.from('sessions').select('id,title,starts_at,ends_at,coach_id,status').order('starts_at', { ascending: false }).limit(2000),
+    sb.from('sessions').select('id,title,starts_at,ends_at,coach_id,status,rate_egp').order('starts_at', { ascending: false }).limit(2000),
     sb.from('session_attendance').select('session_id,player_id,status'),
     sb.from('profiles').select('id,full_name,coach_rate_egp,role'),
     sb.from('credits').select('player_id,price,sessions,created_at').order('created_at', { ascending: false }),
   ]);
-  const S = (ses.data || []).filter((x) => x.status !== 'cancelled');
   const attBy = {};
   (att.data || []).forEach((a) => { (attBy[a.session_id] = attBy[a.session_id] || []).push(a); });
+  const nowMs = Date.now();
+  const S = (ses.data || []).filter((x) => x.status !== 'cancelled'
+    && new Date(x.starts_at).getTime() < nowMs
+    && ((attBy[x.id] || []).length > 0 || ['completed', 'done'].includes(x.status)));
   const perSessionValue = {};
   (creds.data || []).forEach((c) => { if (!(c.player_id in perSessionValue)) perSessionValue[c.player_id] = Number(c.price || 0) / Math.max(Number(c.sessions || 0), 1); });
   const dropIn = Number(setting('drop_in_price') || 0) || 0;
@@ -1379,7 +1382,7 @@ export async function profitPage() {
     rows.forEach((x) => {
       const hrs = Math.max((new Date(x.ends_at) - new Date(x.starts_at)) / 36e5, 0);
       const cc = hrs * courtRateAt(x.starts_at);
-      const cr = rateOf[x.coach_id] || 250;
+      const cr = (x.rate_egp != null ? Number(x.rate_egp) : (rateOf[x.coach_id] || 250)) * hrs;
       const a = (attBy[x.id] || []).filter((r) => ['present', 'late'].includes(r.status));
       const rev = a.reduce((t, r) => t + (r.player_id in perSessionValue ? perSessionValue[r.player_id] : dropIn), 0);
       revenue += rev; coachCost += cr; courtCost += cc; attended += a.length;
@@ -1392,7 +1395,7 @@ export async function profitPage() {
       <div class="card" style="margin-bottom:14px">
         <div class="between" style="gap:12px;flex-wrap:wrap;align-items:center">
           <div><h3 style="margin:0 0 4px">What you kept this month</h3>
-          <p class="tiny muted" style="margin:0">Sessions on court, minus what each coach is paid for them, minus what the court costs at that hour.</p></div>
+          <p class="tiny muted" style="margin:0">Only sessions that actually took place: already played, not cancelled, closed or with attendance marked. Coach and court are charged by the hour the session ran.</p></div>
           <select class="inp" id="pm" style="width:auto">${months.map((m) => `<option value="${m}" ${m === mk ? 'selected' : ''}>${mLabel(m)}</option>`).join('')}</select>
         </div>
       </div>
@@ -1402,12 +1405,12 @@ export async function profitPage() {
         <div class="tiny muted" style="margin-top:8px">${rows.length} session${rows.length === 1 ? '' : 's'} this month · ${attended} attended player${attended === 1 ? '' : 's'}</div>
       </div>
       <div class="grid2" style="margin-bottom:14px">
-        <div class="stat"><div class="lb">Money in</div><div class="v">${money(revenue)}<small>EGP</small></div></div>
+        <div class="stat"><div class="lb">Session value earned</div><div class="v">${money(revenue)}<small>EGP</small></div><div class="tiny muted" style="margin-top:6px">What the attended places were worth, not cash collected. Money actually paid is on Players &amp; payments.</div></div>
         <div class="stat"><div class="lb">Coaches</div><div class="v">${money(coachCost)}<small>EGP</small></div></div>
       </div>
       <div class="stat" style="margin-bottom:14px"><div class="lb">Court time</div><div class="v">${money(courtCost)}<small>EGP</small></div></div>
-      <div class="card"><h3 style="margin:0 0 10px">By coach</h3><div class="list">${Object.keys(byCoach).length ? Object.entries(byCoach).map(([id, v]) => `<div class="item"><div class="body"><b>${esc(nameOfCoach[id] || 'Coach')}</b><span>${v.sessions} session${v.sessions === 1 ? '' : 's'} · money in ${money(v.revenue)} EGP · coach ${money(v.payroll)} EGP · court ${money(v.court)} EGP</span></div><b style="white-space:nowrap">${money(v.revenue - v.payroll - v.court)} EGP</b></div>`).join('') : '<div class="empty"><b>No sessions this month</b></div>'}</div></div>
-      <p class="tiny muted" style="margin:12px 0 0">How it is worked out: a session's money is each attended player at his package price divided by the sessions in that package (the same rule payroll already uses). Coach cost is the coach's own session rate. Court cost is the session length in hours times the court price band its start time falls in, set in Settings.</p>`;
+      <div class="card"><h3 style="margin:0 0 10px">By coach</h3><div class="list">${Object.keys(byCoach).length ? Object.entries(byCoach).map(([id, v]) => `<div class="item"><div class="body"><b>${esc(nameOfCoach[id] || 'Coach')}</b><span>${v.sessions} session${v.sessions === 1 ? '' : 's'} · value earned ${money(v.revenue)} EGP · coach ${money(v.payroll)} EGP · court ${money(v.court)} EGP</span></div><b style="white-space:nowrap">${money(v.revenue - v.payroll - v.court)} EGP</b></div>`).join('') : '<div class="empty"><b>No sessions this month</b></div>'}</div></div>
+      <p class="tiny muted" style="margin:12px 0 0">How it is worked out: session value is each attended player at his package price divided by the sessions in that package. Coach cost is the rate that applied to that session, times its length in hours (a 90-minute session is 1.5 hours). Court cost is the same hours times the price band the start time falls in, set in Settings.${courtRateAt(new Date().toISOString()) ? '' : ' No court price bands are set yet, so court time is counted as zero.'}</p>`;
     node.querySelector('#pm').onchange = (e) => paint(e.target.value);
   };
   paint(months[0] || cur);
