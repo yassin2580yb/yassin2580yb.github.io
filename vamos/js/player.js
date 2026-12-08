@@ -32,7 +32,9 @@ function notifCard() { return notifyCardHTML(); }
 function wireNotifCard(node) { wireNotifyCard(node, () => rerender()); }
 
 export async function home() {
-  const [acc, bks] = await Promise.all([account(), myBookings()]);
+  const [acc, bks, askR] = await Promise.all([account(), myBookings(),
+    sb.from('player_requests').select('*').eq('player_id', uid()).order('created_at', { ascending: false }).limit(3)]);
+  const asks = askR.data || [];
   const up = bks.filter(isUpcoming).sort((a, b) => new Date(a.sessions.starts_at) - new Date(b.sessions.starts_at));
   const next = up[0];
   const left = Math.max(acc.total_sessions - acc.used_sessions, 0);
@@ -63,6 +65,16 @@ export async function home() {
       </div>
     </div>
 
+    <div class="card" style="margin-top:16px">
+      <h3 style="margin:0 0 4px">Ask the academy</h3>
+      <p class="tiny muted" style="margin:0">Type what you want in your own words, in Arabic or English. It goes straight to the academy and the answer shows up here.</p>
+      <textarea class="inp" id="asktext" rows="3" placeholder="عايز سيشن برايفت يوم الخميس بعد 7" style="margin-top:10px;width:100%;resize:vertical;min-height:74px"></textarea>
+      <div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn lime sm" id="asksend">Send request</button>
+        ${asks[0] ? `<span class="tiny muted">Last: ${esc(String(asks[0].text).slice(0, 60))}${String(asks[0].text).length > 60 ? '...' : ''} · ${esc(asks[0].status === 'pending' ? 'waiting for an answer' : asks[0].status)}</span>` : ''}
+      </div>
+      ${asks[0] && asks[0].reply ? `<p class="small" style="margin:10px 0 0">Academy: ${esc(asks[0].reply)}</p>` : ''}
+    </div>
     ${needAsk ? `<div class="card" style="margin-top:16px;border-color:rgba(88,168,200,.4);background:linear-gradient(180deg,rgba(88,168,200,.07),rgba(88,168,200,.02))">
       <div class="kicker">${esc(fmtDayLong(next.sessions.starts_at))} · ${fmtTime(next.sessions.starts_at)}</div>
       <h3 style="margin:8px 0 2px">Are you coming?</h3>
@@ -109,6 +121,19 @@ export async function home() {
     </div>`;
 
   wireNotifCard(node);
+  const askBtn = node.querySelector('#asksend');
+  if (askBtn) {
+    askBtn.onclick = async () => {
+      const t = node.querySelector('#asktext').value.trim();
+      if (t.length < 3) { toast('Write what you need first', 'bad'); return; }
+      askBtn.disabled = true;
+      const { error } = await sb.rpc('request_from_academy', { p_text: t });
+      askBtn.disabled = false;
+      if (error) { toast(error.message, 'bad'); return; }
+      toast('Sent. The academy will answer you here.', 'good');
+      rerender();
+    };
+  }
   const yb = node.querySelector('#rsvp-yes');
   const nb = node.querySelector('#rsvp-no');
   if (yb) yb.onclick = () => answerRsvp(next, 'yes', yb);

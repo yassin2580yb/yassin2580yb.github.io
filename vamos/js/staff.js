@@ -1035,13 +1035,14 @@ export async function payrollPage() {
 export async function attendancePage() {
   const start = cairoISO(todayStr(), '00:00');
   const end = new Date(new Date(start).getTime() + 14 * 864e5).toISOString();
-  const [ses, profs, pays, pkgs, pvrs, crs] = await Promise.all([
+  const [ses, profs, pays, pkgs, pvrs, crs, preqs] = await Promise.all([
     sb.from('v_sessions').select('id,title,starts_at,ends_at,coach_name,status,capacity,court_name').gte('starts_at', start).lt('starts_at', end).order('starts_at').limit(600),
     pmap(),
     can('payments.view') ? sb.from('payments').select('*').eq('status', 'pending').order('created_at', { ascending: false }).limit(80) : Promise.resolve({ data: [] }),
     can('payments.view') ? sb.from('package_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
     sb.from('private_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
     sb.from('courts').select('id,name').eq('active', true).order('name'),
+    sb.from('player_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
   ]);
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
   const ids = list.map((s) => s.id);
@@ -1070,6 +1071,7 @@ export async function attendancePage() {
     items.push({ kind: 'private', id: r.id, who: r.player_id, at: r.created_at, title: 'wants a private session', detail: `${when}${r.coach_pref ? ' · coach: ' + r.coach_pref : ''}${r.note ? ' · "' + r.note + '"' : ''}`, r });
   });
   (pays.data || []).forEach((r) => { items.push({ kind: 'payment', id: r.id, who: r.player_id, at: r.created_at, title: 'reported a payment', detail: `${money(r.amount)} EGP · ${r.method}${r.reference ? ' · ref ' + r.reference : ''}`, r }); });
+  (preqs.data || []).forEach((r) => { items.push({ kind: 'note', id: r.id, who: r.player_id, at: r.created_at, title: 'sent a message', detail: `"${r.text}"`, r }); });
 
   items.sort((a, b) => new Date(b.at) - new Date(a.at));
   let filt = 'all';
@@ -1079,6 +1081,7 @@ export async function attendancePage() {
   const KINDS = {
     all: 'Everything', booking: 'Booking requests', confirm: 'Session confirmations',
     package: 'Package payments', private: 'Private sessions', payment: 'Payments to confirm',
+    note: 'Messages from players',
   };
 
   const accept = async (it) => {
@@ -1109,6 +1112,19 @@ export async function attendancePage() {
       const { error } = await sb.from('payments').update({ status: 'confirmed', confirmed_by: uid() }).eq('id', it.id);
       if (error) return toast(error.message, 'bad');
       toast('Payment confirmed', 'good'); refresh(); return;
+    }
+    if (it.kind === 'note') {
+      openModal({
+        title: 'Answer this message', hint: `${nm(it.who)} wrote: "${it.r.text}"`,
+        body: `<label class="field"><span>Your answer (optional)</span><input class="inp" id="rp" placeholder="e.g. Sure, Thursday 7 PM works"></label>
+          <p class="tiny muted" style="margin:6px 0 0">He gets a notification with this answer.</p>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send answer', cls: 'lime', onClick: async (n) => {
+          const { error } = await sb.rpc('decide_player_request', { p_id: it.id, p_accept: true, p_reply: n.querySelector('#rp').value.trim() || null });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Answer sent', 'good'); refresh();
+        } }],
+      });
+      return;
     }
     if (it.kind === 'private') {
       const r = it.r;
@@ -1160,6 +1176,12 @@ export async function attendancePage() {
       if (error) return toast(error.message, 'bad');
       toast('Rejected', 'good'); refresh(); return;
     }
+    if (it.kind === 'note') {
+      if (!(await confirmBox('Close this message?', `${nm(it.who)} is told to talk to you at the court.`, 'Close', 'danger'))) return;
+      const { error } = await sb.rpc('decide_player_request', { p_id: it.id, p_accept: false, p_reply: null });
+      if (error) return toast(error.message, 'bad');
+      toast('Closed', 'good'); refresh(); return;
+    }
     if (it.kind === 'private') {
       if (!(await confirmBox('Decline this request?', `${nm(it.who)} is told it was not booked.`, 'Decline', 'danger'))) return;
       const { error } = await sb.rpc('decline_private_request', { p_id: it.id, p_note: null });
@@ -1178,8 +1200,8 @@ export async function attendancePage() {
           <span class="badge n">${esc(rel(it.at))}</span>${t ? `<a class="badge n" href="tel:${esc(t)}">Call</a>` : ''}</div>
       </div>
       <div class="acts" style="flex-wrap:wrap">
-        <button class="btn xs lime" data-ok="${it.kind}:${it.id}">${it.kind === 'confirm' ? 'Coming' : it.kind === 'payment' ? 'Confirm' : it.kind === 'private' ? 'Book it' : 'Accept'}</button>
-        <button class="btn xs ghost" data-no="${it.kind}:${it.id}">${it.kind === 'confirm' ? 'Free the spot' : it.kind === 'payment' ? 'Reject' : 'Decline'}</button>
+        <button class="btn xs lime" data-ok="${it.kind}:${it.id}">${it.kind === 'confirm' ? 'Coming' : it.kind === 'payment' ? 'Confirm' : it.kind === 'private' ? 'Book it' : it.kind === 'note' ? 'Answer' : 'Accept'}</button>
+        <button class="btn xs ghost" data-no="${it.kind}:${it.id}">${it.kind === 'confirm' ? 'Free the spot' : it.kind === 'payment' ? 'Reject' : it.kind === 'note' ? 'Close' : 'Decline'}</button>
       </div></div>`;
   };
 
