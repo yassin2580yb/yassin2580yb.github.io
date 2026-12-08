@@ -15,7 +15,7 @@ messaging.onBackgroundMessage((payload) => {
   const ask = /sessions\?b=/.test(String(link));
   const opts = {
     body: d.body || "",
-    icon: d.icon || SCOPE + "icons/icon-192-w.png",
+    icon: d.icon || SCOPE + "icons/icon-192.png",
     badge: d.badge || SCOPE + "icons/badge.png",
     tag: d.nid || undefined,
     data: { link, nid: d.nid },
@@ -45,7 +45,7 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-const BUILD = "1796916011";
+const BUILD = "1796960000";
 const CACHE = "vamos-shell-" + BUILD;
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
