@@ -217,6 +217,8 @@ export async function sessions(params) {
   ]);
   const att = Object.fromEntries((attRows.data || []).map((a) => [a.session_id, a]));
   // sessions the academy opened for this player only
+  const { data: pvrRows } = await sb.from('private_requests').select('*').eq('player_id', uid()).order('created_at', { ascending: false }).limit(3);
+  const pendingPvr = (pvrRows || []).find((r) => r.status === 'pending') || null;
   const { data: invRows } = await sb.from('session_invites').select('session_id');
   const invIds = (invRows || []).map((i) => i.session_id);
   let invited = [];
@@ -276,10 +278,43 @@ export async function sessions(params) {
         <button class="btn lime" data-accept="${sv.id}">Confirm my place</button>
       </div></div>`).join(''));
 
+  const privateCard = () => `<div class="card" style="margin-bottom:14px">
+      <div class="between" style="gap:10px;flex-wrap:wrap">
+        <div><h3 style="margin:0 0 4px">Train on your own</h3>
+          <p class="tiny muted" style="margin:0">${pendingPvr
+            ? `You asked for a private session${pendingPvr.preferred_date ? ' on ' + fmtDay(pendingPvr.preferred_date) : ''}${pendingPvr.preferred_time ? ' at ' + String(pendingPvr.preferred_time).slice(0, 5) : ''}. The academy will confirm it with you.`
+            : 'Ask the academy for a one-to-one session. They pick the coach and the time and it lands in your sessions.'}</p></div>
+        ${pendingPvr ? '<span class="badge y">Waiting</span>' : '<button class="btn lime sm" id="pvr">Request a private session</button>'}
+      </div></div>`;
+
+  const privateModal = () => {
+    openModal({
+      title: 'Request a private session', hint: 'Tell the academy when you would like to train on your own.',
+      body: `<div class="grid2" style="gap:10px">
+          <label class="field"><span>Day</span><input class="inp" id="pvd" type="date" value="${esc(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }))}"></label>
+          <label class="field"><span>Time</span><input class="inp" id="pvt" type="time" value="18:00"></label>
+        </div>
+        <label class="field"><span>Preferred coach</span><select class="inp" id="pvc"><option value="">No preference</option><option>Female</option><option>Male</option></select></label>
+        <label class="field"><span>Anything else? (optional)</span><input class="inp" id="pvn" placeholder="e.g. I want to work on my serve"></label>`,
+      actions: [{ label: 'Cancel', cls: 'ghost' }, {
+        label: 'Send request', cls: 'lime', onClick: async (n) => {
+          const { error } = await sb.rpc('request_private_session', {
+            p_date: n.querySelector('#pvd').value || null, p_time: n.querySelector('#pvt').value || null,
+            p_coach_pref: n.querySelector('#pvc').value || null, p_note: n.querySelector('#pvn').value.trim() || null,
+          });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Sent. The academy will get back to you.', 'good');
+          rerender();
+        },
+      }],
+    });
+  };
+
   const draw = () => {
     const rows = tab === 'up' ? up : past;
     node.innerHTML = `
       ${tab === 'up' ? quick() : ''}
+      ${tab === 'up' ? privateCard() : ''}
       ${tab === 'up' ? inviteCards() : ''}
       ${tab === 'up' ? offerCards() : ''}
       <div class="tabs"><button data-t="up" class="${tab === 'up' ? 'on' : ''}">Upcoming (${up.length})</button><button data-t="past" class="${tab === 'past' ? 'on' : ''}">History (${past.length})</button></div>
@@ -305,6 +340,8 @@ export async function sessions(params) {
       };
     });
     node.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
+    const pvrBtn = node.querySelector('#pvr');
+    if (pvrBtn) pvrBtn.onclick = privateModal;
     node.querySelectorAll('[data-cancel]').forEach((b) => { b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.cancel); if (bk) cancelFlow(bk); }; });
     node.querySelectorAll('[data-rsvp]').forEach((b) => {
       b.onclick = () => { const bk = bks.find((x) => x.id === b.dataset.b); if (bk) answerRsvp(bk, b.dataset.rsvp, b); };

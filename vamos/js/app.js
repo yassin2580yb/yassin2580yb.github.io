@@ -24,7 +24,7 @@ const NAV_DEF = [
   ['/staff', 'Dashboard', 'grid', null],
   ['/staff/sessions', 'Sessions', 'calendar', 'sessions.view'],
   ['/staff/bookings', 'Bookings', 'list', 'bookings.view'],
-  ['/staff/attendance', 'Confirmations', 'check', 'bookings.manage'],
+  ['/staff/attendance', 'Requests', 'check', 'bookings.manage'],
   ['/staff/player-attendance', 'Attendance by player', 'users', 'bookings.manage'],
   ['/staff/review', 'Review', 'check', 'payments.view'],
   ['/staff/hours', 'Working hours', 'clock', 'bookings.manage'],
@@ -67,7 +67,7 @@ const PAGE_PERM = {
 const TITLES = {
   '/app': 'Home', '/app/slots': 'Free slots', '/app/sessions': 'My sessions', '/app/pay': 'Payments',
   '/app/progress': 'My progress', '/app/notifications': 'Notifications', '/app/profile': 'Profile',
-  '/staff': 'Dashboard', '/staff/sessions': 'Sessions', '/staff/bookings': 'Bookings', '/staff/attendance': 'Confirmations', '/staff/player-attendance': 'Attendance by player', '/staff/players': 'Players',
+  '/staff': 'Dashboard', '/staff/sessions': 'Sessions', '/staff/bookings': 'Bookings', '/staff/attendance': 'Requests', '/staff/player-attendance': 'Attendance by player', '/staff/players': 'Players',
   '/staff/payments': 'Payments', '/staff/review': 'Review', '/staff/payroll': 'Payroll', '/staff/player-packages': 'Players & payments', '/staff/profit': 'Profit', '/staff/coach-sessions': 'Coach sessions', '/staff/evaluations': 'Evaluations', '/staff/plans': 'Training plans',
   '/staff/schedule': 'Coach schedule', '/staff/team': 'Team', '/staff/packages': 'Packages', '/staff/courts': 'Courts',
   '/staff/announcements': 'Announcements', '/staff/audit': 'Activity log', '/staff/settings': 'Settings',

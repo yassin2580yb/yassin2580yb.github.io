@@ -1031,159 +1031,187 @@ export async function payrollPage() {
   return { title: 'Payroll', sub: 'Coach earnings and revenue by month', node };
 }
 
-/* ========================================================== confirmations */
+/* ========================================================== requests inbox */
 export async function attendancePage() {
   const start = cairoISO(todayStr(), '00:00');
-  const HORIZON = 30;
-  const end = new Date(new Date(start).getTime() + HORIZON * 864e5).toISOString();
-  const [ses, profs] = await Promise.all([
-    sb.from('v_sessions').select('*').gte('starts_at', start).lt('starts_at', end).order('starts_at').limit(800),
+  const end = new Date(new Date(start).getTime() + 14 * 864e5).toISOString();
+  const [ses, profs, pays, pkgs, pvrs, crs] = await Promise.all([
+    sb.from('v_sessions').select('id,title,starts_at,ends_at,coach_name,status,capacity,court_name').gte('starts_at', start).lt('starts_at', end).order('starts_at').limit(600),
     pmap(),
+    can('payments.view') ? sb.from('payments').select('*').eq('status', 'pending').order('created_at', { ascending: false }).limit(80) : Promise.resolve({ data: [] }),
+    can('payments.view') ? sb.from('package_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
+    sb.from('private_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+    sb.from('courts').select('id,name').eq('active', true).order('name'),
   ]);
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
   const ids = list.map((s) => s.id);
-  const { data: bkRows } = ids.length
-    ? await sb.from('bookings').select('id,session_id,player_id,status,rsvp,rsvp_at,rsvp_asked_at,rsvp_ask_count').in('session_id', ids).in('status', ['confirmed', 'removed_unpaid'])
-    : { data: [] };
-  const bks = bkRows || [];
-  const { data: attRows } = ids.length ? await sb.from('session_attendance').select('session_id,player_id,status,marked_by').in('session_id', ids) : { data: [] };
-  const attOf = {};
-  (attRows || []).forEach((a) => { attOf[a.session_id + ':' + a.player_id] = a; });
-  const bySes = {};
-  bks.forEach((b) => { (bySes[b.session_id] = bySes[b.session_id] || []).push(b); });
-  const rank = (b) => (b.rsvp === 'no' ? 0 : b.rsvp === 'yes' ? 2 : 1);
-  const sessions = list.map((s) => {
-    const all = (bySes[s.id] || []).slice();
-    const rows = all.filter((b) => b.status !== 'removed_unpaid').sort((a, b) => rank(a) - rank(b) || nameOf(profs.map, a.player_id).localeCompare(nameOf(profs.map, b.player_id)));
-    const unpaid = all.filter((b) => b.status === 'removed_unpaid');
-    return { s, rows, unpaid, coming: rows.filter((b) => b.rsvp === 'yes'), no: rows.filter((b) => b.rsvp === 'no'), waiting: rows.filter((b) => !b.rsvp) };
-  }).filter((x) => x.rows.length || x.unpaid.length);
-  const byDay = {};
-  sessions.forEach((x) => { const k = dayKey(x.s.starts_at); (byDay[k] = byDay[k] || []).push(x); });
-  const days = [];
-  for (let i = 0; i < HORIZON; i++) days.push(new Date(new Date(start).getTime() + i * 864e5));
-  const dayKeys = days.map((d) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
-  let active = dayKeys[0];
-  const phoneOf = (id) => String((profs.map[id] || {}).phone || '').replace(/[^\d+]/g, '');
+  const bk = ids.length
+    ? (await sb.from('bookings').select('id,session_id,player_id,status,rsvp,rsvp_ask_count,created_at').in('session_id', ids).in('status', ['requested', 'confirmed'])).data || []
+    : [];
+  const sById = {};
+  list.forEach((s) => { sById[s.id] = s; });
+  const nm = (id) => nameOf(profs.map, id);
+  const phone = (id) => String((profs.map[id] || {}).phone || '').replace(/[^\d+]/g, '');
+  const soon = Date.now() + 5 * 864e5;
 
-  const ATTL = { present: ['Attended', '#7be3a1'], late: ['Attended late', '#7be3a1'], no_show: ['No-show', '#ff9b9b'], excused: ['Excused', '#cbd5e1'] };
-  const coachLine = (a, b) => {
-    if (!a) { const se = list.find((x) => x.id === b.session_id); return se && new Date(se.ends_at || se.starts_at).getTime() < Date.now() ? `<b style="color:#ffb3b3">${NOREC}</b>` : '<span class="muted">Coach record: not marked yet</span>'; }
-    const [l, c] = ATTL[a.status] || [a.status, '#cbd5e1'];
-    const flag = a.status === 'no_show' && b && b.rsvp === 'yes' ? ' <b style="color:#ffb3b3">· said coming, did not come</b>' : '';
-    return `<span class="muted">Coach record:</span> <b style="color:${c}">${l}</b>${a.marked_by ? ' <span class="muted">by ' + esc(nameOf(profs.map, a.marked_by)) + '</span>' : ''}${flag}`;
-  };
-  const rsvpBadge = (b) => (b.rsvp === 'yes' ? '<span class="badge g">Coming</span>' : b.rsvp === 'no' ? '<span class="badge r">Not coming</span>'
-    : (b.rsvp_ask_count >= 2 ? `<span class="badge y">No answer ×${b.rsvp_ask_count}</span>` : '<span class="badge y">No answer</span>'));
-  const callBtn = (b) => { const t = phoneOf(b.player_id); return t ? `<a class="btn xs ghost" href="tel:${esc(t)}">Call</a>` : '<span class="tiny muted">No phone on file</span>'; };
-  const row = (b, free) => {
-    const p = profs.map[b.player_id] || {};
-    const when = b.rsvp_at ? 'answered ' + rel(b.rsvp_at).replace(' ago', '') : (b.rsvp_asked_at ? `asked ${b.rsvp_ask_count || 1}×, last ` + rel(b.rsvp_asked_at).replace(' ago', '') : 'not asked yet');
-    return `<div style="padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.025)">
-      <div class="between" style="gap:8px;align-items:flex-start">
-        <div style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.full_name || p.email || 'Player')}</b>
-        <span class="tiny muted">${esc(p.phone || 'no phone')} · ${when}</span></div>
-        ${rsvpBadge(b)}
-      </div>
-      <div class="tiny" style="margin-top:6px">${coachLine(attOf[b.session_id + ':' + b.player_id], b)}</div>
-      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${callBtn(b)}${free ? `<button class="btn xs ghost" data-free="${b.id}">Free the spot</button>` : ''}</div>
-    </div>`;
-  };
-  const group = (title, items, free) => `<div>
-      <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px">${title} (${items.length})</div>
-      ${items.length ? `<div class="list">${items.map((b) => row(b, free)).join('')}</div>` : '<p class="tiny muted" style="margin:0">Nobody</p>'}
-    </div>`;
+  const items = [];
+  bk.filter((b) => b.status === 'requested').forEach((b) => {
+    const s = sById[b.session_id] || {};
+    items.push({ kind: 'booking', id: b.id, who: b.player_id, at: b.created_at, title: 'asked to join', detail: `${s.title || 'Session'} · ${fmtDay(s.starts_at)} ${fmtTime(s.starts_at)}${s.coach_name ? ' · ' + s.coach_name : ''}`, b, s });
+  });
+  bk.filter((b) => b.status === 'confirmed' && b.rsvp !== 'yes' && new Date((sById[b.session_id] || {}).starts_at || 0).getTime() < soon)
+    .forEach((b) => {
+      const s = sById[b.session_id] || {};
+      items.push({ kind: 'confirm', id: b.id, who: b.player_id, at: b.created_at, title: b.rsvp === 'no' ? 'said not coming' : (b.rsvp_ask_count >= 2 ? 'has not answered twice' : 'has not answered'), detail: `${s.title || 'Session'} · ${fmtDay(s.starts_at)} ${fmtTime(s.starts_at)}${s.coach_name ? ' · ' + s.coach_name : ''}`, b, s });
+    });
+  (pkgs.data || []).forEach((r) => { items.push({ kind: 'package', id: r.id, who: r.player_id, at: r.created_at, title: `wants ${r.package_name}`, detail: `${r.sessions} sessions · ${money(r.price)} EGP${r.note ? ' · "' + r.note + '"' : ''}`, r }); });
+  (pvrs.data || []).forEach((r) => {
+    const when = r.preferred_date ? `${fmtDay(r.preferred_date)}${r.preferred_time ? ' ' + String(r.preferred_time).slice(0, 5) : ''}` : 'no time picked';
+    items.push({ kind: 'private', id: r.id, who: r.player_id, at: r.created_at, title: 'wants a private session', detail: `${when}${r.coach_pref ? ' · coach: ' + r.coach_pref : ''}${r.note ? ' · "' + r.note + '"' : ''}`, r });
+  });
+  (pays.data || []).forEach((r) => { items.push({ kind: 'payment', id: r.id, who: r.player_id, at: r.created_at, title: 'reported a payment', detail: `${money(r.amount)} EGP · ${r.method}${r.reference ? ' · ref ' + r.reference : ''}`, r }); });
 
+  items.sort((a, b) => new Date(b.at) - new Date(a.at));
+  let filt = 'all';
+  let q = '';
   const node = document.createElement('div');
-  const draw = () => {
-    const todays = byDay[active] || [];
-    const sum = (k) => todays.reduce((a, x) => a + x[k].length, 0);
-    const calls = [];
-    todays.forEach((x) => x.no.forEach((b) => calls.push({ b, s: x.s })));
-    const idx = dayKeys.indexOf(active);
-    node.innerHTML = `
-      <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:10px">
-        <div class="row" style="gap:8px;align-items:center">
-          <button class="btn xs ghost" id="prev" ${idx <= 0 ? 'disabled' : ''}>‹</button>
-          <div><div class="disp" style="font-size:22px;line-height:1">${esc(fmtDayLong(cairoISO(active, '12:00')))}</div>
-          <div class="tiny muted">${todays.length} session${todays.length === 1 ? '' : 's'}${todays.length ? ' · ' + todays.map((x) => x.s.coach_name || 'No coach').filter((v, i, a) => a.indexOf(v) === i).join(', ') : ''}</div></div>
-          <button class="btn xs ghost" id="next" ${idx >= dayKeys.length - 1 ? 'disabled' : ''}>›</button>
-        </div>
-        <label class="row" style="gap:8px;align-items:center"><span class="tiny muted">Jump to</span>
-          <input class="inp" id="jump" type="date" value="${active}" min="${dayKeys[0]}" max="${dayKeys[dayKeys.length - 1]}" style="width:auto"></label>
-      </div>
-      <div class="daystrip" id="days" style="margin-bottom:16px">${days.map((d, i) => {
-        const k = dayKeys[i];
-        const n = (byDay[k] || []).length;
-        return `<button data-d="${k}" class="${k === active ? 'on' : ''}"><span>${dow(d.toISOString())}</span><b>${dnum(d.toISOString())}</b><span>${n ? n + ' ses' : dmon(d.toISOString())}</span></button>`;
-      }).join('')}</div>
-      <div class="grid4" style="margin-bottom:16px">
-        ${stat('Sessions', todays.length)}
-        ${stat('Coming', sum('coming'))}
-        <div class="stat" style="${sum('no') ? 'border-color:rgba(255,92,92,.45)' : ''}"><div class="lb">Not coming</div><div class="v" style="${sum('no') ? 'color:#ffa3a3' : ''}">${sum('no')}</div></div>
-        ${stat('No answer', sum('waiting'))}
-      </div>
-      ${calls.length ? `<div class="card" style="margin-bottom:16px;border-color:rgba(255,92,92,.4);background:linear-gradient(180deg,rgba(255,92,92,.08),rgba(255,92,92,.02))">
-        <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Needs a call (${calls.length})</h3><span class="tiny muted">Said they are not coming</span></div>
-        <div class="list">${calls.map(({ b, s }) => `<div style="padding:12px 14px;border:1px solid rgba(255,92,92,.25);border-radius:var(--r);background:rgba(255,92,92,.05)">
-          <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">
-            <div style="flex:none;width:52px;text-align:center;border-right:1px solid var(--line);padding-right:10px">
-              <b style="display:block;font-family:var(--disp);font-style:italic;font-size:21px;line-height:1">${hhmm12(s.starts_at).replace(/\s?[AP]M/, '')}</b>
-              <span class="tiny muted">${hhmm12(s.starts_at).replace(/[\d: ]/g, '')}</span>
-            </div>
-            <div style="min-width:0;flex:1">
-              <b style="display:block;font-size:14.5px">${esc(nameOf(profs.map, b.player_id))}</b>
-              <span class="tiny muted" style="display:block">${esc(s.title)} · ${esc(s.coach_name || 'No coach')} · ${esc((profs.map[b.player_id] || {}).phone || 'no phone')}</span>
-              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${callBtn(b)}<button class="btn xs ghost" data-free="${b.id}">Free the spot</button></div>
-            </div>
-          </div></div>`).join('')}</div>
-      </div>` : ''}
-      ${todays.length ? todays.map((x) => `<div class="card" style="margin-bottom:14px">
-        <div class="between" style="align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px">
-          <div>
-            <div class="kicker">${esc(hhmm12(x.s.starts_at))}${x.s.court_name ? ' · ' + esc(x.s.court_name) : ''}</div>
-            <h3 style="margin:8px 0 2px">${esc(x.s.title)}</h3>
-            <div class="tiny muted">${esc(x.s.coach_name || 'No coach')} · ${x.rows.length} booked</div>
-          </div>
-          <div class="row" style="gap:6px;flex-wrap:wrap">
-            <span class="badge g">${x.coming.length} coming</span>
-            ${x.no.length ? `<span class="badge r">${x.no.length} not coming</span>` : ''}
-            <span class="badge y">${x.waiting.length} no answer</span>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
-          ${group('Coming', x.coming, false)}
-          ${group('Not coming', x.no, true)}
-          ${group('No answer', x.waiting, false)}
-          ${x.unpaid.length ? `<div><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px">Removed, unpaid (${x.unpaid.length})</div>
-            <div class="list">${x.unpaid.map((b) => { const p = profs.map[b.player_id] || {}; return `<div style="padding:12px 14px;border:1px solid rgba(255,92,92,.3);border-radius:var(--r);background:rgba(255,92,92,.05)">
-              <b style="display:block;font-size:14px">${esc(p.full_name || p.email || 'Player')}</b>
-              <span class="tiny muted">${esc(p.phone || 'no phone')} · taken off 48h before, payment not in</span>
-              <div class="row" style="gap:6px;margin-top:8px">${callBtn(b)}</div></div>`; }).join('')}</div></div>` : ''}
-        </div>
-      </div>`).join('') : `<div class="empty"><b>Nothing booked on this day</b>${todays.length ? '' : 'Pick another day above.'}</div>`}`;
 
-    node.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { active = b.dataset.d; draw(); }; });
-    const prev = node.querySelector('#prev'); if (prev) prev.onclick = () => { if (idx > 0) { active = dayKeys[idx - 1]; draw(); } };
-    const next = node.querySelector('#next'); if (next) next.onclick = () => { if (idx < dayKeys.length - 1) { active = dayKeys[idx + 1]; draw(); } };
-    const jump = node.querySelector('#jump');
-    if (jump) jump.onchange = () => { if (dayKeys.includes(jump.value)) { active = jump.value; draw(); } else toast('Only the next 30 days are loaded here.', 'bad'); };
-    node.querySelectorAll('[data-free]').forEach((btn) => {
-      btn.onclick = async () => {
-        const bk = bks.find((x) => x.id === btn.dataset.free);
-        if (!bk) return;
-        const nm = nameOf(profs.map, bk.player_id);
-        if (!(await confirmBox('Free this spot?', `${nm} said they are not coming. The booking is cancelled, the spot opens for someone else, and ${nm} gets a notification.`, 'Free the spot', 'danger'))) return;
-        btn.disabled = true;
-        const { error } = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', bk.id);
-        if (error) { toast(error.message, 'bad'); btn.disabled = false; return; }
-        toast('Spot freed', 'good');
-        refresh();
-      };
+  const KINDS = {
+    all: 'Everything', booking: 'Booking requests', confirm: 'Session confirmations',
+    package: 'Package payments', private: 'Private sessions', payment: 'Payments to confirm',
+  };
+
+  const accept = async (it) => {
+    if (it.kind === 'booking') {
+      const { error } = await sb.from('bookings').update({ status: 'confirmed' }).eq('id', it.id);
+      if (error) return toast(error.message, 'bad');
+      toast('Booking accepted', 'good'); refresh(); return;
+    }
+    if (it.kind === 'confirm') {
+      const { error } = await sb.from('bookings').update({ rsvp: 'yes', rsvp_at: new Date().toISOString() }).eq('id', it.id);
+      if (error) return toast(error.message, 'bad');
+      toast('Marked as coming', 'good'); refresh(); return;
+    }
+    if (it.kind === 'package') {
+      openModal({
+        title: `Accept ${it.r.package_name}?`, hint: `${nm(it.who)} · ${it.r.sessions} sessions · ${money(it.r.price)} EGP`,
+        body: `<label class="field"><span>How did he pay?</span><select class="inp" id="pm"><option value="instapay">InstaPay</option><option value="cash">Cash</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
+          <p class="tiny muted" style="margin:6px 0 0">The sessions go on his account and the amount is recorded as paid.</p>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Accept and release', cls: 'lime', onClick: async (n) => {
+          const { error } = await sb.rpc('decide_package_request', { p_id: it.id, p_accept: true, p_note: null, p_method: n.querySelector('#pm').value });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Sessions released', 'good'); refresh();
+        } }],
+      });
+      return;
+    }
+    if (it.kind === 'payment') {
+      const { error } = await sb.from('payments').update({ status: 'confirmed', confirmed_by: uid() }).eq('id', it.id);
+      if (error) return toast(error.message, 'bad');
+      toast('Payment confirmed', 'good'); refresh(); return;
+    }
+    if (it.kind === 'private') {
+      const r = it.r;
+      const day = r.preferred_date || todayStr();
+      const time = r.preferred_time ? String(r.preferred_time).slice(0, 5) : '18:00';
+      const coaches = Object.values(profs.map).filter((p) => ['coach', 'admin'].includes(p.role) && p.status === 'active');
+      openModal({
+        title: 'Book the private session', hint: `${nm(it.who)}${r.coach_pref ? ' · prefers a ' + r.coach_pref.toLowerCase() + ' coach' : ''}`,
+        body: `<div class="grid2" style="gap:10px">
+            <label class="field"><span>Coach</span><select class="inp" id="pc">${coaches.map((c) => `<option value="${c.id}">${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
+            <label class="field"><span>Court</span><select class="inp" id="pt"><option value="">No court</option>${(crs.data || []).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
+            <label class="field"><span>Day</span><input class="inp" id="pd" type="date" value="${esc(day)}"></label>
+            <label class="field"><span>Time</span><input class="inp" id="ph" type="time" value="${esc(time)}"></label>
+            <label class="field"><span>Minutes</span><select class="inp" id="pn"><option>60</option><option>90</option><option>120</option></select></label>
+          </div>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Book it', cls: 'lime', onClick: async (n) => {
+          const { error } = await sb.rpc('approve_private_request', {
+            p_id: it.id, p_coach: n.querySelector('#pc').value, p_court: n.querySelector('#pt').value || null,
+            p_starts: cairoISO(n.querySelector('#pd').value, n.querySelector('#ph').value), p_minutes: Number(n.querySelector('#pn').value),
+          });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Private session booked', 'good'); refresh();
+        } }],
+      });
+    }
+  };
+
+  const reject = async (it) => {
+    if (it.kind === 'booking') {
+      if (!(await confirmBox('Reject this request?', `${nm(it.who)} is told it was not accepted.`, 'Reject', 'danger'))) return;
+      const { error } = await sb.from('bookings').update({ status: 'rejected' }).eq('id', it.id);
+      if (error) return toast(error.message, 'bad');
+      toast('Rejected', 'good'); refresh(); return;
+    }
+    if (it.kind === 'confirm') {
+      if (!(await confirmBox('Free this spot?', `${nm(it.who)} comes off this session and the place opens for someone else. Nothing is deducted automatically.`, 'Free the spot', 'danger'))) return;
+      const { error } = await sb.rpc('cancel_booking_with_reason', { p_booking: it.id, p_reason: 'Removed by the academy' });
+      if (error) return toast(error.message, 'bad');
+      toast('Spot freed', 'good'); refresh(); return;
+    }
+    if (it.kind === 'package') {
+      if (!(await confirmBox('Decline this package?', `${nm(it.who)} is told it was not accepted. Nothing is added.`, 'Decline', 'danger'))) return;
+      const { error } = await sb.rpc('decide_package_request', { p_id: it.id, p_accept: false, p_note: null });
+      if (error) return toast(error.message, 'bad');
+      toast('Declined', 'good'); refresh(); return;
+    }
+    if (it.kind === 'payment') {
+      const { error } = await sb.from('payments').update({ status: 'rejected' }).eq('id', it.id);
+      if (error) return toast(error.message, 'bad');
+      toast('Rejected', 'good'); refresh(); return;
+    }
+    if (it.kind === 'private') {
+      if (!(await confirmBox('Decline this request?', `${nm(it.who)} is told it was not booked.`, 'Decline', 'danger'))) return;
+      const { error } = await sb.rpc('decline_private_request', { p_id: it.id, p_note: null });
+      if (error) return toast(error.message, 'bad');
+      toast('Declined', 'good'); refresh();
+    }
+  };
+
+  const card = (it) => {
+    const t = phone(it.who);
+    return `<div class="item" style="align-items:flex-start;flex-wrap:wrap">
+      <div class="body" style="min-width:0">
+        <b>${esc(nm(it.who))} ${esc(it.title)}</b>
+        <span>${esc(it.detail)}</span>
+        <div class="tagrow" style="margin-top:6px"><span class="badge ${it.kind === 'confirm' ? 'y' : 'n'}">${esc(KINDS[it.kind])}</span>
+          <span class="badge n">${esc(rel(it.at))}</span>${t ? `<a class="badge n" href="tel:${esc(t)}">Call</a>` : ''}</div>
+      </div>
+      <div class="acts" style="flex-wrap:wrap">
+        <button class="btn xs lime" data-ok="${it.kind}:${it.id}">${it.kind === 'confirm' ? 'Coming' : it.kind === 'payment' ? 'Confirm' : it.kind === 'private' ? 'Book it' : 'Accept'}</button>
+        <button class="btn xs ghost" data-no="${it.kind}:${it.id}">${it.kind === 'confirm' ? 'Free the spot' : it.kind === 'payment' ? 'Reject' : 'Decline'}</button>
+      </div></div>`;
+  };
+
+  const paint = () => {
+    const counts = { all: items.length };
+    Object.keys(KINDS).forEach((k) => { if (k !== 'all') counts[k] = items.filter((x) => x.kind === k).length; });
+    const shown = items.filter((x) => filt === 'all' || x.kind === filt)
+      .filter((x) => !q || nm(x.who).toLowerCase().includes(q));
+    node.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <div class="between" style="gap:10px;flex-wrap:wrap">
+          <div><span class="kicker">Everything waiting on you</span><h2 style="margin:6px 0 2px">Requests</h2>
+            <p class="tiny muted" style="margin:0">Session confirmations, booking requests, package payments, private sessions and payments to confirm. Accept or reject from here.</p></div>
+          <span class="badge ${items.length ? 'y' : 'g'}">${items.length} open</span>
+        </div>
+        <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">
+          ${Object.entries(KINDS).map(([k, l]) => `<button class="btn sm ${k === filt ? 'lime' : 'ghost'}" data-k="${k}">${esc(l)}${counts[k] ? ' · ' + counts[k] : ''}</button>`).join('')}
+        </div>
+        <input class="inp" id="q" placeholder="Search a player" value="${esc(q)}" style="margin-top:10px">
+      </div>
+      <div class="list">${shown.length ? shown.map(card).join('') : `<div class="empty"><b>Nothing here</b>${items.length ? 'Nothing under this filter.' : 'No request is waiting for you.'}</div>`}</div>`;
+    node.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { filt = b.dataset.k; paint(); }; });
+    node.querySelector('#q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); paint(); };
+    node.querySelectorAll('[data-ok]').forEach((b) => {
+      b.onclick = () => { const [k, id] = b.dataset.ok.split(':'); accept(items.find((x) => x.kind === k && x.id === id)); };
+    });
+    node.querySelectorAll('[data-no]').forEach((b) => {
+      b.onclick = () => { const [k, id] = b.dataset.no.split(':'); reject(items.find((x) => x.kind === k && x.id === id)); };
     });
   };
-  draw();
-  return { title: 'Confirmations', sub: 'Coming, not coming, no answer, day by day', node };
+  paint();
+  return { title: 'Requests', sub: 'Everything waiting on your answer', node };
 }
 
 
