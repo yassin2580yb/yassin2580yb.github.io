@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796768836';
-import { BUILD_ID } from './config.js?v=1796768836';
-import { can, canAny } from './perms.js?v=1796768836';
-import { penaltyModal } from './records.js?v=1796768836';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796768836';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796768836';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796768836';
+import { sb, state, setting, loadSettings } from './db.js?v=1796772000';
+import { BUILD_ID } from './config.js?v=1796772000';
+import { can, canAny } from './perms.js?v=1796772000';
+import { penaltyModal } from './records.js?v=1796772000';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796772000';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796772000';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796772000';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -1427,7 +1427,7 @@ export async function playerPackagesPage() {
             <span class="badge ${left > 0 ? 'g' : 'r'}">${left} left</span>
             <span class="badge ${owe > 0 ? 'y' : 'g'}">${owe > 0 ? money(owe) + ' EGP not paid' : 'Paid'}</span>
           </div>
-          <span class="tiny muted" style="display:block;margin-top:6px">Charged ${money(r.charged || 0)} EGP · paid ${money(r.paid || 0)} EGP${c && c.expires_on ? ' · package ends ' + esc(fmtDay(c.expires_on)) : ''}</span>
+          <span class="tiny muted" style="display:block;margin-top:6px">Charged ${money(r.charged || 0)} EGP · paid ${money(r.paid || 0)} EGP${c && c.expires_on && !isNaN(new Date(c.expires_on).getTime()) ? ' · package ends ' + esc(fmtDay(c.expires_on)) : ''}</span>
         </div>
         <div class="acts"><a class="btn xs ghost" href="#/staff/player/${r.player_id}">Open</a></div>
       </div>`;
