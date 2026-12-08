@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796960000';
-import { BUILD_ID } from './config.js?v=1796960000';
-import { can, canAny } from './perms.js?v=1796960000';
-import { penaltyModal } from './records.js?v=1796960000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796960000';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796960000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796960000';
+import { sb, state, setting, loadSettings } from './db.js?v=1796768836';
+import { BUILD_ID } from './config.js?v=1796768836';
+import { can, canAny } from './perms.js?v=1796768836';
+import { penaltyModal } from './records.js?v=1796768836';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796768836';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796768836';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796768836';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -600,6 +600,8 @@ export async function creditsModal(playerId, p) {
 }
 
 /* =============================================================== payments */
+const KINDLBL = { payment: 'Payment', session: 'Session taken', other: 'Other' };
+
 export async function paymentsPage() {
   const [pays, profs, mv] = await Promise.all([
     sb.from('payments').select('*').order('created_at', { ascending: false }).limit(200),
@@ -646,7 +648,7 @@ export async function paymentsPage() {
     <div class="card tight tblwrap"><table class="tbl"><thead><tr><th>When</th><th>Player</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody id="pbody">
       ${all.filter((p) => p.status !== 'pending').slice(0, 60).map((p) => {
         const [c, l] = statusBadge(p.status);
-        return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
+        return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(KINDLBL[p.kind] || p.method)}${p.note ? ' · ' + esc(p.note) : ''}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
       }).join('') || `<tr><td colspan="5" class="muted">No payments yet</td></tr>`}
     </tbody></table></div>`;
 
@@ -663,7 +665,7 @@ export async function paymentsPage() {
       .slice(0, 60);
     body.innerHTML = rows.map((p) => {
       const [c, l] = statusBadge(p.status);
-      return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
+      return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(KINDLBL[p.kind] || p.method)}${p.note ? ' · ' + esc(p.note) : ''}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
     }).join('') || `<tr><td colspan="5" class="muted">Nothing matches</td></tr>`;
   };
   ['#fp', '#fd', '#fs'].forEach((sel) => { const el = node.querySelector(sel); if (el) el.onchange = paintRows; });
@@ -682,12 +684,14 @@ export async function paymentsPage() {
       body: `<label class="field"><span>Player</span><select class="inp" id="pl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
         <div class="grid2" style="gap:12px"><label class="field"><span>Amount (EGP)</span><input class="inp" id="am" type="number" min="1" step="50" value=""></label>
         <label class="field"><span>Method</span><select class="inp" id="me"><option value="cash">Cash</option><option value="bank">Bank</option><option value="instapay">InstaPay</option><option value="other">Other</option></select></label></div>
-        <label class="field"><span>Note</span><input class="inp" id="nt" placeholder="optional"></label>`,
+        <label class="field"><span>What is it for</span><select class="inp" id="kd"><option value="payment">A payment he made</option><option value="session">A session he took for this amount</option><option value="other">Something else</option></select></label>
+        <label class="field"><span>Note</span><input class="inp" id="nt" placeholder="optional"></label>
+        <p class="tiny muted" style="margin:0">This only records the money. It does not add or deduct any session from his balance.</p>`,
       actions: [{ label: 'Cancel', cls: 'ghost' }, {
         label: 'Record', cls: 'lime', onClick: async (node) => {
           const amount = Number(node.querySelector('#am').value);
           if (!amount) { toast('Enter an amount', 'bad'); return false; }
-          const { error } = await sb.from('payments').insert({ player_id: node.querySelector('#pl').value, amount, method: node.querySelector('#me').value, note: node.querySelector('#nt').value.trim() || null, status: 'confirmed', created_by: uid(), confirmed_by: uid() });
+          const { error } = await sb.from('payments').insert({ player_id: node.querySelector('#pl').value, amount, method: node.querySelector('#me').value, note: node.querySelector('#nt').value.trim() || null, kind: node.querySelector('#kd').value, status: 'confirmed', created_by: uid(), confirmed_by: uid() });
           if (error) { toast(error.message, 'bad'); return false; }
           toast('Payment recorded', 'good'); refresh();
         },
@@ -1310,35 +1314,78 @@ const mLabel = (mk) => new Date(mk + '-01T00:00:00').toLocaleDateString('en-GB',
 
 /* ========================================================== players & payments (owner view) */
 export async function playerPackagesPage() {
-  const [{ data: acc }, { data: creds }] = await Promise.all([
+  const [accR, credsR, reqR, profR] = await Promise.all([
     sb.from('v_player_account').select('*'),
     sb.from('credits').select('player_id,label,sessions,price,created_at,expires_on,starts_on').order('created_at', { ascending: false }),
+    sb.from('package_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+    sb.from('profiles').select('id,full_name,email'),
   ]);
+  const acc = accR.data || [];
+  const creds = credsR.data || [];
+  const reqs = reqR.data || [];
+  const nm = {};
+  (profR.data || []).forEach((p) => { nm[p.id] = p.full_name || p.email || 'Player'; });
   const latest = {};
-  (creds || []).forEach((c) => { if (!latest[c.player_id]) latest[c.player_id] = c; });
+  creds.forEach((c) => { if (!latest[c.player_id]) latest[c.player_id] = c; });
   const owed = (r) => Math.max(Number(r.charged || 0) - Number(r.paid || 0), 0);
-  const rows = (acc || []).filter((r) => r.status !== 'archived').slice().sort((a, b) => {
-    const oa = owed(a) > 0 ? 1 : 0;
-    const ob = owed(b) > 0 ? 1 : 0;
-    if (oa !== ob) return ob - oa;
-    return (a.full_name || '').localeCompare(b.full_name || '');
-  });
-  const totalOwed = rows.reduce((t, r) => t + owed(r), 0);
-  const totalPaid = rows.reduce((t, r) => t + Number(r.paid || 0), 0);
-  const noPackage = rows.filter((r) => !latest[r.player_id]).length;
+  const leftOf = (r) => Math.max(Number(r.total_sessions || 0) - Number(r.used_sessions || 0), 0);
+  let filt = 'all';
+  let q = '';
   const node = document.createElement('div');
-  node.innerHTML = `
-    <div class="grid2" style="margin-bottom:14px">
-      <div class="stat acc"><div class="lb">Not paid yet</div><div class="v">${money(totalOwed)}<small>EGP</small></div></div>
-      <div class="stat"><div class="lb">Paid so far</div><div class="v">${money(totalPaid)}<small>EGP</small></div></div>
-    </div>
-    <div class="card" style="margin-bottom:14px">
-      <h3 style="margin:0 0 4px">Packages and payment</h3>
-      <p class="hint">Every player, the package he is on, and whether he has paid. Green means nothing owed, amber means money still with him.${noPackage ? ' ' + noPackage + ' player' + (noPackage === 1 ? ' has' : 's have') + ' no package yet.' : ''}</p>
-    </div>
-    <div class="list">${rows.length ? rows.map((r) => {
+
+  const rowsAll = acc.filter((r) => r.status !== 'archived');
+  const totalOwed = rowsAll.reduce((t, r) => t + owed(r), 0);
+  const totalPaid = rowsAll.reduce((t, r) => t + Number(r.paid || 0), 0);
+
+  const decide = (req, accept) => {
+    const who = nm[req.player_id] || 'Player';
+    if (!accept) {
+      confirmBox('Decline this request?', `${who} asked for ${req.package_name}. He is told it was not accepted. Nothing is added.`, 'Decline', 'danger').then(async (ok) => {
+        if (!ok) return;
+        const { error } = await sb.rpc('decide_package_request', { p_id: req.id, p_accept: false, p_note: null });
+        if (error) return toast(error.message, 'bad');
+        toast('Declined', 'good'); refresh();
+      });
+      return;
+    }
+    openModal({
+      title: `Accept ${req.package_name}?`,
+      hint: `${who} · ${req.sessions} sessions · ${money(req.price)} EGP${req.note ? ' · he wrote: ' + esc(req.note) : ''}`,
+      body: `<label class="field"><span>How did he pay?</span><select class="inp" id="pm">
+          <option value="instapay">InstaPay</option><option value="cash">Cash</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
+        <p class="tiny muted" style="margin:6px 0 0">Accepting puts ${req.sessions} sessions on his account and records ${money(req.price)} EGP as paid.</p>`,
+      actions: [{ label: 'Cancel', cls: 'ghost' }, {
+        label: 'Accept and release', cls: 'lime', onClick: async (n) => {
+          const { error } = await sb.rpc('decide_package_request', { p_id: req.id, p_accept: true, p_note: null, p_method: n.querySelector('#pm').value });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Sessions released', 'good'); refresh();
+        },
+      }],
+    });
+  };
+
+  const paint = () => {
+    const list = rowsAll
+      .filter((r) => !q || (r.full_name || r.email || '').toLowerCase().includes(q))
+      .filter((r) => filt === 'all' || (filt === 'paid' && owed(r) === 0) || (filt === 'unpaid' && owed(r) > 0) || (filt === 'one' && leftOf(r) === 1))
+      .slice()
+      .sort((a, b) => {
+        const oa = owed(a) > 0 ? 1 : 0;
+        const ob = owed(b) > 0 ? 1 : 0;
+        if (oa !== ob) return ob - oa;
+        return (a.full_name || '').localeCompare(b.full_name || '');
+      });
+    node.querySelector('#reqs').innerHTML = reqs.length ? reqs.map((req) => `<div class="item" style="flex-wrap:wrap">
+        <div class="body"><b>${esc(nm[req.player_id] || 'Player')} asked for ${esc(req.package_name)}</b>
+          <span>${req.sessions} sessions · ${money(req.price)} EGP · ${rel(req.created_at)}</span>
+          ${req.note ? `<span class="tiny muted">He wrote: ${esc(req.note)}</span>` : ''}</div>
+        <div class="acts"><button class="btn xs lime" data-acc="${req.id}">Accept</button><button class="btn xs ghost" data-dec="${req.id}">Decline</button></div>
+      </div>`).join('') : `<p class="tiny muted" style="margin:0">No package waiting for your answer.</p>`;
+    node.querySelectorAll('[data-acc]').forEach((b) => { b.onclick = () => decide(reqs.find((r) => r.id === b.dataset.acc), true); });
+    node.querySelectorAll('[data-dec]').forEach((b) => { b.onclick = () => decide(reqs.find((r) => r.id === b.dataset.dec), false); });
+    node.querySelector('#list').innerHTML = list.length ? list.map((r) => {
       const c = latest[r.player_id];
-      const left = Math.max(Number(r.total_sessions || 0) - Number(r.used_sessions || 0), 0);
+      const left = leftOf(r);
       const owe = owed(r);
       const pkg = c ? esc(c.label || 'Package') : 'No package yet';
       const per = c && Number(c.sessions) ? ' · ' + money(Math.round(Number(c.price) / Number(c.sessions))) + ' EGP a session' : '';
@@ -1356,7 +1403,45 @@ export async function playerPackagesPage() {
         </div>
         <div class="acts"><a class="btn xs ghost" href="#/staff/player/${r.player_id}">Open</a></div>
       </div>`;
-    }).join('') : '<div class="empty"><b>No players yet</b></div>'}</div>`;
+    }).join('') : `<div class="empty"><b>Nothing matches</b>Change the filter or the search.</div>`;
+    node.querySelector('#n').textContent = `${list.length} player${list.length === 1 ? '' : 's'}`;
+  };
+
+  node.innerHTML = `
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="stat acc"><div class="lb">Not paid yet</div><div class="v">${money(totalOwed)}<small>EGP</small></div></div>
+      <div class="stat"><div class="lb">Paid so far</div><div class="v">${money(totalPaid)}<small>EGP</small></div></div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="between" style="gap:10px;flex-wrap:wrap"><div><span class="kicker">Package requests</span>
+        <h3 style="margin:4px 0 0">What they asked for</h3>
+        <p class="hint" style="margin:4px 0 0">A player picks a package, pays, and sends the screenshot on WhatsApp. Accepting puts the sessions on his account.</p></div>
+        <span class="badge ${reqs.length ? 'y' : 'g'}">${reqs.length} waiting</span></div>
+      <div style="margin-top:12px" id="reqs"></div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin:0 0 4px">Packages and payment</h3>
+      <p class="hint">Every player, the package he is on, and whether he has paid. Green means nothing owed, amber means money still with him.</p>
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+        <input class="inp" id="s" placeholder="Search a player" style="flex:1;min-width:150px">
+        <button class="btn sm lime" data-f="all">All</button>
+        <button class="btn sm ghost" data-f="paid">Paid</button>
+        <button class="btn sm ghost" data-f="unpaid">Not paid</button>
+        <button class="btn sm ghost" data-f="one">One session left</button>
+      </div>
+      <p class="tiny muted" style="margin:8px 0 0"><span id="n"></span></p>
+    </div>
+    <div class="list" id="list"></div>`;
+
+  node.querySelector('#s').oninput = (e) => { q = e.target.value.trim().toLowerCase(); paint(); };
+  node.querySelectorAll('[data-f]').forEach((b) => {
+    b.onclick = () => {
+      filt = b.dataset.f;
+      node.querySelectorAll('[data-f]').forEach((x) => { x.className = 'btn sm ' + (x.dataset.f === filt ? 'lime' : 'ghost'); });
+      paint();
+    };
+  });
+  paint();
   return { title: 'Players & payments', sub: 'Who is on which package, and who has paid', node };
 }
 

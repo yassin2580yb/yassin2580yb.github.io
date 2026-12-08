@@ -1,4 +1,4 @@
-export const BUILD_ID = '1796960000';
+export const BUILD_ID = '1796768836';
 
 export const CFG = {
   SUPABASE_URL: "https://ywcwseivfsnbkttkozsd.supabase.co",

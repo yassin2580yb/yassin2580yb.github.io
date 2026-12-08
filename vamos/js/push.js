@@ -1,6 +1,6 @@
-import { CFG } from './config.js?v=1796960000';
-import { sb, state, rpc } from './db.js?v=1796960000';
-import { toast, isIOS, standalone } from './ui.js?v=1796960000';
+import { CFG } from './config.js?v=1796768836';
+import { sb, state, rpc } from './db.js?v=1796768836';
+import { toast, isIOS, standalone } from './ui.js?v=1796768836';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 let msgApi = null;

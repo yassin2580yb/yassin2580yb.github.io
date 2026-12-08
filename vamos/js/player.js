@@ -1,9 +1,9 @@
-import { sb, state, setting, rpc } from './db.js?v=1796960000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796960000';
-import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796960000';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796960000';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796960000';
-import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796960000';
+import { sb, state, setting, rpc } from './db.js?v=1796768836';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, copyText, go, dayKey, isIOS, standalone } from './ui.js?v=1796768836';
+import { pushState, enable as enablePush, disable as disablePush } from './push.js?v=1796768836';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796768836';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796768836';
+import { EVAL_GROUPS, scoredItems } from './evaldefs.js?v=1796768836';
 
 const uid = () => state.session.user.id;
 
@@ -340,11 +340,15 @@ export async function sessions(params) {
 
 /* ---------------------------------------------------------------- pay */
 export async function pay() {
-  const [acc, { data: pays }, { data: credits }] = await Promise.all([
+  const [acc, { data: pays }, { data: credits }, { data: pkgs }, { data: myreq }] = await Promise.all([
     account(),
     sb.from('payments').select('*').eq('player_id', uid()).order('created_at', { ascending: false }),
     sb.from('credits').select('*').eq('player_id', uid()).order('created_at', { ascending: false }),
+    sb.from('packages').select('*').eq('active', true).order('sort'),
+    sb.from('package_requests').select('*').eq('player_id', uid()).eq('status', 'pending').order('created_at', { ascending: false }).limit(1),
   ]);
+  const waiting = (myreq || [])[0] || null;
+  const packages = pkgs || [];
   const owed = Math.max(Number(acc.charged) - Number(acc.paid), 0);
   const handle = setting('instapay_handle');
   const holder = setting('instapay_name');
@@ -357,6 +361,19 @@ export async function pay() {
       ${stat('Outstanding', money(owed), 'EGP', owed > 0 ? 'acc' : '')}
       ${stat('Paid', money(acc.paid), 'EGP')}
       ${stat('Charged', money(acc.charged), 'EGP')}
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <span class="kicker">Your package</span>
+      ${waiting ? `<h3 style="margin:6px 0 4px">Waiting for the academy</h3>
+        <p class="small muted" style="margin:0 0 12px">You asked for <b>${esc(waiting.package_name)}</b> (${waiting.sessions} sessions · ${money(waiting.price)} EGP). Once the academy checks your payment the sessions appear here.</p>
+        ${waNum ? `<button class="btn ghost" id="wa2">${icon('whatsapp', 16)} Send the screenshot again</button>` : ''}`
+      : `<h3 style="margin:6px 0 4px">Pick your package</h3>
+        <p class="small muted" style="margin:0 0 12px">Choose what you want to train on, pay it with InstaPay, then send the screenshot on WhatsApp. The academy accepts it and the sessions land on your account.</p>
+        <div class="list">${packages.length ? packages.map((k) => `<div class="item">
+          <div class="body"><b>${esc(k.name)}</b><span>${k.sessions} session${k.sessions > 1 ? 's' : ''}${k.description ? ' · ' + esc(k.description) : ''}</span></div>
+          <div class="acts"><b style="white-space:nowrap;margin-right:8px">${money(k.price)} EGP</b><button class="btn xs lime" data-pkg="${k.id}">Choose</button></div>
+        </div>`).join('') : '<p class="tiny muted" style="margin:0">The academy has not set packages yet.</p>'}</div>`}
     </div>
 
     <div class="instapay" style="margin-top:16px">
@@ -397,6 +414,29 @@ export async function pay() {
 
   const cp = node.querySelector('#cp');
   if (cp) cp.onclick = () => copyText(handle);
+  const wa2 = node.querySelector('#wa2');
+  if (wa2) wa2.onclick = () => openWhatsApp({ amount: waiting.price, pkg: waiting.package_name, sessions: waiting.sessions, comment: waiting.note });
+  node.querySelectorAll('[data-pkg]').forEach((b) => {
+    b.onclick = () => {
+      const k = packages.find((x) => x.id === b.dataset.pkg);
+      openModal({
+        title: `Choose ${k.name}`,
+        hint: `${k.sessions} sessions · ${money(k.price)} EGP`,
+        body: `<label class="field"><span>Anything you want to tell the academy? (optional)</span><input class="inp" id="cm" placeholder="e.g. I want mornings with coach X"></label>
+          <p class="tiny muted" style="margin:6px 0 0">Next: pay ${money(k.price)} EGP with InstaPay, then send the screenshot on WhatsApp. Your message already says which package you picked.</p>`,
+        actions: [{ label: 'Cancel', cls: 'ghost' }, {
+          label: 'Continue to payment', cls: 'lime', onClick: async (n) => {
+            const comment = n.querySelector('#cm').value.trim();
+            const { error } = await sb.rpc('request_package', { p_package: k.id, p_note: comment || null });
+            if (error) { toast(error.message, 'bad'); return false; }
+            toast('Package saved. Pay, then send the screenshot.', 'good');
+            rerender();
+            openWhatsApp({ amount: k.price, pkg: k.name, sessions: k.sessions, comment });
+          },
+        }],
+      });
+    };
+  });
   const waBtn = node.querySelector('#wa');
   if (waBtn) waBtn.onclick = () => openWhatsApp({ amount: owed, ref: null });
   node.querySelector('#ipaid').onclick = () => paymentModal(owed);
@@ -433,16 +473,18 @@ function paymentModal(owed) {
   return m;
 }
 
-function openWhatsApp({ amount, ref, paymentId }) {
+function openWhatsApp({ amount, ref, paymentId, pkg, sessions, comment }) {
   const raw = (setting('instapay_whatsapp') || '').replace(/[^0-9]/g, '');
   if (!raw) { toast('The academy has not set a WhatsApp number yet', 'bad'); return; }
   const me = state.me || {};
   const code = ref || (paymentId ? String(paymentId).slice(0, 8) : '');
   const lines = [
-    'InstaPay transfer',
+    pkg ? 'Package request' : 'InstaPay transfer',
     `Name: ${me.full_name || me.email || ''}`,
+    pkg ? `Package: ${pkg}${sessions ? ' (' + sessions + ' sessions)' : ''}` : null,
     amount ? `Amount: ${money(amount)} EGP` : null,
     code ? `Reference: ${code}` : null,
+    comment ? `Comment: ${comment}` : null,
     'Screenshot attached below.',
   ].filter(Boolean);
   const url = `https://wa.me/${raw}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -651,7 +693,7 @@ export async function profile() {
       toast('Request sent. The academy will review it.', 'good'); rerender();
     } }],
   });
-  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796960000')).signOut(); go('#/'); };
+  node.querySelector('#out').onclick = async () => { await (await import('./db.js?v=1796768836')).signOut(); go('#/'); };
   wirePasskeyCard(node);
   return { title: 'Profile', sub: 'Details, notifications, account', node };
 }

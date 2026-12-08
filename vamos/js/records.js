@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796960000';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796960000';
-import { can } from './perms.js?v=1796960000';
-import { BUILD_ID } from './config.js?v=1796960000';
+import { sb, state } from './db.js?v=1796768836';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, money, rel, todayStr, cairoISO, hhmm } from './ui.js?v=1796768836';
+import { can } from './perms.js?v=1796768836';
+import { BUILD_ID } from './config.js?v=1796768836';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -77,7 +77,7 @@ export async function playerDetail({ id }) {
         }).join('') : `<p class="tiny muted" style="margin:0">No sessions yet.</p>`}</div></div>
 
       <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Payments</h3>
-        <div class="list">${(pay.data || []).length ? (pay.data || []).map((x) => `<div class="item"><div class="body"><b>${money(x.amount)} EGP · ${esc(x.method)}</b><span>${esc(x.reference || '')}</span></div>
+        <div class="list">${(pay.data || []).length ? (pay.data || []).map((x) => `<div class="item"><div class="body"><b>${money(x.amount)} EGP · ${esc({ payment: 'Payment', session: 'Session taken', other: 'Other' }[x.kind] || x.method)}</b><span>${esc([x.method, x.reference, x.note].filter(Boolean).join(' · '))}</span></div>
           <span class="badge ${x.status === 'confirmed' ? 'g' : x.status === 'pending' ? 'y' : 'r'}">${esc(x.status)}</span></div>`).join('') : `<p class="tiny muted" style="margin:0">No payments yet.</p>`}</div></div>
 
       <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">Evaluations</h3>
