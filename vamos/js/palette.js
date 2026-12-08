@@ -29,6 +29,7 @@ const CAT = [
   { id: 'courts', title: 'Courts', where: 'Courts', hash: '#/staff/courts', icon: 'pin', perm: 'sessions.manage', keys: ['courts', 'court', 'ملاعب', 'ملعب'] },
   { id: 'announce', title: 'Announcements', where: 'Announcements', hash: '#/staff/announcements', icon: 'megaphone', perm: 'announcements.manage', keys: ['announcements', 'announcement', 'broadcast', 'اعلان', 'اعلانات', 'اشعار'] },
   { id: 'audit', title: 'Activity log', where: 'Activity log', hash: '#/staff/audit', icon: 'list', perm: 'audit.view', keys: ['activity log', 'audit', 'history', 'سجل', 'لوج', 'التغييرات', 'تاريخ'] },
+  { id: 'options', title: 'Request a new option', where: 'Request new option', hash: '#/staff/options', icon: 'spark', perm: 'settings.manage', keys: ['request option', 'new option', 'idea', 'suggestion', 'wishlist', 'طلب جديد', 'عايز اضيف', 'فكرة', 'اقتراح', 'ناقص'] },
   { id: 'settings', title: 'Settings', where: 'Settings', hash: '#/staff/settings', icon: 'settings', perm: 'settings.manage', keys: ['settings', 'prices', 'configuration', 'اعدادات', 'ضبط', 'اسعار'] },
 ];
 

@@ -15,6 +15,7 @@ import { setPasswordPage } from './auth.js?v=1796768836';
 import { hoursPage } from './hours.js?v=1796768836';
 import { waitingPage } from './waiting.js?v=1796768836';
 import { openPalette, wirePalette } from './palette.js?v=1796768836';
+import { optionsPage } from './options.js?v=1796768836';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -31,6 +32,7 @@ const NAV_DEF = [
   ['/staff/hours', 'Working hours', 'clock', 'bookings.manage'],
   ['/staff/players', 'Players', 'users', 'players.view'],
   ['/staff/waiting', 'Waiting list', 'users', 'players.view'],
+  ['/staff/options', 'Request new option', 'spark', 'settings.manage'],
   ['/staff/payments', 'Payments', 'money', 'payments.view'],
   ['/staff/player-packages', 'Players & payments', 'card', 'payments.view'],
   ['/staff/profit', 'Profit', 'chart', 'payments.view'],
@@ -54,7 +56,7 @@ const PAGES = {
   '/staff/players': S.playersPage, '/staff/payments': S.paymentsPage, '/staff/payroll': S.payrollPage, '/staff/review': S.reviewPage, '/staff/player-packages': S.playerPackagesPage, '/staff/profit': S.profitPage, '/staff/coach-sessions': S.coachSessionsPage, '/staff/evaluations': S.evalsPage,
   '/staff/packages': S.packagesPage, '/staff/courts': S.courtsPage, '/staff/announcements': S.announcePage,
   '/staff/settings': S.settingsPage, '/staff/team': T.teamPage, '/staff/schedule': T.schedulePage,
-  '/staff/audit': T.auditPage, '/staff/hours': hoursPage, '/staff/waiting': waitingPage, '/set-password': setPasswordPage,
+  '/staff/audit': T.auditPage, '/staff/hours': hoursPage, '/staff/waiting': waitingPage, '/staff/options': optionsPage, '/set-password': setPasswordPage,
   '/staff/notifications': P.notifications, '/staff/profile': C.profilePage,
 };
 const PAGE_PERM = {
@@ -62,7 +64,7 @@ const PAGE_PERM = {
   '/staff/payments': 'payments.view', '/staff/review': 'payments.view', '/staff/payroll': 'payments.view', '/staff/player-packages': 'payments.view', '/staff/profit': 'payments.view', '/staff/coach-sessions': 'payments.view', '/staff/evaluations': 'evals.write', '/staff/packages': 'packages.manage',
   '/staff/courts': 'sessions.manage', '/staff/announcements': 'announcements.manage', '/staff/settings': 'settings.manage',
   '/staff/team': 'staff.manage', '/staff/schedule': 'sessions.assign', '/staff/audit': 'audit.view',
-  '/staff/hours': 'bookings.manage', '/staff/waiting': 'players.view',
+  '/staff/hours': 'bookings.manage', '/staff/waiting': 'players.view', '/staff/options': 'settings.manage',
 };
 // headers painted the instant a tab is tapped, before its data arrives
 const TITLES = {
@@ -72,7 +74,7 @@ const TITLES = {
   '/staff/payments': 'Payments', '/staff/review': 'Review', '/staff/payroll': 'Payroll', '/staff/player-packages': 'Players & payments', '/staff/profit': 'Profit', '/staff/coach-sessions': 'Coach sessions', '/staff/evaluations': 'Evaluations', '/staff/plans': 'Training plans',
   '/staff/schedule': 'Coach schedule', '/staff/team': 'Team', '/staff/packages': 'Packages', '/staff/courts': 'Courts',
   '/staff/announcements': 'Announcements', '/staff/audit': 'Activity log', '/staff/settings': 'Settings',
-  '/staff/hours': 'Working hours', '/staff/waiting': 'Waiting list',
+  '/staff/hours': 'Working hours', '/staff/waiting': 'Waiting list', '/staff/options': 'Request new option',
   '/staff/notifications': 'Notifications',
 };
 
