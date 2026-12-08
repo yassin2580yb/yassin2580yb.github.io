@@ -14,6 +14,7 @@ import { playerDetail } from './records.js?v=1796768836';
 import { setPasswordPage } from './auth.js?v=1796768836';
 import { hoursPage } from './hours.js?v=1796768836';
 import { waitingPage } from './waiting.js?v=1796768836';
+import { openPalette, wirePalette } from './palette.js?v=1796768836';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -199,6 +200,7 @@ function mountShell(app, { title, sub, node }, path) {
   shell.innerHTML = `
     <aside class="side">
       <a class="brand" href="#${state.me.role === 'player' ? '/app' : '/staff'}"><img src="img/logo.png" alt="Vamos"></a>
+      ${isStaffRole() ? `<button class="nav" id="palbtn" style="width:100%;background:transparent;border:0;cursor:pointer;text-align:left">${icon('spark', 18)}<span>Search</span><span class="tiny muted" style="margin-left:auto;opacity:.6">⌘K</span></button>` : ''}
       ${nav.map(([h, l, i]) => `<a class="nav ${path === h ? 'on' : ''}" href="#${h}">${icon(i, 18)}<span>${l}</span>${h === '/app/notifications' ? '<span class="badge" data-badge style="margin-left:auto;background:var(--lime);color:#0a0d12;padding:1px 6px;font-size:10px"></span>' : ''}</a>`).join('')}
       <div class="spacer"></div>
       <a class="nav" href="#/">${icon('home', 18)}<span>Academy site</span></a>
@@ -213,6 +215,7 @@ function mountShell(app, { title, sub, node }, path) {
       <div class="topbar">
         <div class="tb-l" id="tbl"><div style="min-width:0"><h1>${esc(title || '')}</h1><div class="sub">${sub ? esc(sub) : '&nbsp;'}</div></div></div>
         <div class="row" style="gap:8px">
+          ${isStaffRole() ? `<button class="iconbtn" id="pal" aria-label="Search the app" title="Search (⌘K)">${icon('spark', 18)}</button>` : ''}
           <button class="iconbtn" id="theme" aria-label="Light or dark" title="Light or dark">${icon(themeOn() ? 'moon' : 'sun', 18)}</button>
           <button class="iconbtn bell" id="bell" aria-label="Notifications">${icon('bell', 19)}<span class="dot hidden" data-dot></span></button>
         </div>
@@ -231,6 +234,8 @@ function mountShell(app, { title, sub, node }, path) {
   mounted = startNode ? null : node;
 
   shell.querySelector('#out').onclick = async () => { await signOut(); go('#/'); };
+  const palBtn = shell.querySelector('#palbtn'); if (palBtn) palBtn.onclick = () => openPalette();
+  const palTop = shell.querySelector('#pal'); if (palTop) palTop.onclick = () => openPalette();
   shell.querySelector('#bell').onclick = openNotifications;
   const th = shell.querySelector('#theme');
   if (th) th.onclick = () => { const light = toggleTheme(); th.innerHTML = icon(light ? 'moon' : 'sun', 18); };
@@ -471,6 +476,7 @@ try {
     } catch (e) { console.warn('early paint', e && e.message); }
     await boot();
     await loadSettings();
+    wirePalette();
     if (state.session) { subscribe(); ensureDetect(); }
     if (oauthReturn) {
       if (state.session) {
