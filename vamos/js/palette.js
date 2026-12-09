@@ -1,5 +1,5 @@
-import { esc, icon } from './ui.js?v=1796772000';
-import { can, isStaffRole } from './perms.js?v=1796772000';
+import { esc, icon } from './ui.js?v=1796797501';
+import { can, isStaffRole } from './perms.js?v=1796797501';
 
 /* ---- words people actually type, in English and Egyptian Arabic ---- */
 const CAT = [

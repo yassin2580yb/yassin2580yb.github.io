@@ -1,5 +1,5 @@
-import { sb, state } from './db.js?v=1796772000';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, hhmm, hhmm12, money, todayStr, cairoISO } from './ui.js?v=1796772000';
+import { sb, state } from './db.js?v=1796797501';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, hhmm, hhmm12, money, todayStr, cairoISO } from './ui.js?v=1796797501';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -26,7 +26,8 @@ export async function hoursPage(params) {
     sb.from('sessions').select('id,title,kind,starts_at,ends_at,coach_id,court_id,capacity,status,notes,level').gte('starts_at', cairoISO(day, '00:00')).lt('starts_at', cairoISO(addDays(day, 1), '00:00')),
     sb.from('profiles').select('id,full_name,email,role,status').eq('role', 'player').eq('status', 'active').order('full_name'),
   ]);
-  const coaches = (profs.data || []).filter((c) => (sh.data || []).some((s) => s.coach_id === c.id));
+  const worksOrTeaches = (cid) => (sh.data || []).some((s) => s.coach_id === cid) || (ses.data || []).some((s) => s.coach_id === cid);
+  const coaches = (profs.data || []).filter((c) => c.role === 'coach' || worksOrTeaches(c.id));
   const players = acc.data || [];
   const list = (ses.data || []).filter((s) => s.status !== 'cancelled');
   const bk = list.length
@@ -59,13 +60,21 @@ export async function hoursPage(params) {
   };
 
   const node = document.createElement('div');
+  const mq = window.matchMedia('(max-width: 700px)');
+  let sel = mq.matches && coaches[0] ? coaches[0].id : null;
+  const endHour = (ts) => { const t = hhmm(ts); return Number(t.slice(0, 2)) + (t.slice(3, 5) === '00' ? 0 : 1); };
 
   const draw = () => {
+    const shown = sel ? coaches.filter((c) => c.id === sel) : coaches;
     const hours = [];
     let lo = 24; let hi = 0;
     coaches.forEach((c) => shiftsOn(c.id).forEach((s) => {
       lo = Math.min(lo, Number(s.starts.slice(0, 2)));
       hi = Math.max(hi, Number(s.ends.slice(0, 2)) + (s.ends.slice(3, 5) === '00' ? 0 : 1));
+    }));
+    coaches.forEach((c) => sessOf(c.id).forEach((s) => {
+      lo = Math.min(lo, Number(hhmm(s.starts_at).slice(0, 2)));
+      hi = Math.max(hi, endHour(s.ends_at));
     }));
     if (!coaches.length || lo >= hi) { lo = 8; hi = 22; }
     for (let h = lo; h < hi; h++) hours.push(h);
@@ -92,13 +101,17 @@ export async function hoursPage(params) {
           </div>
         </div>
       </div>
+      <div class="row" id="pick" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn sm ${sel ? 'ghost' : 'lime'}" data-pick="all">Everyone</button>
+        ${coaches.map((c) => `<button class="btn sm ${sel === c.id ? 'lime' : 'ghost'}" data-pick="${c.id}">${esc(c.full_name || c.email)}</button>`).join('')}
+      </div>
       <div class="card tight" style="margin-bottom:14px;overflow:auto">
-        <table class="tbl" id="grid" style="min-width:${Math.max(320, 92 + coaches.length * 150)}px;border-collapse:separate;border-spacing:0">
+        <table class="tbl" id="grid" style="min-width:${Math.max(320, 92 + shown.length * 150)}px;border-collapse:separate;border-spacing:0">
           <thead><tr><th style="position:sticky;left:0;background:var(--card);z-index:2;width:74px">Time</th>
-            ${coaches.map((c) => `<th style="text-align:center;min-width:150px">${esc((c.full_name || c.email || '').split(' ')[0])}</th>`).join('')}</tr></thead>
+            ${shown.map((c) => `<th style="text-align:center;min-width:150px">${esc((c.full_name || c.email || '').split(' ')[0])}</th>`).join('')}</tr></thead>
           <tbody>${hours.map((h) => `<tr>
             <td style="position:sticky;left:0;background:var(--card);z-index:1;white-space:nowrap;font-size:12px">${esc(hhmm12(cairoISO(day, pad(h) + ':00')))}</td>
-            ${coaches.map((c) => cell(c, h)).join('')}
+            ${shown.map((c) => cell(c, h)).join('')}
           </tr>`).join('')}</tbody>
         </table>
       </div>
@@ -113,13 +126,13 @@ export async function hoursPage(params) {
     node.querySelector('#d').onchange = (e) => { if (e.target.value) goDay(e.target.value); };
     node.querySelectorAll('[data-sess]').forEach((b) => { b.onclick = () => sessionSheet(list.find((s) => s.id === b.dataset.sess)); });
     node.querySelectorAll('[data-free]').forEach((b) => { b.onclick = () => bookSheet(b.dataset.free, b.dataset.at); });
+    node.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { sel = b.dataset.pick === 'all' ? null : b.dataset.pick; draw(); }; });
   };
 
   const cell = (c, h) => {
     const a = new Date(cairoISO(day, pad(h) + ':00')).getTime();
     const b = a + HOUR;
     const works = shiftsOn(c.id).some((s) => Number(s.starts.slice(0, 2)) <= h && (Number(s.ends.slice(0, 2)) + (s.ends.slice(3, 5) === '00' ? 0 : 1)) > h);
-    if (!works) return '<td style="text-align:center;color:var(--dim);opacity:.45;font-size:12px">off</td>';
     const here = sessOf(c.id).filter((s) => new Date(s.starts_at).getTime() >= a && new Date(s.starts_at).getTime() < b);
     const over = sessOf(c.id).filter((s) => new Date(s.starts_at).getTime() < a && new Date(s.ends_at).getTime() > a);
     if (here.length) {
@@ -131,6 +144,7 @@ export async function hoursPage(params) {
       }).join('')}</td>`;
     }
     if (over.length) return '<td style="text-align:center;color:var(--dim);font-size:11px">▸</td>';
+    if (!works) return '<td style="text-align:center;color:var(--dim);opacity:.45;font-size:12px">off</td>';
     return `<td style="text-align:center;padding:4px"><button class="btn xs ghost" data-free="${c.id}" data-at="${pad(h)}:00" style="width:100%;font-size:11.5px;opacity:.75">Free</button></td>`;
   };
 
@@ -282,6 +296,11 @@ export async function hoursPage(params) {
     });
   };
 
+  const onMq = () => {
+    const want = mq.matches ? (sel || (coaches[0] ? coaches[0].id : null)) : null;
+    if (want !== sel) { sel = want; draw(); }
+  };
+  if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
   draw();
   return { title: 'Working hours', sub: 'Each coach, each day, slot by slot', node };
 }
