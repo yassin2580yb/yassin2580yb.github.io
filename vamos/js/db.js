@@ -1,4 +1,4 @@
-import { CFG } from './config.js?v=1796858560';
+import { CFG } from './config.js?v=1796858625';
 
 export const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
   auth: {

@@ -712,9 +712,9 @@ html[data-theme="light"] .pal .ph .esc{background:#fff}
 .gate .kicker{justify-content:center;display:flex}
 .gate-h{font-size:44px;margin:10px 0 14px;line-height:.92;color:#f3f8fb}
 .gate-h em{color:var(--accent);font-style:italic}
-.gate .inp{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#f3f8fb}
-.gate .inp::placeholder{color:rgba(255,255,255,.38)}
-.gate .inp:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px rgba(88,168,200,.14)}
+.gate .inp,html[data-theme="light"] .gate .inp{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#f3f8fb}
+.gate .inp::placeholder,html[data-theme="light"] .gate .inp::placeholder{color:rgba(255,255,255,.42)}
+.gate .inp:focus,html[data-theme="light"] .gate .inp:focus{outline:none;background:rgba(255,255,255,.1);border-color:var(--accent-line);box-shadow:0 0 0 3px rgba(88,168,200,.14)}
 .gate-sub{color:#b9c9d6;font-size:14.5px;line-height:1.5;margin:0 auto 22px;max-width:340px}
 .gate-card{text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:18px;
   backdrop-filter:blur(8px);display:block}
