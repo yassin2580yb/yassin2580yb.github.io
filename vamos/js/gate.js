@@ -1,9 +1,9 @@
 /* Waiting-list gate. While WAITLIST_GATE is true in config.js, the whole app sits behind this
    screen: people can only put their name down. The small Admin button at the bottom asks for
    one password and goes straight into the dashboard. Flip the switch in config.js to open the app. */
-import { esc, icon, toast } from './ui.js?v=1796858625';
-import { signUp, signOut } from './db.js?v=1796858625';
-import { GATE_PASSWORD } from './config.js?v=1796858625';
+import { esc, icon, toast } from './ui.js?v=1796858800';
+import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858800';
+import { GATE_PASSWORD } from './config.js?v=1796858800';
 
 const KEY = 'vamos.gate';
 export const gateUnlocked = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
@@ -19,6 +19,9 @@ export function gateScreen() {
       <span class="kicker">Opening soon</span>
       <h1 class="disp gate-h">The courts are<br><em>almost ready</em></h1>
       <p class="gate-sub">Vamos padel academy opens its doors soon. Put your name down now and you are first in line for a slot.</p>
+
+      <button class="btn ghost wide gate-g" type="button" id="gog"><svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.6h12c-.2 2-1.5 5-4.4 7l6.7 5.2c4-3.7 6.8-9.1 6.8-15.8z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.4c-1.9 1.3-4.4 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-7.2 5.5C8 41.2 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.5 28.4c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4l-7.2-5.6C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 10z"/><path fill="#EA4335" d="M24 9.5c4.1 0 6.9 1.8 8.5 3.3l6.2-6C35 3.2 29.9 1 24 1 15.4 1 8 5.8 4.3 14l7.2 5.6C13.3 13.3 18.2 9.5 24 9.5z"/></svg>Continue with Google</button>
+      <div class="gate-or"><span>or with your email</span></div>
 
       <form class="gate-card" id="gf" autocomplete="on">
         <label class="field"><span>Your name</span><input class="inp" id="nm" required autocomplete="name" placeholder="Full name"></label>
@@ -44,6 +47,18 @@ export function gateScreen() {
     const note = root.querySelector('.gate-note');
     if (note) note.textContent = 'One place per person. Ask a friend to sign up from their own phone.';
   };
+
+  root.querySelector('#gog').onclick = async () => {
+    const g = root.querySelector('#gog'); const er = root.querySelector('#er');
+    g.disabled = true; er.textContent = '';
+    try { await signInWithGoogle(); }
+    catch (err) { g.disabled = false; er.textContent = err.message || 'Could not open Google'; }
+  };
+
+  // back from Google: the account exists, so the gate shows the saved-place card instead of the form
+  let justDone = null;
+  try { justDone = sessionStorage.getItem('vamos.gate.done'); sessionStorage.removeItem('vamos.gate.done'); } catch (e) {}
+  if (justDone) { done(justDone === '1' ? '' : justDone); return root; }
 
   root.querySelector('#gf').onsubmit = async (e) => {
     e.preventDefault();

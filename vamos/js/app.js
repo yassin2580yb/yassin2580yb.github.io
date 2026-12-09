@@ -1,25 +1,26 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858625';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858625';
-import * as P from './player.js?v=1796858625';
-import * as S from './staff.js?v=1796858625';
-import * as NS from './notifysettings.js?v=1796858625';
-import { landing } from './landing.js?v=1796858625';
-import { login, signup, pending } from './auth.js?v=1796858625';
-import { welcome } from './onboard.js?v=1796858625';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858625';
-import { detect, foreground } from './push.js?v=1796858625';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858625';
-import * as T from './team.js?v=1796858625';
-import * as C from './coach.js?v=1796858625';
-import { playerDetail } from './records.js?v=1796858625';
-import { setPasswordPage } from './auth.js?v=1796858625';
-import { hoursPage } from './hours.js?v=1796858625';
-import { waitingPage } from './waiting.js?v=1796858625';
-import { openPalette, wirePalette } from './palette.js?v=1796858625';
-import { NAV_DEF } from './nav.js?v=1796858625';
-import { optionsPage } from './options.js?v=1796858625';
-import { gateScreen, gateUnlocked } from './gate.js?v=1796858625';
-import { WAITLIST_GATE } from './config.js?v=1796858625';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858800';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858800';
+import * as P from './player.js?v=1796858800';
+import * as S from './staff.js?v=1796858800';
+import * as NS from './notifysettings.js?v=1796858800';
+import { landing } from './landing.js?v=1796858800';
+import { login, signup, pending } from './auth.js?v=1796858800';
+import { welcome } from './onboard.js?v=1796858800';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858800';
+import { detect, foreground } from './push.js?v=1796858800';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858800';
+import * as T from './team.js?v=1796858800';
+import * as C from './coach.js?v=1796858800';
+import { playerDetail } from './records.js?v=1796858800';
+import { setPasswordPage } from './auth.js?v=1796858800';
+import { hoursPage } from './hours.js?v=1796858800';
+import { waitingPage } from './waiting.js?v=1796858800';
+import { openPalette, wirePalette } from './palette.js?v=1796858800';
+import { NAV_DEF } from './nav.js?v=1796858800';
+import { optionsPage } from './options.js?v=1796858800';
+import { gateScreen, gateUnlocked } from './gate.js?v=1796858800';
+import { WAITLIST_GATE, INSTALL_STEP } from './config.js?v=1796858800';
+import { introStep, installScreen, notifyScreen } from './intro.js?v=1796858800';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -83,7 +84,8 @@ async function route() {
 
   // the waiting-list gate sits in front of everything until the switch is turned off
   if (WAITLIST_GATE && !gateUnlocked()) {
-    mounted = gateScreen();
+    const step = INSTALL_STEP ? introStep() : null;
+    mounted = step === 'install' ? installScreen() : step === 'notify' ? notifyScreen() : gateScreen();
     app.appendChild(mounted);
     window.scrollTo(0, 0);
     return;
@@ -417,6 +419,13 @@ window.addEventListener('vamos-refresh', () => route());
 window.addEventListener('vamos-auth', async () => { await loadMe(); await loadPerms(true); await loadSettings(); subscribe(); ensureDetect(); route(); });
 window.addEventListener('vamos-push', () => { unreadCount().then(paintBell); });
 
+/* the install step needs this event caught as early as possible */
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__vamosInstall = e; });
+window.addEventListener('appinstalled', () => {
+  try { localStorage.setItem('vamos.install', '1'); } catch (e) {}
+  window.dispatchEvent(new CustomEvent('vamos-refresh'));
+});
+
 const oauthReturn = /[?&](code|error|error_description)=/.test(location.search);
 
 function afterAuthDest() {
@@ -469,6 +478,16 @@ try {
     wirePalette();
     if (state.session) { subscribe(); ensureDetect(); }
     if (oauthReturn) {
+      // the gate is only for collecting names: a Google sign-up becomes a pending account and a saved place
+      if (state.session && WAITLIST_GATE) {
+        const md = state.session.user.user_metadata || {};
+        const nm = md.full_name || md.name || '';
+        try { await signOut(); } catch (e) {}
+        try { sessionStorage.setItem('vamos.gate.done', nm || '1'); } catch (e) {}
+        history.replaceState(null, '', location.pathname + '#/');
+        await route();
+        return;
+      }
       if (state.session) {
         if (!state.me) await loadMe();
         await loadPerms(true);

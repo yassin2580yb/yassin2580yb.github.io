@@ -1,6 +1,6 @@
-import { esc, icon } from './ui.js?v=1796858625';
-import { can, isStaffRole } from './perms.js?v=1796858625';
-import { NAV_DEF } from './nav.js?v=1796858625';
+import { esc, icon } from './ui.js?v=1796858800';
+import { can, isStaffRole } from './perms.js?v=1796858800';
+import { NAV_DEF } from './nav.js?v=1796858800';
 
 /* The page list comes from nav.js, so a page added there is searchable by its own name at once.
    WORDS only adds the words people actually type for each page, in English and Egyptian Arabic. */
