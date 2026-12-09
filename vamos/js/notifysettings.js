@@ -1,9 +1,9 @@
 /* Notification settings: what players get, when it goes out, and the words in it.
    The rows here are read by private.notify() and public.run_reminders(), so saving a
    change changes what the app actually sends. Defaults are today's behaviour. */
-import { sb, state } from './db.js?v=1796812023';
-import { can } from './perms.js?v=1796812023';
-import { esc, icon, toast, openModal } from './ui.js?v=1796812023';
+import { sb, state } from './db.js?v=1796814927';
+import { can } from './perms.js?v=1796814927';
+import { esc, icon, toast, openModal } from './ui.js?v=1796814927';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -35,13 +35,14 @@ export async function notifySettingsPage() {
   const prof = Object.fromEntries((profsRaw || []).map((p) => [p.id, p]));
   const sess = (up || [])[0];
   const pkg = (pkgs || [])[0];
-  const fmt = (ts, o) => (ts ? new Date(ts).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', ...o }) : '');
+  const fmt = (ts, o) => (ts ? new Date(ts).toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo', ...o }) : '');
+  const fmtT = (ts) => (ts ? new Date(ts).toLocaleTimeString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }) : '');
   const SAMPLE = {
     player: players[0]?.full_name || 'Yassin',
     session: sess?.title || 'Group training',
     sno: '12',
     date: sess ? fmt(sess.starts_at, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Fri 11 Dec',
-    time: sess ? fmt(sess.starts_at, { hour: 'numeric', minute: '2-digit' }) : '7:00 PM',
+    time: sess ? fmtT(sess.starts_at) : '7:00 PM',
     coach: (sess && prof[sess.coach_id]?.full_name) || 'omar shehata',
     package: pkg?.name || '8 sessions',
     amount: pkg ? String(pkg.price || '') : '1,200',
