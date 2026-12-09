@@ -1,9 +1,9 @@
 /* Waiting-list gate. While WAITLIST_GATE is true in config.js, the whole app sits behind this
    screen: people can only put their name down. The small Admin button at the bottom asks for
    one password and goes straight into the dashboard. Flip the switch in config.js to open the app. */
-import { esc, icon, toast } from './ui.js?v=1796858901';
-import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858901';
-import { GATE_PASSWORD } from './config.js?v=1796858901';
+import { esc, icon, toast } from './ui.js?v=1796858902';
+import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858902';
+import { GATE_PASSWORD } from './config.js?v=1796858902';
 
 const KEY = 'vamos.gate';
 const LIST = 'vamos.gate.list';
@@ -52,10 +52,42 @@ export function gateScreen() {
     if (note) note.textContent = 'One place per person. Ask a friend to sign up from their own phone.';
   };
 
+  const wireAdmin = () => {
+      root.querySelector('#adm').onclick = () => {
+      const m = document.createElement('div');
+      m.className = 'gate-modal';
+      m.innerHTML = `
+        <form class="gate-card" id="af">
+          <b style="font-size:15px">Admin</b>
+          <label class="field" style="margin-top:10px"><span>Password</span><input class="inp" id="ap" type="password" autocomplete="current-password" placeholder="Password"></label>
+          <p class="err" id="ae"></p>
+          <div class="row" style="gap:8px;margin-top:4px">
+            <button class="btn ghost grow" type="button" id="ac">Cancel</button>
+            <button class="btn lime grow" type="submit" id="ao">Unlock</button>
+          </div>
+        </form>`;
+      root.appendChild(m);
+      const close = () => m.remove();
+      m.querySelector('#ac').onclick = close;
+      m.querySelector('#ap').focus();
+      m.querySelector('#af').onsubmit = async (e) => {
+        e.preventDefault();
+        const pw = m.querySelector('#ap').value;
+        const ae = m.querySelector('#ae'); const ao = m.querySelector('#ao');
+        if (pw !== GATE_PASSWORD) { ae.textContent = 'Wrong password'; return; }
+        // the password only lifts the curtain: the app then asks for a normal sign-in
+        unlockGate();
+        close();
+        location.hash = '#/login';
+        window.dispatchEvent(new CustomEvent('vamos-refresh'));
+      };
+    };
+  };
+
   // already on the list: the form never comes back for this phone
   let saved = null;
   try { saved = localStorage.getItem(LIST); } catch (e) {}
-  if (saved) { done(saved); return root; }
+  if (saved) { done(saved); wireAdmin(); return root; }
 
   root.querySelector('#gog').onclick = async () => {
     const g = root.querySelector('#gog'); const er = root.querySelector('#er');
@@ -67,7 +99,7 @@ export function gateScreen() {
   // back from Google: the account exists, so the gate shows the saved-place card instead of the form
   let justDone = null;
   try { justDone = sessionStorage.getItem('vamos.gate.done'); sessionStorage.removeItem('vamos.gate.done'); } catch (e) {}
-  if (justDone) { done(justDone === '1' ? '' : justDone); return root; }
+  if (justDone) { done(justDone === '1' ? '' : justDone); wireAdmin(); return root; }
 
   root.querySelector('#gf').onsubmit = async (e) => {
     e.preventDefault();
@@ -91,35 +123,7 @@ export function gateScreen() {
     }
   };
 
-  root.querySelector('#adm').onclick = () => {
-    const m = document.createElement('div');
-    m.className = 'gate-modal';
-    m.innerHTML = `
-      <form class="gate-card" id="af">
-        <b style="font-size:15px">Admin</b>
-        <label class="field" style="margin-top:10px"><span>Password</span><input class="inp" id="ap" type="password" autocomplete="current-password" placeholder="Password"></label>
-        <p class="err" id="ae"></p>
-        <div class="row" style="gap:8px;margin-top:4px">
-          <button class="btn ghost grow" type="button" id="ac">Cancel</button>
-          <button class="btn lime grow" type="submit" id="ao">Unlock</button>
-        </div>
-      </form>`;
-    root.appendChild(m);
-    const close = () => m.remove();
-    m.querySelector('#ac').onclick = close;
-    m.querySelector('#ap').focus();
-    m.querySelector('#af').onsubmit = async (e) => {
-      e.preventDefault();
-      const pw = m.querySelector('#ap').value;
-      const ae = m.querySelector('#ae'); const ao = m.querySelector('#ao');
-      if (pw !== GATE_PASSWORD) { ae.textContent = 'Wrong password'; return; }
-      // the password only lifts the curtain: the app then asks for a normal sign-in
-      unlockGate();
-      close();
-      location.hash = '#/login';
-      window.dispatchEvent(new CustomEvent('vamos-refresh'));
-    };
-  };
+  wireAdmin();
 
   return root;
 }

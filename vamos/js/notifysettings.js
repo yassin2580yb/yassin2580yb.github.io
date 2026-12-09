@@ -1,9 +1,9 @@
 /* Notification settings: what players get, when it goes out, and the words in it.
    The rows here are read by private.notify() and public.run_reminders(), so saving a
    change changes what the app actually sends. Defaults are today's behaviour. */
-import { sb, state } from './db.js?v=1796858901';
-import { can } from './perms.js?v=1796858901';
-import { esc, icon, toast, openModal, searchSelect } from './ui.js?v=1796858901';
+import { sb, state } from './db.js?v=1796858902';
+import { can } from './perms.js?v=1796858902';
+import { esc, icon, toast, openModal, searchSelect } from './ui.js?v=1796858902';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
