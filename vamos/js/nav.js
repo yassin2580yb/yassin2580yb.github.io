@@ -25,5 +25,6 @@ export const NAV_DEF = [
   ['/staff/announcements', 'Announcements', 'megaphone', 'announcements.manage'],
   ['/staff/audit', 'Activity log', 'list', 'audit.view'],
   ['/staff/settings', 'Settings', 'settings', 'settings.manage'],
+  ['/staff/notify-settings', 'Notification settings', 'bell', 'settings.manage'],
   ['/staff/profile', 'My profile', 'user', null],
 ];
