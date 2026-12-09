@@ -1,7 +1,7 @@
-import { sb, state } from './db.js?v=1796858905';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796858905';
-import { can } from './perms.js?v=1796858905';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796858905';
+import { sb, state } from './db.js?v=1796858906';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm, hhmm12, dow, dnum, dmon, initials } from './ui.js?v=1796858906';
+import { can } from './perms.js?v=1796858906';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796858906';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));

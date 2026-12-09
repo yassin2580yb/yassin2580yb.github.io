@@ -1,11 +1,11 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796858905';
-import { BUILD_ID } from './config.js?v=1796858905';
-import { can, canAny } from './perms.js?v=1796858905';
-import { penaltyModal } from './records.js?v=1796858905';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796858905';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796858905';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts, searchSelect, searchRows } from './ui.js?v=1796858905';
-import { openPalette } from './palette.js?v=1796858905';
+import { sb, state, setting, loadSettings } from './db.js?v=1796858906';
+import { BUILD_ID } from './config.js?v=1796858906';
+import { can, canAny } from './perms.js?v=1796858906';
+import { penaltyModal } from './records.js?v=1796858906';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796858906';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796858906';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts, searchSelect, searchRows } from './ui.js?v=1796858906';
+import { openPalette } from './palette.js?v=1796858906';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');

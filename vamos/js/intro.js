@@ -1,8 +1,8 @@
 /* First-run steps that sit in front of the waiting list: put the app on the home screen,
    then turn on notifications. Order is install, notifications, sign-up. Both steps can be
    skipped; the switch that turns the whole gate off lives in config.js. */
-import { isIOS, standalone } from './ui.js?v=1796858905';
-import { INSTALL_SKIPPABLE } from './config.js?v=1796858905';
+import { isIOS, standalone } from './ui.js?v=1796858906';
+import { INSTALL_SKIPPABLE } from './config.js?v=1796858906';
 
 const KI = 'vamos.install', KN = 'vamos.notif';
 const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -23,7 +23,8 @@ const SHARE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" strok
 function frame(kicker, head, sub, card, onSkip) {
   const root = document.createElement('div');
   root.className = 'gate';
-  root.innerHTML = `<div class="gate-in">
+  root.innerHTML = `<div class="gate-scrim" aria-hidden="true"></div>
+    <div class="gate-in">
       <img class="gate-logo" src="img/logo.png" alt="Vamos">
       <span class="kicker">${kicker}</span>
       <h1 class="disp gate-h">${head}</h1>
