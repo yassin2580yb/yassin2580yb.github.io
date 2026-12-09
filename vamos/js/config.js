@@ -1,4 +1,10 @@
-export const BUILD_ID = '1796840520';
+export const BUILD_ID = '1796858384';
+
+/* Waiting-list gate. true = the whole app sits behind the waiting-list screen.
+   false = normal app. This is the only switch. */
+export const WAITLIST_GATE = true;
+export const GATE_ADMIN_EMAIL = 'admin@vamos.club';
+export const GATE_ADMIN_PASSWORD = 'omar1980vamos';
 
 export const CFG = {
   SUPABASE_URL: "https://ywcwseivfsnbkttkozsd.supabase.co",

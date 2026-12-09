@@ -1,23 +1,25 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796840520';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796840520';
-import * as P from './player.js?v=1796840520';
-import * as S from './staff.js?v=1796840520';
-import * as NS from './notifysettings.js?v=1796840520';
-import { landing } from './landing.js?v=1796840520';
-import { login, signup, pending } from './auth.js?v=1796840520';
-import { welcome } from './onboard.js?v=1796840520';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796840520';
-import { detect, foreground } from './push.js?v=1796840520';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796840520';
-import * as T from './team.js?v=1796840520';
-import * as C from './coach.js?v=1796840520';
-import { playerDetail } from './records.js?v=1796840520';
-import { setPasswordPage } from './auth.js?v=1796840520';
-import { hoursPage } from './hours.js?v=1796840520';
-import { waitingPage } from './waiting.js?v=1796840520';
-import { openPalette, wirePalette } from './palette.js?v=1796840520';
-import { NAV_DEF } from './nav.js?v=1796840520';
-import { optionsPage } from './options.js?v=1796840520';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858384';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858384';
+import * as P from './player.js?v=1796858384';
+import * as S from './staff.js?v=1796858384';
+import * as NS from './notifysettings.js?v=1796858384';
+import { landing } from './landing.js?v=1796858384';
+import { login, signup, pending } from './auth.js?v=1796858384';
+import { welcome } from './onboard.js?v=1796858384';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858384';
+import { detect, foreground } from './push.js?v=1796858384';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858384';
+import * as T from './team.js?v=1796858384';
+import * as C from './coach.js?v=1796858384';
+import { playerDetail } from './records.js?v=1796858384';
+import { setPasswordPage } from './auth.js?v=1796858384';
+import { hoursPage } from './hours.js?v=1796858384';
+import { waitingPage } from './waiting.js?v=1796858384';
+import { openPalette, wirePalette } from './palette.js?v=1796858384';
+import { NAV_DEF } from './nav.js?v=1796858384';
+import { optionsPage } from './options.js?v=1796858384';
+import { gateScreen, gateUnlocked } from './gate.js?v=1796858384';
+import { WAITLIST_GATE } from './config.js?v=1796858384';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -78,6 +80,14 @@ async function route() {
   if (raw !== lastRaw) { closeDrawer(); lastRaw = raw; }
   cleanup();
   app.innerHTML = '';
+
+  // the waiting-list gate sits in front of everything until the switch is turned off
+  if (WAITLIST_GATE && !gateUnlocked()) {
+    mounted = gateScreen();
+    app.appendChild(mounted);
+    window.scrollTo(0, 0);
+    return;
+  }
 
   if (path === '/' || path === '') {
     const node = await landing();
@@ -449,7 +459,7 @@ try {
     // paint the public shell first so a cold start from the home screen never shows a header-less page
     try {
       const p0 = (location.hash.slice(1) || '/').split('?')[0];
-      if (p0 === '/' || p0 === '') {
+      if ((p0 === '/' || p0 === '') && !WAITLIST_GATE) {
         const node = await landing();
         document.getElementById('app').appendChild(node);
       }

@@ -1,0 +1,104 @@
+/* Waiting-list gate. While WAITLIST_GATE is true in config.js, the whole app sits behind this
+   screen: people can only put their name down. The small Admin button at the bottom asks for
+   one password and goes straight into the dashboard. Flip the switch in config.js to open the app. */
+import { esc, icon, toast } from './ui.js?v=1796858384';
+import { signUp, signIn, signOut } from './db.js?v=1796858384';
+import { GATE_ADMIN_EMAIL, GATE_ADMIN_PASSWORD } from './config.js?v=1796858384';
+
+const KEY = 'vamos.gate';
+export const gateUnlocked = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
+export const unlockGate = () => { try { localStorage.setItem(KEY, '1'); } catch (e) {} };
+export const lockGate = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+
+export function gateScreen() {
+  const root = document.createElement('div');
+  root.className = 'gate';
+  root.innerHTML = `
+    <div class="gate-in">
+      <img class="gate-logo" src="img/logo.png" alt="Vamos">
+      <span class="kicker">Opening soon</span>
+      <h1 class="disp gate-h">The courts are<br><em>almost ready</em></h1>
+      <p class="gate-sub">Vamos padel academy opens its doors soon. Put your name down now and you are first in line for a slot.</p>
+
+      <form class="gate-card" id="gf" autocomplete="on">
+        <label class="field"><span>Your name</span><input class="inp" id="nm" required autocomplete="name" placeholder="Full name"></label>
+        <label class="field"><span>Phone</span><input class="inp" id="ph" type="tel" inputmode="tel" required autocomplete="tel" placeholder="01xxxxxxxxx"></label>
+        <label class="field"><span>Email</span><input class="inp" id="em" type="email" required autocomplete="email" placeholder="you@email.com"></label>
+        <label class="field"><span>Password</span><input class="inp" id="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+        <p class="err" id="er"></p>
+        <button class="btn lime wide" type="submit" id="sb">Save my place</button>
+      </form>
+      <p class="gate-note">Nothing to pay now. We message you the moment booking opens.</p>
+
+      <button class="gate-admin" id="adm" type="button">Admin</button>
+    </div>`;
+
+  const done = (name) => {
+    const first = String(name || '').trim().split(/\s+/)[0] || 'you';
+    root.querySelector('.gate-card').outerHTML = `
+      <div class="gate-card gate-done">
+        <div class="gate-tick">${icon('check', 22) || '✓'}</div>
+        <b>You are on the list, ${esc(first)}</b>
+        <p>We saved your place. Keep an eye on your phone: the academy messages you as soon as the courts open.</p>
+      </div>`;
+    const note = root.querySelector('.gate-note');
+    if (note) note.textContent = 'One place per person. Ask a friend to sign up from their own phone.';
+  };
+
+  root.querySelector('#gf').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = root.querySelector('#sb'); const er = root.querySelector('#er');
+    const nm = root.querySelector('#nm').value.trim();
+    const ph = root.querySelector('#ph').value.trim();
+    const em = root.querySelector('#em').value.trim();
+    const pw = root.querySelector('#pw').value;
+    btn.disabled = true; btn.textContent = 'Saving…'; er.textContent = '';
+    try {
+      await signUp(em, pw, nm, ph);
+      // the gate gives no access: close the session straight away
+      try { await signOut(); } catch (err) {}
+      done(nm);
+    } catch (err) {
+      er.textContent = err.message || 'Could not save your place';
+      btn.disabled = false; btn.textContent = 'Save my place';
+    }
+  };
+
+  root.querySelector('#adm').onclick = () => {
+    const m = document.createElement('div');
+    m.className = 'gate-modal';
+    m.innerHTML = `
+      <form class="gate-card" id="af">
+        <b style="font-size:15px">Admin</b>
+        <label class="field" style="margin-top:10px"><span>Password</span><input class="inp" id="ap" type="password" autocomplete="current-password" placeholder="Password"></label>
+        <p class="err" id="ae"></p>
+        <div class="row" style="gap:8px;margin-top:4px">
+          <button class="btn ghost grow" type="button" id="ac">Cancel</button>
+          <button class="btn lime grow" type="submit" id="ao">Open dashboard</button>
+        </div>
+      </form>`;
+    root.appendChild(m);
+    const close = () => m.remove();
+    m.querySelector('#ac').onclick = close;
+    m.querySelector('#ap').focus();
+    m.querySelector('#af').onsubmit = async (e) => {
+      e.preventDefault();
+      const pw = m.querySelector('#ap').value;
+      const ae = m.querySelector('#ae'); const ao = m.querySelector('#ao');
+      if (pw !== GATE_ADMIN_PASSWORD) { ae.textContent = 'Wrong password'; return; }
+      ao.disabled = true; ao.textContent = 'Opening…';
+      try {
+        await signIn(GATE_ADMIN_EMAIL, GATE_ADMIN_PASSWORD);
+        unlockGate();
+        close();
+        location.hash = '#/staff';
+        window.dispatchEvent(new CustomEvent('vamos-auth'));
+      } catch (err) {
+        ae.textContent = err.message || 'Could not open the dashboard';
+        ao.disabled = false; ao.textContent = 'Open dashboard';
+      }
+    };
+  };
+
+  return root;
+}
