@@ -1,11 +1,11 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796840075';
-import { BUILD_ID } from './config.js?v=1796840075';
-import { can, canAny } from './perms.js?v=1796840075';
-import { penaltyModal } from './records.js?v=1796840075';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796840075';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796840075';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts, searchSelect, searchRows } from './ui.js?v=1796840075';
-import { openPalette } from './palette.js?v=1796840075';
+import { sb, state, setting, loadSettings } from './db.js?v=1796840303';
+import { BUILD_ID } from './config.js?v=1796840303';
+import { can, canAny } from './perms.js?v=1796840303';
+import { penaltyModal } from './records.js?v=1796840303';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796840303';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796840303';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts, searchSelect, searchRows } from './ui.js?v=1796840303';
+import { openPalette } from './palette.js?v=1796840303';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -199,6 +199,7 @@ export async function sessionsPage() {
 }
 
 export function sessionModal(s, { coaches, courts, day, time, coachId }) {
+  const plNames = {};
   const d = s ? dayKey(s.starts_at) : (day || todayStr());
   const t = s ? hhmm(s.starts_at) : (time || '19:00');
   const dur = s ? Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 60000) : 90;
@@ -242,6 +243,40 @@ export function sessionModal(s, { coaches, courts, day, time, coachId }) {
             starts_at: new Date(new Date(starts).getTime() + i * 7 * 864e5).toISOString(),
             ends_at: new Date(new Date(ends).getTime() + i * 7 * 864e5).toISOString(),
           }));
+          // collisions: same coach, same court, or a picked player already booked in that time
+          const picked0 = [...node.querySelectorAll('[data-pl]:checked')].map((i) => i.value);
+          const { data: near } = await sb.from('sessions')
+            .select('id,title,starts_at,ends_at,coach_id,court_id').eq('status', 'scheduled')
+            .lt('starts_at', rows[rows.length - 1].ends_at).gt('ends_at', rows[0].starts_at);
+          const hits = [];
+          const overlap = (s) => rows.some((r) => new Date(r.starts_at) < new Date(s.ends_at) && new Date(r.ends_at) > new Date(s.starts_at));
+          (near || []).forEach((x) => {
+            if (!overlap(x)) return;
+            const when = `${fmtDayLong(x.starts_at)} ${fmtTime(x.starts_at)} to ${fmtTime(x.ends_at)}`;
+            const who = (coaches.find((c) => c.id === x.coach_id) || {}).full_name || 'This coach';
+            const crt = (courts.find((c) => c.id === x.court_id) || {}).name || 'That court';
+            if (base.coach_id && x.coach_id === base.coach_id) hits.push({ hard: true, text: `${who} already has "${x.title}" on ${when}.` });
+            if (base.court_id && x.court_id === base.court_id) hits.push({ hard: false, text: `${crt} is already used by "${x.title}" on ${when}.` });
+          });
+          if (picked0.length && (near || []).length) {
+            const { data: bks } = await sb.from('bookings').select('player_id,session_id')
+              .in('session_id', near.map((x) => x.id)).in('status', ['requested', 'confirmed', 'attended']).in('player_id', picked0);
+            (bks || []).forEach((b) => {
+              const x = near.find((y) => y.id === b.session_id);
+              if (!x || !overlap(x)) return;
+              hits.push({ hard: false, text: `${plNames[b.player_id] || 'A player'} is already booked on "${x.title}" on ${fmtDayLong(x.starts_at)} at ${fmtTime(x.starts_at)}.` });
+            });
+          }
+          const hard = hits.filter((h) => h.hard);
+          if (hard.length) {
+            await confirmBox('This coach is already booked', `${hard.map((h) => h.text).join(' ')} A coach cannot be in two sessions at once, so change the coach or the time.`, 'Got it', 'ghost');
+            return false;
+          }
+          const soft = hits.filter((h) => !h.hard);
+          if (soft.length) {
+            const anyway = await confirmBox('This clashes with something', `${soft.map((h) => h.text).join(' ')} Create it anyway?`, 'Create anyway', 'danger');
+            if (!anyway) return false;
+          }
           let res = await sb.from('sessions').insert(rows).select('id');
           if (res.error && /working hours/i.test(res.error.message) && base.coach_id) {
             const nm = (coaches.find((c) => c.id === base.coach_id) || {}).full_name || 'This coach';
@@ -280,6 +315,7 @@ export function sessionModal(s, { coaches, courts, day, time, coachId }) {
       if (!box) return;
       box.classList.remove('tiny', 'muted');
       if (!(pls || []).length) { box.innerHTML = '<p class="tiny muted" style="margin:0">No active players yet.</p>'; return; }
+      (pls || []).forEach((p) => { plNames[p.id] = p.full_name || p.email; });
       box.innerHTML = `<input class="inp" type="search" id="plq" placeholder="Search by name" autocomplete="off" style="margin-bottom:6px"><div class="snote tiny muted" style="margin-bottom:4px"></div><div style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 8px">
         ${pls.map((p) => `<label class="row" style="gap:8px;padding:5px 0;align-items:center;cursor:pointer"><input type="checkbox" data-pl value="${p.id}" style="width:16px;height:16px;flex:none"><span style="font-size:13.5px">${esc(p.full_name || p.email)}</span></label>`).join('')}
       </div><p class="tiny muted" id="plnote" style="margin:6px 0 0">Nobody picked yet. You can also add players later from the session.</p>`;
