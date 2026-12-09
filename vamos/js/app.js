@@ -1,22 +1,22 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796810031';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796810031';
-import * as P from './player.js?v=1796810031';
-import * as S from './staff.js?v=1796810031';
-import { landing } from './landing.js?v=1796810031';
-import { login, signup, pending } from './auth.js?v=1796810031';
-import { welcome } from './onboard.js?v=1796810031';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796810031';
-import { detect, foreground } from './push.js?v=1796810031';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796810031';
-import * as T from './team.js?v=1796810031';
-import * as C from './coach.js?v=1796810031';
-import { playerDetail } from './records.js?v=1796810031';
-import { setPasswordPage } from './auth.js?v=1796810031';
-import { hoursPage } from './hours.js?v=1796810031';
-import { waitingPage } from './waiting.js?v=1796810031';
-import { openPalette, wirePalette } from './palette.js?v=1796810031';
-import { NAV_DEF } from './nav.js?v=1796810031';
-import { optionsPage } from './options.js?v=1796810031';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796810176';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796810176';
+import * as P from './player.js?v=1796810176';
+import * as S from './staff.js?v=1796810176';
+import { landing } from './landing.js?v=1796810176';
+import { login, signup, pending } from './auth.js?v=1796810176';
+import { welcome } from './onboard.js?v=1796810176';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796810176';
+import { detect, foreground } from './push.js?v=1796810176';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796810176';
+import * as T from './team.js?v=1796810176';
+import * as C from './coach.js?v=1796810176';
+import { playerDetail } from './records.js?v=1796810176';
+import { setPasswordPage } from './auth.js?v=1796810176';
+import { hoursPage } from './hours.js?v=1796810176';
+import { waitingPage } from './waiting.js?v=1796810176';
+import { openPalette, wirePalette } from './palette.js?v=1796810176';
+import { NAV_DEF } from './nav.js?v=1796810176';
+import { optionsPage } from './options.js?v=1796810176';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -221,7 +221,7 @@ function mountShell(app, { title, sub, node }, path) {
     e.preventDefault();
     openModal({
       title: 'Menu',
-      body: `<div class="list">${isStaffRole() ? `<a class="item" href="#" id="msearch">${icon('spark', 18)}<div class="body"><b>Search the admin</b><span class="tiny muted">Say what you want to do, Arabic or English</span></div></a>` : ''}${nav.slice(4).map(([h, l, i]) => `<a class="item" href="#${h}" data-close>${icon(i, 18)}<div class="body"><b>${l}</b></div></a>`).join('')}
+      body: `<div class="list">${isStaffRole() ? `<a class="item" href="#" id="msearch">${icon('search', 18)}<div class="body"><b>Search the admin</b><span class="tiny muted">Say what you want to do, Arabic or English</span></div></a>` : ''}${nav.slice(4).map(([h, l, i]) => `<a class="item" href="#${h}" data-close>${icon(i, 18)}<div class="body"><b>${l}</b></div></a>`).join('')}
         <a class="item" href="#" id="mpk">${icon('user', 18)}<div class="body"><b>Face ID / passkey</b></div></a>
         <a class="item" href="#/" data-close>${icon('home', 18)}<div class="body"><b>Academy site</b></div></a>
         <a class="item" href="#" id="mo">${icon('logout', 18)}<div class="body"><b>Sign out</b></div></a></div>`,
