@@ -1,6 +1,7 @@
-import { sb, state } from './db.js?v=1796814927';
-import { sessionModal } from './staff.js?v=1796814927';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, hhmm, hhmm12, money, todayStr, cairoISO } from './ui.js?v=1796814927';
+import { sb, state } from './db.js?v=1796840075';
+import { sessionModal } from './staff.js?v=1796840075';
+import { shiftModal } from './team.js?v=1796840075';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, hhmm, hhmm12, money, todayStr, cairoISO, searchSelect } from './ui.js?v=1796840075';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -60,6 +61,22 @@ export async function hoursPage(params) {
     return out;
   };
 
+  // why a coach has nothing open today: never set any hours, not working this weekday, or fully booked
+  const shiftsAny = (cid) => (sh.data || []).filter((s) => s.coach_id === cid);
+  const dayState = (cid) => {
+    if (!shiftsAny(cid).length) return 'none';
+    if (!shiftsOn(cid).length) return 'notday';
+    return freeSlots(cid).length ? 'free' : 'full';
+  };
+  const whyNone = (cid) => {
+    const base = dayState(cid) === 'none'
+      ? 'No working hours set at all for this coach.'
+      : 'Has hours on other days, but nothing set for this day.';
+    const n = sessOf(cid).length;
+    return n ? `${base} ${n} session${n > 1 ? 's' : ''} already on this day.` : base;
+  };
+  const setHours = (cid) => shiftModal(cid, courts.data || [], () => refresh(), dowOf(day));
+
   const node = document.createElement('div');
   const mq = window.matchMedia('(max-width: 700px)');
   let sel = mq.matches && coaches[0] ? coaches[0].id : null;
@@ -69,22 +86,28 @@ export async function hoursPage(params) {
     const shown = sel ? coaches.filter((c) => c.id === sel) : coaches;
     const hours = [];
     let lo = 24; let hi = 0;
-    coaches.forEach((c) => shiftsOn(c.id).forEach((s) => {
+    shown.forEach((c) => shiftsOn(c.id).forEach((s) => {
       lo = Math.min(lo, Number(s.starts.slice(0, 2)));
       hi = Math.max(hi, Number(s.ends.slice(0, 2)) + (s.ends.slice(3, 5) === '00' ? 0 : 1));
     }));
-    coaches.forEach((c) => sessOf(c.id).forEach((s) => {
+    shown.forEach((c) => sessOf(c.id).forEach((s) => {
       lo = Math.min(lo, Number(hhmm(s.starts_at).slice(0, 2)));
       hi = Math.max(hi, endHour(s.ends_at));
     }));
-    if (!coaches.length || lo >= hi) { lo = 8; hi = 22; }
+    const anyTime = lo < hi;
+    if (!anyTime) { lo = 8; hi = 9; }
     for (let h = lo; h < hi; h++) hours.push(h);
 
-    const freeLine = coaches.map((c) => {
-      const f = freeSlots(c.id);
+    const freeLine = shown.map((c) => {
+      const st = dayState(c.id);
+      const f = st === 'free' ? freeSlots(c.id) : [];
+      const why = st === 'free' ? '' : st === 'full' ? 'Every slot inside his hours is already booked.' : whyNone(c.id);
       return `<div class="item" style="padding:8px 0"><div class="body"><b>${esc(c.full_name || c.email)}</b>
-        <span>${f.length ? f.map((t) => `<span class="badge g" style="margin:2px 4px 2px 0">${esc(hhmm12(cairoISO(day, t)))}</span>`).join('') : 'No free slot this day'}</span></div></div>`;
+        <span>${why ? why : f.map((t) => `<span class="badge g" style="margin:2px 4px 2px 0">${esc(hhmm12(cairoISO(day, t)))}</span>`).join('')}</span></div>
+        ${why ? `<button class="btn xs ghost" data-hours="${c.id}">Set hours</button>` : ''}</div>`;
     }).join('');
+
+    const shownMissing = shown.filter((c) => dayState(c.id) === 'none' || dayState(c.id) === 'notday');
 
     node.innerHTML = `
       <div class="card" style="margin-bottom:14px">
@@ -102,11 +125,17 @@ export async function hoursPage(params) {
           </div>
         </div>
       </div>
+      ${shownMissing.length ? `<div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 4px">Working hours are missing</h3>
+        <p class="tiny muted" style="margin:0 0 8px">A coach can only be booked inside his own working hours, and these have none set for ${esc(fmtDayLong(day))}. So the grid shows "no hours" rather than "off", and the free-slots list can only offer what his hours allow.</p>
+        <div class="list">${shownMissing.map((c) => `<div class="item"><div class="body"><b>${esc(c.full_name || c.email)}</b><span>${esc(whyNone(c.id))}</span></div>
+          <button class="btn xs lime" data-hours="${c.id}">${icon('plus', 13)} Set hours</button></div>`).join('')}</div>
+      </div>` : ''}
       <div class="row" id="pick" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
         <button class="btn sm ${sel ? 'ghost' : 'lime'}" data-pick="all">Everyone</button>
         ${coaches.map((c) => `<button class="btn sm ${sel === c.id ? 'lime' : 'ghost'}" data-pick="${c.id}">${esc(c.full_name || c.email)}</button>`).join('')}
       </div>
-      <div class="card tight" style="margin-bottom:14px;overflow:auto">
+      ${anyTime ? `<div class="card tight" style="margin-bottom:14px;overflow:auto">
         <table class="tbl" id="grid" style="min-width:${Math.max(320, 92 + shown.length * 150)}px;border-collapse:separate;border-spacing:0">
           <thead><tr><th style="position:sticky;left:0;background:var(--card);z-index:2;width:74px">Time</th>
             ${shown.map((c) => `<th style="text-align:center;min-width:150px">${esc((c.full_name || c.email || '').split(' ')[0])}</th>`).join('')}</tr></thead>
@@ -115,10 +144,10 @@ export async function hoursPage(params) {
             ${shown.map((c) => cell(c, h)).join('')}
           </tr>`).join('')}</tbody>
         </table>
-      </div>
+      </div>` : `<div class="card" style="margin-bottom:14px"><p class="tiny muted" style="margin:0">Nothing on the calendar for ${esc(fmtDayLong(day))}: no working hours and no sessions.</p></div>`}
       <div class="card"><h3 style="margin:0 0 8px">Free slots ${esc(fmtDayLong(day))}</h3>
-        <p class="tiny muted" style="margin:0 0 8px">Worked out from each coach's own hours, minus the sessions already booked.</p>
-        <div class="list">${freeLine || '<p class="tiny muted" style="margin:0">No coach has hours on this day.</p>'}</div>
+        <p class="tiny muted" style="margin:0 0 8px">Worked out from each coach's own working hours, minus the sessions already booked. If his hours are missing, nothing can be offered as free.</p>
+        <div class="list">${freeLine || '<p class="tiny muted" style="margin:0">No coach is shown for this day.</p>'}</div>
       </div>`;
 
     node.querySelector('#prev').onclick = () => goDay(addDays(day, -1));
@@ -129,6 +158,7 @@ export async function hoursPage(params) {
     node.querySelectorAll('[data-free]').forEach((b) => { b.onclick = () => slotMenu(b.dataset.free, b.dataset.at); });
     node.querySelectorAll('[data-new]').forEach((b) => { b.onclick = () => openNewSession(b.dataset.new, b.dataset.at); });
     node.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { sel = b.dataset.pick === 'all' ? null : b.dataset.pick; draw(); }; });
+    node.querySelectorAll('[data-hours]').forEach((b) => { b.onclick = () => setHours(b.dataset.hours); });
   };
 
   const openNewSession = (coachId, at) => {
@@ -164,7 +194,10 @@ export async function hoursPage(params) {
       }).join('')}</td>`;
     }
     if (over.length) return '<td style="text-align:center;color:var(--dim);font-size:11px">▸</td>';
-    if (!works) return `<td style="text-align:center;padding:4px"><button class="btn xs ghost" data-new="${c.id}" data-at="${pad(h)}:00" title="Add a session" style="width:100%;font-size:11.5px;opacity:.5">off</button></td>`;
+    if (!works) {
+      const hasToday = shiftsOn(c.id).length > 0;
+      return `<td style="text-align:center;padding:4px"><button class="btn xs ghost" data-new="${c.id}" data-at="${pad(h)}:00" title="${hasToday ? 'Outside this coach\'s hours. Tap to add a session.' : 'This coach has no working hours on this day. Tap to add a session and set his hours.'}" style="width:100%;font-size:${hasToday ? '11.5px' : '10.5px'};opacity:.5">${hasToday ? 'off' : 'no hours'}</button></td>`;
+    }
     return `<td style="text-align:center;padding:4px"><button class="btn xs ghost" data-free="${c.id}" data-at="${pad(h)}:00" style="width:100%;font-size:11.5px;opacity:.75">Free</button></td>`;
   };
 
@@ -267,7 +300,7 @@ export async function hoursPage(params) {
     });
     q('#addp').onclick = () => {
       const pl = players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('');
-      openModal({
+      const m = openModal({
         title: 'Book a player here', hint: `${hhmm12(s.starts_at)} · ${(coaches.find((c) => c.id === s.coach_id) || {}).full_name || 'Coach'}`,
         body: `<label class="field"><span>Player</span><select class="inp" id="pp">${pl}</select></label>`,
         actions: [{ label: 'Cancel', cls: 'ghost' }, {
@@ -278,6 +311,7 @@ export async function hoursPage(params) {
           },
         }],
       });
+      searchSelect(m.node.querySelector('#pp'));
     };
     q('#saved').onclick = async () => {
       const patch = { title: q('#ti').value.trim() || s.title, kind: q('#kd').value, court_id: q('#ct').value || null, capacity: Number(q('#cp').value) || s.capacity, notes: q('#nt').value.trim() || null };
@@ -295,7 +329,7 @@ export async function hoursPage(params) {
 
   const bookSheet = (coachId, at) => {
     const c = coaches.find((x) => x.id === coachId) || {};
-    openModal({
+    const m = openModal({
       title: `Book ${hhmm12(cairoISO(day, at))}`,
       hint: `${c.full_name || 'Coach'} · ${fmtDayLong(day)}`,
       body: `<label class="field"><span>Player</span><select class="inp" id="bp">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
@@ -314,6 +348,7 @@ export async function hoursPage(params) {
         },
       }],
     });
+    searchSelect(m.node.querySelector('#bp'));
   };
 
   const onMq = () => {

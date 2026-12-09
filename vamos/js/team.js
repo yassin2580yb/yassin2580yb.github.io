@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796814927';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796814927';
-import { can, canAny, roleOf } from './perms.js?v=1796814927';
+import { sb, state } from './db.js?v=1796840075';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796840075';
+import { can, canAny, roleOf } from './perms.js?v=1796840075';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -311,11 +311,11 @@ export async function schedulePage() {
   return { title: 'Coach schedule', sub: 'Working hours and who is on court', node };
 }
 
-function shiftModal(coachId, courts, done) {
+export function shiftModal(coachId, courts, done, weekday) {
   openModal({
     title: 'Working hours', hint: 'Sessions can only be scheduled inside these hours for this coach.',
     body: `<div class="grid2" style="gap:12px">
-      <label class="field"><span>Day</span><select class="inp" id="wd">${WEEK.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></label>
+      <label class="field"><span>Day</span><select class="inp" id="wd">${WEEK.map((d, i) => `<option value="${i}" ${Number(weekday) === i ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
       <label class="field"><span>Court (optional)</span><select class="inp" id="ct"><option value="">Any court</option>${courts.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
       <label class="field"><span>From</span><input class="inp" id="sf" type="time" value="16:00"></label>
       <label class="field"><span>To</span><input class="inp" id="st" type="time" value="22:00"></label>

@@ -1,11 +1,11 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796814927';
-import { BUILD_ID } from './config.js?v=1796814927';
-import { can, canAny } from './perms.js?v=1796814927';
-import { penaltyModal } from './records.js?v=1796814927';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796814927';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796814927';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796814927';
-import { openPalette } from './palette.js?v=1796814927';
+import { sb, state, setting, loadSettings } from './db.js?v=1796840075';
+import { BUILD_ID } from './config.js?v=1796840075';
+import { can, canAny } from './perms.js?v=1796840075';
+import { penaltyModal } from './records.js?v=1796840075';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796840075';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796840075';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts, searchSelect, searchRows } from './ui.js?v=1796840075';
+import { openPalette } from './palette.js?v=1796840075';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -202,7 +202,7 @@ export function sessionModal(s, { coaches, courts, day, time, coachId }) {
   const d = s ? dayKey(s.starts_at) : (day || todayStr());
   const t = s ? hhmm(s.starts_at) : (time || '19:00');
   const dur = s ? Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 60000) : 90;
-  openModal({
+  const m = openModal({
     title: s ? 'Edit session' : 'New session', hint: s ? 'Changing the time or coach notifies everyone booked.' : 'Add one session, or repeat it weekly.',
     body: `
       <div class="grid2" style="gap:12px">
@@ -218,7 +218,9 @@ export function sessionModal(s, { coaches, courts, day, time, coachId }) {
         <label class="field"><span>Who sees it</span><select class="inp" id="vi"><option value="private" ${s?.visibility === 'public' ? '' : 'selected'}>Invited players only</option><option value="public" ${s?.visibility === 'public' ? 'selected' : ''}>Public free slot (anyone can book)</option></select></label>
         ${s ? '' : `<label class="field"><span>Repeat weekly</span><select class="inp" id="wk">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n === 1 ? 'Once only' : n + ' weeks'}</option>`).join('')}</select></label>`}
       </div>
-      <label class="field"><span>Notes (internal)</span><input class="inp" id="no" value="${esc(s?.notes || '')}"></label>`,
+      <label class="field"><span>Notes (internal)</span><input class="inp" id="no" value="${esc(s?.notes || '')}"></label>
+      ${s ? '' : `<div class="field" style="margin-top:12px"><span>Players</span>
+        <div id="plp" class="tiny muted" style="padding:4px 0">Loading players…</div></div>`}`,
     actions: [{ label: 'Cancel', cls: 'ghost' }, {
       label: s ? 'Save' : 'Create', cls: 'lime', onClick: async (node) => {
         const v = (id) => node.querySelector('#' + id).value;
@@ -240,8 +242,8 @@ export function sessionModal(s, { coaches, courts, day, time, coachId }) {
             starts_at: new Date(new Date(starts).getTime() + i * 7 * 864e5).toISOString(),
             ends_at: new Date(new Date(ends).getTime() + i * 7 * 864e5).toISOString(),
           }));
-          let { error } = await sb.from('sessions').insert(rows);
-          if (error && /working hours/i.test(error.message) && base.coach_id) {
+          let res = await sb.from('sessions').insert(rows).select('id');
+          if (res.error && /working hours/i.test(res.error.message) && base.coach_id) {
             const nm = (coaches.find((c) => c.id === base.coach_id) || {}).full_name || 'This coach';
             const from = hhmm(starts); const to = hhmm(ends);
             const add = await confirmBox(`${nm} has no hours then`, `Add ${from} to ${to} on that day to his working hours, then create the session?`, 'Add hours and create', 'lime');
@@ -249,16 +251,53 @@ export function sessionModal(s, { coaches, courts, day, time, coachId }) {
               const wd = new Date(dayKey(starts) + 'T12:00:00Z').getUTCDay();
               const sh = await sb.from('coach_shifts').insert({ coach_id: base.coach_id, weekday: wd, starts: from + ':00', ends: to + ':00', created_by: uid() });
               if (sh.error) { toast(sh.error.message, 'bad'); return false; }
-              ({ error } = await sb.from('sessions').insert(rows));
+              res = await sb.from('sessions').insert(rows).select('id');
             }
           }
-          if (error) { toast(error.message, 'bad'); return false; }
-          toast(weeks > 1 ? `${weeks} sessions created` : 'Session created', 'good');
+          if (res.error) { toast(res.error.message, 'bad'); return false; }
+          const picked = [...node.querySelectorAll('[data-pl]:checked')].map((i) => i.value);
+          let booked = 0; const failed = [];
+          for (const row of (res.data || [])) {
+            for (const pid of picked) {
+              const r = await sb.rpc('staff_book_player', { p_session: row.id, p_player: pid });
+              if (r.error) failed.push(r.error.message); else booked++;
+            }
+          }
+          const made = weeks > 1 ? `${weeks} sessions created` : 'Session created';
+          if (failed.length) toast(`${made} · ${booked} booked, ${failed.length} not: ${failed[0]}`, 'bad');
+          else toast(`${made}${booked ? ` · ${booked} player${booked > 1 ? 's' : ''} booked` : ''}`, 'good');
         }
         refresh();
       },
     }],
   });
+
+  // players can be picked right here on a new session, instead of creating it and going back in
+  if (!s) {
+    (async () => {
+      const { data: pls } = await sb.from('profiles').select('id,full_name,email').eq('role', 'player').eq('status', 'active').order('full_name');
+      const box = m.node.querySelector('#plp');
+      if (!box) return;
+      box.classList.remove('tiny', 'muted');
+      if (!(pls || []).length) { box.innerHTML = '<p class="tiny muted" style="margin:0">No active players yet.</p>'; return; }
+      box.innerHTML = `<input class="inp" type="search" id="plq" placeholder="Search by name" autocomplete="off" style="margin-bottom:6px"><div class="snote tiny muted" style="margin-bottom:4px"></div><div style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 8px">
+        ${pls.map((p) => `<label class="row" style="gap:8px;padding:5px 0;align-items:center;cursor:pointer"><input type="checkbox" data-pl value="${p.id}" style="width:16px;height:16px;flex:none"><span style="font-size:13.5px">${esc(p.full_name || p.email)}</span></label>`).join('')}
+      </div><p class="tiny muted" id="plnote" style="margin:6px 0 0">Nobody picked yet. You can also add players later from the session.</p>`;
+      const note = () => {
+        const n = m.node.querySelectorAll('[data-pl]:checked').length;
+        const wks = Number((m.node.querySelector('#wk') || {}).value || 1);
+        const el = m.node.querySelector('#plnote');
+        if (!el) return;
+        el.textContent = n
+          ? `${n} player${n > 1 ? 's' : ''} will be booked${wks > 1 ? ` into all ${wks} weeks` : ''}.`
+          : 'Nobody picked yet. You can also add players later from the session.';
+      };
+      box.querySelectorAll('[data-pl]').forEach((i) => { i.onchange = note; });
+      searchRows(box.querySelector('#plq'), [...box.querySelectorAll('label.row')]);
+      const wk = m.node.querySelector('#wk');
+      if (wk) wk.onchange = note;
+    })();
+  }
 }
 
 async function inviteModal(s) {
@@ -268,10 +307,10 @@ async function inviteModal(s) {
   ]);
   const has = new Set((invs || []).map((i) => i.player_id));
   const players = profs.rows.filter((p) => p.role === 'player' && p.status === 'active');
-  openModal({
+  const m = openModal({
     title: 'Invite players',
     hint: `${esc(s.title)} · ${fmtDayLong(s.starts_at)} · ${fmtTime(s.starts_at)}. Invited players see it in their app and can confirm; nobody else can see or book it.`,
-    body: players.length ? `<div class="list">${players.map((p) => `
+    body: players.length ? `<div class="field" style="margin-bottom:8px"><input class="inp" type="search" id="pq" placeholder="Search by name" autocomplete="off"><div class="snote tiny muted" style="margin-top:4px"></div></div><div class="list">${players.map((p) => `
       <label class="item" style="cursor:pointer"><div class="body"><b>${esc(p.full_name || p.email || 'Player')}</b><span>${esc(p.level || 'No level set')}</span></div>
       <input type="checkbox" data-p="${p.id}" ${has.has(p.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:#58a8c8"></label>`).join('')}</div>`
       : '<div class="empty"><b>No active players</b></div>',
@@ -289,6 +328,7 @@ async function inviteModal(s) {
       },
     }],
   });
+  searchRows(m.node.querySelector('#pq'), [...m.node.querySelectorAll('.item')]);
 }
 
 async function sessionPlayers(sessionId, s) {
@@ -706,7 +746,7 @@ export async function paymentsPage() {
   node.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => act(b.dataset.r, 'rejected'); });
   node.querySelector('#manual').onclick = () => {
     const players = profs.rows.filter((p) => p.role === 'player');
-    openModal({
+    const m = openModal({
       title: 'Record a payment', hint: 'Cash or bank transfer already received. This confirms immediately.',
       body: `<label class="field"><span>Player</span><select class="inp" id="pl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
         <div class="grid2" style="gap:12px"><label class="field"><span>Amount (EGP)</span><input class="inp" id="am" type="number" min="1" step="50" value=""></label>
@@ -724,10 +764,11 @@ export async function paymentsPage() {
         },
       }],
     });
+    searchSelect(m.node.querySelector('#pl'));
   };
   node.querySelector('#debt').onclick = () => {
     const players = profs.rows.filter((p) => p.role === 'player');
-    openModal({
+    const m = openModal({
       title: 'Session he owes', hint: 'A session a player took and has not paid for. It adds to what he owes. It is not a payment.',
       body: `<label class="field"><span>Player</span><select class="inp" id="dpl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
         <div class="grid2" style="gap:12px"><label class="field"><span>Amount (EGP)</span><input class="inp" id="dam" type="number" min="1" step="50"></label>
@@ -747,6 +788,7 @@ export async function paymentsPage() {
         },
       }],
     });
+    searchSelect(m.node.querySelector('#dpl'));
   };
   node.querySelectorAll('[data-undebt]').forEach((b) => {
     b.onclick = async () => {
@@ -843,6 +885,7 @@ export async function evalsPage() {
     if (error) return toast(error.message, 'bad');
     toast('Evaluation saved, player notified', 'good'); refresh();
   };
+  searchSelect(node.querySelector('#pl'));
   return { title: 'Evaluations', sub: 'Score every shot, set the next focus', node };
 }
 

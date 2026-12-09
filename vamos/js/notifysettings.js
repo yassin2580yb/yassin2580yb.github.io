@@ -1,9 +1,9 @@
 /* Notification settings: what players get, when it goes out, and the words in it.
    The rows here are read by private.notify() and public.run_reminders(), so saving a
    change changes what the app actually sends. Defaults are today's behaviour. */
-import { sb, state } from './db.js?v=1796814927';
-import { can } from './perms.js?v=1796814927';
-import { esc, icon, toast, openModal } from './ui.js?v=1796814927';
+import { sb, state } from './db.js?v=1796840075';
+import { can } from './perms.js?v=1796840075';
+import { esc, icon, toast, openModal, searchSelect } from './ui.js?v=1796840075';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -139,7 +139,7 @@ export async function notifySettingsPage() {
       title: 'Send to one player',
       hint: 'It lands in their notifications, and pushes to their phone if they turned notifications on.',
       body: `
-        <label class="field"><span>Player</span><select class="inp" id="sd-p">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email || p.phone || 'Player')}</option>`).join('')}</select></label>
+        <label class="field"><span>Player</span><select class="inp" id="sd-p">${players.map((p) => `<option value="${p.id}" data-q="${esc((p.full_name || '') + ' ' + (p.email || '') + ' ' + (p.phone || ''))}">${esc(p.full_name || p.email || p.phone || 'Player')}</option>`).join('')}</select></label>
         <label class="field"><span>Start from a template</span><select class="inp" id="sd-tpl">
           <option value="">Nothing, I will write it</option>
           ${rows.map((r) => `<option value="${esc(r.type)}">${esc(r.label)}</option>`).join('')}</select></label>
@@ -182,6 +182,7 @@ export async function notifySettingsPage() {
       ],
     });
     const pSel = m.node.querySelector('#sd-p');
+    searchSelect(pSel, { placeholder: 'Search by name or phone' });
     const tSel = m.node.querySelector('#sd-tpl');
     const toLine = m.node.querySelector('#sd-to');
     const who = () => {

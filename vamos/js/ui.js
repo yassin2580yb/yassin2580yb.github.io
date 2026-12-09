@@ -148,3 +148,49 @@ export function applyTheme(light) {
   window.dispatchEvent(new CustomEvent('vamos-theme', { detail: { light } }));
 }
 export function toggleTheme() { applyTheme(!themeOn()); return themeOn(); }
+
+/* Search over a player picker. nameKey folds case and accents so "sheh" finds "Shehata". */
+export const nameKey = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+
+/* Turn a <select> of players into a search box plus a tap list. The select keeps the chosen
+   value, so the form code that reads it does not change. */
+export function searchSelect(sel, { placeholder = 'Search by name', empty = 'Nobody matches that name.' } = {}) {
+  if (!sel || sel.dataset.srch) return sel;
+  const opts = [...sel.options].filter((o) => o.value);
+  if (opts.length < 2) return sel;
+  sel.dataset.srch = '1';
+  const box = document.createElement('div');
+  box.innerHTML = `<input class="inp" type="search" placeholder="${esc(placeholder)}" autocomplete="off" style="margin-bottom:6px">
+    <div class="slist" style="max-height:190px;overflow:auto"></div>`;
+  sel.style.display = 'none';
+  sel.parentNode.insertBefore(box, sel.nextSibling);
+  const input = box.querySelector('input');
+  const list = box.querySelector('.slist');
+  const paint = () => {
+    const q = nameKey(input.value);
+    const hit = opts.filter((o) => !q || nameKey(o.textContent + ' ' + (o.dataset.q || '')).includes(q));
+    list.innerHTML = hit.length
+      ? hit.map((o) => `<button type="button" class="btn sm ${o.value === sel.value ? 'lime' : 'ghost'}" data-v="${o.value}" style="width:100%;justify-content:flex-start;margin-bottom:4px;text-align:left">${esc(o.textContent)}</button>`).join('')
+      : `<p class="tiny muted" style="margin:0">${esc(empty)}</p>`;
+    list.querySelectorAll('[data-v]').forEach((b) => {
+      b.onclick = () => { sel.value = b.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); paint(); };
+    });
+  };
+  input.oninput = paint;
+  paint();
+  return sel;
+}
+
+/* Same search box, over a list of rows (checkbox pickers). */
+export function searchRows(input, rows, empty = 'Nobody matches that name.') {
+  if (!input) return;
+  const paint = () => {
+    const q = nameKey(input.value);
+    let n = 0;
+    rows.forEach((r) => { const hit = !q || nameKey(r.textContent).includes(q); r.style.display = hit ? '' : 'none'; if (hit) n++; });
+    const note = input.parentNode.querySelector('.snote');
+    if (note) note.textContent = n ? '' : empty;
+  };
+  input.oninput = paint;
+  paint();
+}
