@@ -1,6 +1,6 @@
-import { esc, icon } from './ui.js?v=1796809702';
-import { can, isStaffRole } from './perms.js?v=1796809702';
-import { NAV_DEF } from './nav.js?v=1796809702';
+import { esc, icon } from './ui.js?v=1796809958';
+import { can, isStaffRole } from './perms.js?v=1796809958';
+import { NAV_DEF } from './nav.js?v=1796809958';
 
 /* The page list comes from nav.js, so a page added there is searchable by its own name at once.
    WORDS only adds the words people actually type for each page, in English and Egyptian Arabic. */
@@ -47,9 +47,19 @@ const titleize = (h) => {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : h;
 };
 
+/* The ids the old hand-written list used, kept so the "Start here" rows and the
+   "where you usually go" ranking still line up now that pages come from nav.js. */
+const PAGE_IDS = {
+  '/staff/attendance': 'requests',
+  '/staff/hours': 'hours',
+  '/staff/players': 'players',
+  '/staff/player-packages': 'pkgpay',
+  '/staff/waiting': 'waiting',
+};
+
 const CAT = [
   ...NAV_DEF.map(([hash, label, icon, perm]) => ({
-    id: hash, title: label, where: label, hash, icon, perm,
+    id: PAGE_IDS[hash] || hash, title: label, where: label, hash, icon, perm,
     keys: [label].concat(WORDS[hash] || []),
   })),
   ...ACTIONS,
@@ -141,26 +151,26 @@ export function openPalette(prefill = '') {
   open = true;
   overlay = document.createElement('div');
   overlay.id = 'vamos-palette';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:min(12vh,110px) 14px 14px;background:rgba(4,10,14,.62);backdrop-filter:blur(6px)';
+  overlay.className = 'pal';
   overlay.innerHTML = `
-    <div style="width:min(620px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)">
-      <div class="row" style="gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center">
-        <span style="color:var(--accent);display:flex">${icon('spark', 19)}</span>
-        <input id="pal-in" autocomplete="off" spellcheck="false" placeholder="What do you want to do? اكتب بالعربي أو بالإنجليزي"
-          style="flex:1;border:0;background:transparent;outline:none;font-size:16px;padding:4px 0;color:inherit">
-        <span class="tiny muted" style="white-space:nowrap">Esc</span>
+    <div class="sheet" role="dialog" aria-label="Search the admin">
+      <div class="ph">
+        <span class="pi" style="color:var(--accent);display:flex;flex:none">${icon('search', 19)}</span>
+        <input id="pal-in" autocomplete="off" spellcheck="false" aria-label="Search the admin" placeholder="Search — Arabic or English">
+        <button type="button" class="esc" id="pal-x" aria-label="Close">${icon('x', 15)}</button>
       </div>
-      <div id="pal-list" style="max-height:min(58vh,440px);overflow:auto;padding:6px"></div>
-      <div class="tiny muted" style="padding:8px 16px 12px;border-top:1px solid var(--line)">↑ ↓ to move, Enter to open</div>
+      <div class="plist" id="pal-list"></div>
+      <div class="pf">↑ ↓ to move · Enter to open</div>
     </div>`;
   document.body.appendChild(overlay);
+  overlay.querySelector('#pal-x').onclick = () => close(null);
   const input = overlay.querySelector('#pal-in');
   const list = overlay.querySelector('#pal-list');
   let rows = [];
   let idx = 0;
 
   const mark = () => {
-    list.querySelectorAll('[data-i]').forEach((b) => { b.style.background = Number(b.dataset.i) === idx ? 'rgba(94,169,200,.16)' : 'transparent'; });
+    list.querySelectorAll('[data-i]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.i) === idx); });
   };
 
   const paint = () => {
@@ -183,12 +193,11 @@ export function openPalette(prefill = '') {
     rows = out;
     idx = 0;
     list.innerHTML = `
-      ${note ? `<div class="tiny muted" style="padding:8px 10px 6px">${esc(note)}</div>` : ''}
-      ${rows.length ? rows.map((e, i) => `<button data-i="${i}" style="display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:10px 12px;border:0;border-radius:12px;background:${i === idx ? 'rgba(94,169,200,.16)' : 'transparent'};color:inherit;cursor:pointer">
-          <span style="color:var(--accent);display:flex">${icon(e.icon || 'right', 17)}</span>
-          <span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">${esc(e.title)}</b>
-            <span class="tiny muted">${esc(e.where)}</span></span>
-          <span class="tiny muted">↵</span></button>`).join('') : `<div class="empty" style="padding:18px"><b>Nothing found</b>Try "سيشن", "دفع", "waiting list" or "working hours".</div>`}`;
+      ${note ? `<div class="plab">${esc(note)}</div>` : ''}
+      ${rows.length ? rows.map((e, i) => `<button type="button" data-i="${i}" class="prow${i === idx ? ' on' : ''}">
+          <span class="pi">${icon(e.icon || 'right', 17)}</span>
+          <span style="flex:1;min-width:0"><b>${esc(e.title)}</b>${e.where && e.where !== e.title ? `<span class="s">${esc(e.where)}</span>` : ''}</span>
+          <span class="ret">↵</span></button>`).join('') : `<div class="empty" style="padding:18px"><b>Nothing found</b>Try "سيشن", "دفع", "waiting list" or "working hours".</div>`}`;
     list.querySelectorAll('[data-i]').forEach((b) => {
       b.onclick = () => close(rows[Number(b.dataset.i)]);
       b.onmouseenter = () => { idx = Number(b.dataset.i); mark(); };

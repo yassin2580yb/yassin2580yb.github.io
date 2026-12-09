@@ -1,11 +1,11 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796809702';
-import { BUILD_ID } from './config.js?v=1796809702';
-import { can, canAny } from './perms.js?v=1796809702';
-import { penaltyModal } from './records.js?v=1796809702';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796809702';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796809702';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796809702';
-import { openPalette } from './palette.js?v=1796809702';
+import { sb, state, setting, loadSettings } from './db.js?v=1796809958';
+import { BUILD_ID } from './config.js?v=1796809958';
+import { can, canAny } from './perms.js?v=1796809958';
+import { penaltyModal } from './records.js?v=1796809958';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796809958';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796809958';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796809958';
+import { openPalette } from './palette.js?v=1796809958';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -90,11 +90,9 @@ export async function dash() {
   const attCard = waitAtt.length ? `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.45)"><div class="between" style="margin-bottom:10px"><h3 style="margin:0;color:#ffb3b3">Waiting for attendance (${waitAtt.length})</h3><span class="tiny muted">${NOREC}</span></div><div class="list">${waitAtt.slice(0, 8).map((x) => `<div class="item"><div class="body"><b>${esc(x.s.title)}</b><span>${esc(fmtDay(x.s.starts_at))} · ${esc(fmtTime(x.s.starts_at))} · ${x.n} player${x.n === 1 ? '' : 's'} not marked${x.s.coach_id ? ' · ' + esc(nameOf(profs.map, x.s.coach_id)) : ''}</span></div><a class="btn xs ghost" href="#/staff/session/${x.s.id}">Mark now</a></div>`).join('')}</div></div>` : '';
   const node = document.createElement('div');
   node.innerHTML = `
-    <button class="card tight" id="dashfind" style="display:flex;width:100%;gap:12px;align-items:center;text-align:left;margin-bottom:16px;cursor:pointer">
-      <span style="color:var(--accent);display:flex;flex:none">${icon('spark', 19)}</span>
-      <span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">Find anything in the admin</b>
-        <span class="tiny muted">Say what you want to do and it takes you there. Arabic or English.</span></span>
-      <span class="btn xs ghost" style="flex:none">Search</span>
+    <button class="inp" id="dashfind" type="button" aria-label="Search the admin" style="display:flex;width:100%;align-items:center;gap:11px;text-align:left;margin-bottom:16px;cursor:text;padding:14px 15px;font-size:15px">
+      <span style="color:var(--accent);display:flex;flex:none">${icon('search', 18)}</span>
+      <span style="flex:1;min-width:0;color:var(--dim)">Search the admin — Arabic or English</span>
     </button>
     ${notifyCardHTML()}
     <div class="grid4">

@@ -678,3 +678,24 @@ html[data-theme="light"] select.inp option,html[data-theme="light"] select.inp o
   .btn.xs{white-space:nowrap}
 }
 @media(max-width:400px){.grid4{grid-template-columns:1fr 1fr}.stat .v{font-size:26px}}
+
+/* Admin search: one field on the dashboard, one sheet over the page. */
+.pal{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:min(10vh,88px) 14px 14px;background:rgba(0,0,0,.66);backdrop-filter:blur(6px);animation:fade .18s}
+.pal .sheet{position:relative;width:min(620px,100%);background:#0e131a;border:1px solid var(--line2);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:pop .24s cubic-bezier(.2,.7,.2,1)}
+.pal .ph{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pal .ph input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;color:var(--txt);padding:5px 0;font-family:var(--sans)}
+.pal .ph input::placeholder{color:var(--dim2)}
+.pal .ph .esc{flex:none;font-family:var(--sans);font-size:11px;color:var(--dim2);background:transparent;border:1px solid var(--line);border-radius:7px;padding:3px 7px;cursor:pointer}
+.pal .plist{max-height:min(56vh,420px);overflow:auto;padding:8px}
+.pal .plab{padding:8px 10px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2);font-weight:600}
+.pal .prow{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:11px 12px;border:1px solid transparent;border-radius:14px;background:transparent;color:inherit;cursor:pointer;font-family:var(--sans)}
+.pal .prow .pi{color:var(--accent);display:flex;flex:none}
+.pal .prow b{display:block;font-size:14.5px;font-weight:600}
+.pal .prow .s{display:block;font-size:12px;color:var(--dim);margin-top:1px}
+.pal .prow .ret{margin-left:auto;color:var(--dim2);font-size:12px}
+.pal .prow.on{background:var(--accent-soft);border-color:var(--accent-line)}
+.pal .pf{padding:9px 16px calc(11px + var(--safe-b));border-top:1px solid var(--line);font-size:11.5px;color:var(--dim2)}
+.pal .empty{margin:6px}
+@media(max-width:520px){.pal{padding:calc(10px + var(--safe-t)) 10px 10px}.pal .sheet{border-radius:20px}}
+#dashfind:hover{border-color:var(--accent-line);background:rgba(255,255,255,.06)}
+#dashfind:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}

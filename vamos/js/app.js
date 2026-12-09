@@ -1,22 +1,22 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796809702';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796809702';
-import * as P from './player.js?v=1796809702';
-import * as S from './staff.js?v=1796809702';
-import { landing } from './landing.js?v=1796809702';
-import { login, signup, pending } from './auth.js?v=1796809702';
-import { welcome } from './onboard.js?v=1796809702';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796809702';
-import { detect, foreground } from './push.js?v=1796809702';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796809702';
-import * as T from './team.js?v=1796809702';
-import * as C from './coach.js?v=1796809702';
-import { playerDetail } from './records.js?v=1796809702';
-import { setPasswordPage } from './auth.js?v=1796809702';
-import { hoursPage } from './hours.js?v=1796809702';
-import { waitingPage } from './waiting.js?v=1796809702';
-import { openPalette, wirePalette } from './palette.js?v=1796809702';
-import { NAV_DEF } from './nav.js?v=1796809702';
-import { optionsPage } from './options.js?v=1796809702';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796809958';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796809958';
+import * as P from './player.js?v=1796809958';
+import * as S from './staff.js?v=1796809958';
+import { landing } from './landing.js?v=1796809958';
+import { login, signup, pending } from './auth.js?v=1796809958';
+import { welcome } from './onboard.js?v=1796809958';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796809958';
+import { detect, foreground } from './push.js?v=1796809958';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796809958';
+import * as T from './team.js?v=1796809958';
+import * as C from './coach.js?v=1796809958';
+import { playerDetail } from './records.js?v=1796809958';
+import { setPasswordPage } from './auth.js?v=1796809958';
+import { hoursPage } from './hours.js?v=1796809958';
+import { waitingPage } from './waiting.js?v=1796809958';
+import { openPalette, wirePalette } from './palette.js?v=1796809958';
+import { NAV_DEF } from './nav.js?v=1796809958';
+import { optionsPage } from './options.js?v=1796809958';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -193,7 +193,7 @@ function mountShell(app, { title, sub, node }, path) {
       <div class="topbar">
         <div class="tb-l" id="tbl"><div style="min-width:0"><h1>${esc(title || '')}</h1><div class="sub">${sub ? esc(sub) : '&nbsp;'}</div></div></div>
         <div class="row" style="gap:8px">
-          ${isStaffRole() ? `<button class="iconbtn" id="pal" aria-label="Search the app" title="Search (⌘K)">${icon('spark', 18)}</button>` : ''}
+          ${isStaffRole() ? `<button class="iconbtn" id="pal" aria-label="Search the admin" title="Search (⌘K)">${icon('search', 18)}</button>` : ''}
           <button class="iconbtn" id="theme" aria-label="Light or dark" title="Light or dark">${icon(themeOn() ? 'moon' : 'sun', 18)}</button>
           <button class="iconbtn bell" id="bell" aria-label="Notifications">${icon('bell', 19)}<span class="dot hidden" data-dot></span></button>
         </div>
