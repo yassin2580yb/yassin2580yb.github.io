@@ -1,36 +1,58 @@
-import { esc, icon } from './ui.js?v=1796798055';
-import { can, isStaffRole } from './perms.js?v=1796798055';
+import { esc, icon } from './ui.js?v=1796809702';
+import { can, isStaffRole } from './perms.js?v=1796809702';
+import { NAV_DEF } from './nav.js?v=1796809702';
 
-/* ---- words people actually type, in English and Egyptian Arabic ---- */
-const CAT = [
-  { id: 'dash', title: 'Dashboard', where: 'Home', hash: '#/staff', icon: 'grid', keys: ['dashboard', 'home', 'start', 'overview', 'الرئيسية', 'الرئيسيه', 'لوحة', 'البداية'] },
-  { id: 'sessions', title: 'Sessions', where: 'Sessions', hash: '#/staff/sessions', icon: 'calendar', perm: 'sessions.view', keys: ['sessions', 'session', 'classes', 'calendar', 'سيشن', 'سيشنات', 'حصص', 'الحصص', 'مواعيد'] },
+/* The page list comes from nav.js, so a page added there is searchable by its own name at once.
+   WORDS only adds the words people actually type for each page, in English and Egyptian Arabic. */
+const WORDS = {
+  '/staff': ['dashboard', 'home', 'start', 'overview', 'الرئيسية', 'الرئيسيه', 'لوحة', 'البداية'],
+  '/staff/sessions': ['sessions', 'session', 'classes', 'calendar', 'سيشن', 'سيشنات', 'حصص', 'الحصص', 'مواعيد'],
+  '/staff/bookings': ['bookings', 'booking', 'booked', 'حجوزات', 'حجز', 'محجوز'],
+  '/staff/attendance': ['requests', 'request', 'approve', 'approvals', 'confirmations', 'pending', 'اعتماد الطلبات', 'طلبات اللاعبين', 'طلبات', 'طلب', 'اعتماد', 'موافقة', 'موافقات', 'وافق', 'اقبل', 'تاكيدات', 'معلقة'],
+  '/staff/player-attendance': ['attendance', 'who came', 'no show', 'حضور', 'غياب', 'حضر'],
+  '/staff/review': ['review', 'fines', 'penalty', 'مراجعة', 'مراجعه', 'غرامة', 'غرامات', 'خصم'],
+  '/staff/hours': ['working hours', 'hours', 'schedule', 'grid', 'free slots', 'availability', 'free', 'available', 'متاح', 'الفاضي', 'ساعات العمل', 'مواعيد العمل', 'الجدول', 'فاضي', 'فري', 'سلوت', 'مواعيد الكوتش', 'شغل'],
+  '/staff/players': ['players', 'player', 'clients', 'members', 'لاعبين', 'لاعب', 'عملاء', 'عميل', 'اللاعبين'],
+  '/staff/waiting': ['waiting list', 'waiting', 'queue', 'registration', 'قايمة الانتظار', 'قائمة الانتظار', 'انتظار', 'ليستة الانتظار', 'تسجيل', 'ريجيستريشن'],
+  '/staff/options': ['request option', 'new option', 'idea', 'suggestion', 'wishlist', 'طلب جديد', 'عايز اضيف', 'فكرة', 'اقتراح', 'ناقص'],
+  '/staff/payments': ['payments', 'payment', 'money', 'cash', 'instapay', 'مدفوعات', 'دفع', 'فلوس', 'تحصيل', 'كاش', 'انستاباي'],
+  '/staff/player-packages': ['players and payments', 'packages', 'subscriptions', 'who paid', 'باكدج', 'باكدجات', 'اشتراكات', 'مين دفع', 'فلوس اللاعبين', 'باقات'],
+  '/staff/profit': ['profit', 'net', 'revenue', 'ارباح', 'ربح', 'مكسب', 'صافي'],
+  '/staff/coach-sessions': ['coach sessions', 'sessions per coach', 'سيشنات الكوتش', 'عدد سيشنات'],
+  '/staff/payroll': ['payroll', 'salaries', 'coach pay', 'مرتبات', 'رواتب', 'حساب الكوتش'],
+  '/staff/evaluations': ['evaluations', 'evaluation', 'assessment', 'تقييم', 'تقييمات'],
+  '/staff/schedule': ['coach schedule', 'days off', 'blocked days', 'جدل الكوتش', 'جدول الكوتش', 'اجازات', 'اجازة', 'يوم راحة'],
+  '/staff/team': ['team', 'staff', 'coaches', 'permissions', 'فريق', 'كوتشات', 'صلاحيات', 'الموظفين'],
+  '/staff/packages': ['packages', 'prices', 'plans', 'باكدجات', 'اسعار', 'باقات', 'بلايين'],
+  '/staff/courts': ['courts', 'court', 'ملاعب', 'ملعب'],
+  '/staff/announcements': ['announcements', 'announcement', 'broadcast', 'اعلان', 'اعلانات', 'اشعار'],
+  '/staff/audit': ['activity log', 'audit', 'history', 'سجل', 'لوج', 'التغييرات', 'تاريخ'],
+  '/staff/settings': ['settings', 'prices', 'configuration', 'اعدادات', 'ضبط', 'اسعار'],
+  '/staff/profile': ['my profile', 'my account', 'بروفايل', 'حسابي'],
+};
+
+/* Things you do inside a page rather than pages of their own. */
+const ACTIONS = [
   { id: 'newsession', title: 'Create a session', where: 'Sessions › New session', hash: '#/staff/sessions', icon: 'plus', perm: 'sessions.manage', click: '#new', keys: ['new session', 'create session', 'add session', 'سيشن جديد', 'ضيف سيشن', 'اعمل سيشن'] },
-  { id: 'bookings', title: 'Bookings', where: 'Bookings', hash: '#/staff/bookings', icon: 'list', perm: 'bookings.view', keys: ['bookings', 'booking', 'booked', 'حجوزات', 'حجز', 'محجوز'] },
-  { id: 'requests', title: 'Requests', where: 'Requests', hash: '#/staff/attendance', icon: 'check', perm: 'bookings.manage', keys: ['requests', 'request', 'approve', 'approvals', 'confirmations', 'pending', 'approve requests', 'اعتماد الطلبات', 'طلبات اللاعبين', 'طلبات', 'طلب', 'اعتماد', 'موافقة', 'موافقات', 'وافق', 'اقبل', 'تاكيدات', 'معلقة'] },
-  { id: 'players', title: 'Players', where: 'Players', hash: '#/staff/players', icon: 'users', perm: 'players.view', keys: ['players', 'player', 'clients', 'members', 'add player', 'new player', 'add a player', 'ضيف لاعب', 'اضف لاعب', 'لاعب جديد', 'لاعبين', 'لاعب', 'عملاء', 'عميل', 'اللاعبين'] },
+  { id: 'bookplayer', title: 'Book a player into a session', where: 'Working hours › tap a slot › Book a player', hash: '#/staff/hours', icon: 'plus', perm: 'bookings.manage', keys: ['book a player', 'book player', 'add player to a session', 'احجز لاعب', 'ضيف لاعب في سيشن'] },
   { id: 'findplayer', title: 'Find a player', where: 'Players › search', hash: '#/staff/players', icon: 'users', perm: 'players.view', focus: '#q', keys: ['find player', 'search player', 'look up a player', 'دور على لاعب', 'ابحث عن لاعب', 'هات لاعب', 'لاعب اسمه'] },
-  { id: 'payments', title: 'Payments', where: 'Payments', hash: '#/staff/payments', icon: 'money', perm: 'payments.view', keys: ['payments', 'payment', 'money', 'cash', 'instapay', 'مدفوعات', 'دفع', 'فلوس', 'تحصيل', 'كاش', 'انستاباي'] },
   { id: 'recpay', title: 'Record a payment', where: 'Payments › Record cash payment', hash: '#/staff/payments', icon: 'plus', perm: 'payments.manage', click: '#manual', keys: ['record payment', 'record a payment', 'take payment', 'add payment', 'سجل دفعة', 'سجل دفعه', 'ضيف دفعة', 'دفع كاش', 'اخد فلوس', 'قبض'] },
-  { id: 'pkgpay', title: 'Players & payments', where: 'Players & payments', hash: '#/staff/player-packages', icon: 'card', perm: 'payments.view', keys: ['players and payments', 'packages', 'subscriptions', 'who paid', 'باكدج', 'باكدجات', 'اشتراكات', 'مين دفع', 'فلوس اللاعبين', 'باقات'] },
-  { id: 'profit', title: 'Profit', where: 'Profit', hash: '#/staff/profit', icon: 'chart', perm: 'payments.view', keys: ['profit', 'net', 'revenue', 'ارباح', 'ربح', 'مكسب', 'صافي'] },
-  { id: 'coachses', title: 'Sessions per coach', where: 'Coach sessions', hash: '#/staff/coach-sessions', icon: 'clock', perm: 'payments.view', keys: ['coach sessions', 'sessions per coach', 'سيشنات الكوتش', 'عدد سيشنات'] },
-  { id: 'hours', title: 'Working hours', where: 'Working hours', hash: '#/staff/hours', icon: 'clock', perm: 'bookings.manage', keys: ['working hours', 'hours', 'schedule', 'grid', 'free slots', 'availability', 'free', 'available', 'متاح', 'الفاضي', 'ساعات العمل', 'مواعيد العمل', 'الجدول', 'فاضي', 'فري', 'سلوت', 'مواعيد الكوتش', 'شغل'] },
-  { id: 'waiting', title: 'Waiting list', where: 'Waiting list', hash: '#/staff/waiting', icon: 'users', perm: 'players.view', keys: ['waiting list', 'waiting', 'queue', 'registration', 'قايمة الانتظار', 'قائمة الانتظار', 'انتظار', 'ليستة الانتظار', 'تسجيل', 'ريجيستريشن'] },
+  { id: 'debt', title: 'Record a session he owes', where: 'Payments › Session he owes', hash: '#/staff/payments', icon: 'plus', perm: 'payments.manage', click: '#debt', keys: ['owes', 'debt', 'unpaid session', 'session he took', 'مديون', 'عليه فلوس', 'واخد سيشن', 'دين'] },
   { id: 'addwait', title: 'Add a registration', where: 'Waiting list › Add a registration', hash: '#/staff/waiting', icon: 'plus', perm: 'players.view', click: '#add', keys: ['add registration', 'new registration', 'add to waiting list', 'ضيف ريجيستريشن', 'ضيف للانتظار', 'تسجيل جديد'] },
-  { id: 'attbyplayer', title: 'Attendance by player', where: 'Attendance by player', hash: '#/staff/player-attendance', icon: 'users', perm: 'bookings.manage', keys: ['attendance', 'who came', 'no show', 'حضور', 'غياب', 'حضر'] },
-  { id: 'review', title: 'Review', where: 'Review', hash: '#/staff/review', icon: 'check', perm: 'payments.view', keys: ['review', 'fines', 'penalty', 'مراجعة', 'مراجعه', 'غرامة', 'غرامات', 'خصم'] },
-  { id: 'payroll', title: 'Payroll', where: 'Payroll', hash: '#/staff/payroll', icon: 'money', perm: 'payments.view', keys: ['payroll', 'salaries', 'coach pay', 'مرتبات', 'رواتب', 'حساب الكوتش'] },
-  { id: 'evals', title: 'Evaluations', where: 'Evaluations', hash: '#/staff/evaluations', icon: 'star', perm: 'evals.write', keys: ['evaluations', 'evaluation', 'assessment', 'تقييم', 'تقييمات'] },
-  { id: 'schedule', title: 'Coach schedule', where: 'Coach schedule', hash: '#/staff/schedule', icon: 'clock', perm: 'sessions.assign', keys: ['coach schedule', 'days off', 'blocked days', 'جدول الكوتش', 'اجازات', 'اجازة', 'يوم راحة'] },
-  { id: 'team', title: 'Team', where: 'Team', hash: '#/staff/team', icon: 'shield', perm: 'staff.manage', keys: ['team', 'staff', 'coaches', 'permissions', 'فريق', 'كوتشات', 'صلاحيات', 'الموظفين'] },
-  { id: 'packages', title: 'Packages', where: 'Packages', hash: '#/staff/packages', icon: 'card', perm: 'packages.manage', keys: ['packages', 'prices', 'plans', 'باكدجات', 'اسعار', 'باقات', 'بلايين'] },
   { id: 'newpackage', title: 'Create a package', where: 'Packages › New package', hash: '#/staff/packages', icon: 'plus', perm: 'packages.manage', click: '#new', keys: ['new package', 'create package', 'add package', 'باكدج جديد', 'ضيف باكدج', 'باقة جديدة'] },
-  { id: 'courts', title: 'Courts', where: 'Courts', hash: '#/staff/courts', icon: 'pin', perm: 'sessions.manage', keys: ['courts', 'court', 'ملاعب', 'ملعب'] },
-  { id: 'announce', title: 'Announcements', where: 'Announcements', hash: '#/staff/announcements', icon: 'megaphone', perm: 'announcements.manage', keys: ['announcements', 'announcement', 'broadcast', 'اعلان', 'اعلانات', 'اشعار'] },
-  { id: 'audit', title: 'Activity log', where: 'Activity log', hash: '#/staff/audit', icon: 'list', perm: 'audit.view', keys: ['activity log', 'audit', 'history', 'سجل', 'لوج', 'التغييرات', 'تاريخ'] },
-  { id: 'options', title: 'Request a new option', where: 'Request new option', hash: '#/staff/options', icon: 'spark', perm: 'settings.manage', keys: ['request option', 'new option', 'idea', 'suggestion', 'wishlist', 'طلب جديد', 'عايز اضيف', 'فكرة', 'اقتراح', 'ناقص'] },
-  { id: 'settings', title: 'Settings', where: 'Settings', hash: '#/staff/settings', icon: 'settings', perm: 'settings.manage', keys: ['settings', 'prices', 'configuration', 'اعدادات', 'ضبط', 'اسعار'] },
+];
+
+const titleize = (h) => {
+  const s = String(h).split('/').pop().replace(/-/g, ' ');
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : h;
+};
+
+const CAT = [
+  ...NAV_DEF.map(([hash, label, icon, perm]) => ({
+    id: hash, title: label, where: label, hash, icon, perm,
+    keys: [label].concat(WORDS[hash] || []),
+  })),
+  ...ACTIONS,
 ];
 
 const norm = (s) => String(s || '').toLowerCase()

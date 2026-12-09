@@ -1,51 +1,27 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796798055';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796798055';
-import * as P from './player.js?v=1796798055';
-import * as S from './staff.js?v=1796798055';
-import { landing } from './landing.js?v=1796798055';
-import { login, signup, pending } from './auth.js?v=1796798055';
-import { welcome } from './onboard.js?v=1796798055';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796798055';
-import { detect, foreground } from './push.js?v=1796798055';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796798055';
-import * as T from './team.js?v=1796798055';
-import * as C from './coach.js?v=1796798055';
-import { playerDetail } from './records.js?v=1796798055';
-import { setPasswordPage } from './auth.js?v=1796798055';
-import { hoursPage } from './hours.js?v=1796798055';
-import { waitingPage } from './waiting.js?v=1796798055';
-import { openPalette, wirePalette } from './palette.js?v=1796798055';
-import { optionsPage } from './options.js?v=1796798055';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796809702';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796809702';
+import * as P from './player.js?v=1796809702';
+import * as S from './staff.js?v=1796809702';
+import { landing } from './landing.js?v=1796809702';
+import { login, signup, pending } from './auth.js?v=1796809702';
+import { welcome } from './onboard.js?v=1796809702';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796809702';
+import { detect, foreground } from './push.js?v=1796809702';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796809702';
+import * as T from './team.js?v=1796809702';
+import * as C from './coach.js?v=1796809702';
+import { playerDetail } from './records.js?v=1796809702';
+import { setPasswordPage } from './auth.js?v=1796809702';
+import { hoursPage } from './hours.js?v=1796809702';
+import { waitingPage } from './waiting.js?v=1796809702';
+import { openPalette, wirePalette } from './palette.js?v=1796809702';
+import { NAV_DEF } from './nav.js?v=1796809702';
+import { optionsPage } from './options.js?v=1796809702';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
   ['/app/pay', 'Payments', 'money'], ['/app/progress', 'Progress', 'chart'],
   ['/app/notifications', 'Notifications', 'bell'], ['/app/profile', 'Profile', 'user'],
-];
-const NAV_DEF = [
-  ['/staff', 'Dashboard', 'grid', null],
-  ['/staff/sessions', 'Sessions', 'calendar', 'sessions.view'],
-  ['/staff/bookings', 'Bookings', 'list', 'bookings.view'],
-  ['/staff/attendance', 'Requests', 'check', 'bookings.manage'],
-  ['/staff/player-attendance', 'Attendance by player', 'users', 'bookings.manage'],
-  ['/staff/review', 'Review', 'check', 'payments.view'],
-  ['/staff/hours', 'Working hours', 'clock', 'bookings.manage'],
-  ['/staff/players', 'Players', 'users', 'players.view'],
-  ['/staff/waiting', 'Waiting list', 'users', 'players.view'],
-  ['/staff/options', 'Request new option', 'spark', 'settings.manage'],
-  ['/staff/payments', 'Payments', 'money', 'payments.view'],
-  ['/staff/player-packages', 'Players & payments', 'card', 'payments.view'],
-  ['/staff/profit', 'Profit', 'chart', 'payments.view'],
-  ['/staff/coach-sessions', 'Coach sessions', 'clock', 'payments.view'],
-  ['/staff/evaluations', 'Evaluations', 'star', 'evals.write'],
-  ['/staff/schedule', 'Coach schedule', 'clock', 'sessions.assign'],
-  ['/staff/team', 'Team', 'shield', 'staff.manage'],
-  ['/staff/packages', 'Packages', 'card', 'packages.manage'],
-  ['/staff/courts', 'Courts', 'pin', 'sessions.manage'],
-  ['/staff/announcements', 'Announcements', 'megaphone', 'announcements.manage'],
-  ['/staff/audit', 'Activity log', 'list', 'audit.view'],
-  ['/staff/settings', 'Settings', 'settings', 'settings.manage'],
-  ['/staff/profile', 'My profile', 'user', null],
 ];
 
 const PAGES = {
@@ -187,7 +163,7 @@ async function route() {
 
 function navFor() {
   if (state.me.role === 'player') return PLAYER_NAV;
-  const items = NAV_DEF.filter(([, , , perm]) => !perm || can(perm));
+  const items = NAV_DEF.filter(([, , , perm, hidden]) => !hidden && (!perm || can(perm)));
   const seen = new Set(items.map(([h]) => h));
   return items.map(([h, l, i]) => [h, l, i]);
 }
@@ -245,7 +221,7 @@ function mountShell(app, { title, sub, node }, path) {
     e.preventDefault();
     openModal({
       title: 'Menu',
-      body: `<div class="list">${nav.slice(4).map(([h, l, i]) => `<a class="item" href="#${h}" data-close>${icon(i, 18)}<div class="body"><b>${l}</b></div></a>`).join('')}
+      body: `<div class="list">${isStaffRole() ? `<a class="item" href="#" id="msearch">${icon('spark', 18)}<div class="body"><b>Search the admin</b><span class="tiny muted">Say what you want to do, Arabic or English</span></div></a>` : ''}${nav.slice(4).map(([h, l, i]) => `<a class="item" href="#${h}" data-close>${icon(i, 18)}<div class="body"><b>${l}</b></div></a>`).join('')}
         <a class="item" href="#" id="mpk">${icon('user', 18)}<div class="body"><b>Face ID / passkey</b></div></a>
         <a class="item" href="#/" data-close>${icon('home', 18)}<div class="body"><b>Academy site</b></div></a>
         <a class="item" href="#" id="mo">${icon('logout', 18)}<div class="body"><b>Sign out</b></div></a></div>`,
@@ -259,8 +235,9 @@ function mountShell(app, { title, sub, node }, path) {
         openModal({ title: 'Face ID / passkey', body: passkeyCardHTML() });
         setTimeout(() => wirePasskeyCard(document), 0);
       };
-      const mo = document.querySelector('#mo');
-      if (mo) mo.onclick = async (ev) => { ev.preventDefault(); document.querySelector('.modal')?.remove(); await signOut(); go('#/'); };
+      const ms = document.querySelector('#msearch');
+      if (ms) ms.onclick = (ev) => { ev.preventDefault(); document.querySelector('.modal')?.remove(); openPalette(); };
+      const mo = document.querySelector('#mo');      if (mo) mo.onclick = async (ev) => { ev.preventDefault(); document.querySelector('.modal')?.remove(); await signOut(); go('#/'); };
     }, 0);
   };
   unreadCount().then(paintBell);

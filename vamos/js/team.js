@@ -1,6 +1,6 @@
-import { sb, state } from './db.js?v=1796798055';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796798055';
-import { can, canAny, roleOf } from './perms.js?v=1796798055';
+import { sb, state } from './db.js?v=1796809702';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, fmtTime, fmtDay, money, rel, dayKey, todayStr, cairoISO, hhmm12, dow, dnum, dmon, copyText, initials } from './ui.js?v=1796809702';
+import { can, canAny, roleOf } from './perms.js?v=1796809702';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));

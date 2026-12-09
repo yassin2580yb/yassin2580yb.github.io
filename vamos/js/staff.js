@@ -1,10 +1,11 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796798055';
-import { BUILD_ID } from './config.js?v=1796798055';
-import { can, canAny } from './perms.js?v=1796798055';
-import { penaltyModal } from './records.js?v=1796798055';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796798055';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796798055';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796798055';
+import { sb, state, setting, loadSettings } from './db.js?v=1796809702';
+import { BUILD_ID } from './config.js?v=1796809702';
+import { can, canAny } from './perms.js?v=1796809702';
+import { penaltyModal } from './records.js?v=1796809702';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796809702';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796809702';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796809702';
+import { openPalette } from './palette.js?v=1796809702';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -89,6 +90,12 @@ export async function dash() {
   const attCard = waitAtt.length ? `<div class="card" style="margin-top:16px;border-color:rgba(255,92,92,.45)"><div class="between" style="margin-bottom:10px"><h3 style="margin:0;color:#ffb3b3">Waiting for attendance (${waitAtt.length})</h3><span class="tiny muted">${NOREC}</span></div><div class="list">${waitAtt.slice(0, 8).map((x) => `<div class="item"><div class="body"><b>${esc(x.s.title)}</b><span>${esc(fmtDay(x.s.starts_at))} · ${esc(fmtTime(x.s.starts_at))} · ${x.n} player${x.n === 1 ? '' : 's'} not marked${x.s.coach_id ? ' · ' + esc(nameOf(profs.map, x.s.coach_id)) : ''}</span></div><a class="btn xs ghost" href="#/staff/session/${x.s.id}">Mark now</a></div>`).join('')}</div></div>` : '';
   const node = document.createElement('div');
   node.innerHTML = `
+    <button class="card tight" id="dashfind" style="display:flex;width:100%;gap:12px;align-items:center;text-align:left;margin-bottom:16px;cursor:pointer">
+      <span style="color:var(--accent);display:flex;flex:none">${icon('spark', 19)}</span>
+      <span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">Find anything in the admin</b>
+        <span class="tiny muted">Say what you want to do and it takes you there. Arabic or English.</span></span>
+      <span class="btn xs ghost" style="flex:none">Search</span>
+    </button>
     ${notifyCardHTML()}
     <div class="grid4">
       ${stat('Today on court', today.length, 'sessions')}
@@ -125,6 +132,7 @@ export async function dash() {
       </div>
     </div>`;
   wireNotifyCard(node);
+  const dashFind = node.querySelector('#dashfind'); if (dashFind) dashFind.onclick = () => openPalette();
   return { title: 'Dashboard', sub: `${active} active players · ${new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' })}`, node };
 }
 
@@ -614,11 +622,13 @@ export async function creditsModal(playerId, p) {
 const KINDLBL = { payment: 'Payment', session: 'Session taken', other: 'Other' };
 
 export async function paymentsPage() {
-  const [pays, profs, mv] = await Promise.all([
+  const [pays, profs, mv, dbts] = await Promise.all([
     sb.from('payments').select('*').order('created_at', { ascending: false }).limit(200),
     pmap(),
     can('money.report') ? sb.from('v_money').select('*').maybeSingle() : Promise.resolve({ data: null }),
+    can('payments.view') ? sb.from('session_debts').select('*').order('created_at', { ascending: false }).limit(60) : Promise.resolve({ data: [] }),
   ]);
+  const debts = dbts.data || [];
   const all = pays.data || [];
   const pending = all.filter((p) => p.status === 'pending');
   const m = mv.data;
@@ -640,7 +650,10 @@ export async function paymentsPage() {
     <div class="between" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
       <div><h3 style="margin:0;font-size:16px">Waiting for confirmation (${pending.length})</h3>
         <p class="tiny muted" style="margin:4px 0 0">Check the InstaPay transfer on WhatsApp, then confirm here. Nothing is uploaded or stored.</p></div>
-      <button class="btn ghost sm" id="manual">${icon('plus', 15)} Record cash payment</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="manual">${icon('plus', 15)} Record cash payment</button>
+        <button class="btn ghost sm" id="debt">${icon('plus', 15)} Session he owes</button>
+      </div>
     </div>
     <div class="list">${pending.length ? pending.map((p) => `
       <div class="item" style="flex-wrap:wrap"><div class="body"><b>${money(p.amount)} EGP · ${esc(nameOf(profs.map, p.player_id))}</b>
@@ -661,7 +674,12 @@ export async function paymentsPage() {
         const [c, l] = statusBadge(p.status);
         return `<tr><td>${fmtDay(p.created_at)}</td><td>${esc(nameOf(profs.map, p.player_id))}</td><td>${money(p.amount)}</td><td>${esc(KINDLBL[p.kind] || p.method)}${p.note ? ' · ' + esc(p.note) : ''}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
       }).join('') || `<tr><td colspan="5" class="muted">No payments yet</td></tr>`}
-    </tbody></table></div>`;
+    </tbody></table></div>
+    <div class="between" style="margin:26px 0 12px;flex-wrap:wrap;gap:10px">
+      <div><h3 style="margin:0;font-size:15px">Owed for sessions (${debts.length})</h3>
+        <p class="tiny muted" style="margin:4px 0 0">A session a player took and has not paid for. This is not money received: it adds to what he owes.</p></div>
+    </div>
+    <div class="list" id="debtlist">${debts.length ? debts.map((d) => `<div class="item"><div class="body"><b>${money(d.amount)} EGP · ${esc(nameOf(profs.map, d.player_id))}</b><span>${fmtDay(d.taken_on || d.created_at)}${d.note ? ' · ' + esc(d.note) : ''}</span></div><button class="btn xs ghost" data-undebt="${d.id}">Remove</button></div>`).join('') : `<div class="empty"><b>Nothing owed</b>Use Session he owes to log one.</div>`}</div>`;
 
   const paintRows = () => {
     const body = node.querySelector('#pbody');
@@ -709,6 +727,37 @@ export async function paymentsPage() {
       }],
     });
   };
+  node.querySelector('#debt').onclick = () => {
+    const players = profs.rows.filter((p) => p.role === 'player');
+    openModal({
+      title: 'Session he owes', hint: 'A session a player took and has not paid for. It adds to what he owes. It is not a payment.',
+      body: `<label class="field"><span>Player</span><select class="inp" id="dpl">${players.map((p) => `<option value="${p.id}">${esc(p.full_name || p.email)}</option>`).join('')}</select></label>
+        <div class="grid2" style="gap:12px"><label class="field"><span>Amount (EGP)</span><input class="inp" id="dam" type="number" min="1" step="50"></label>
+        <label class="field"><span>Day he took it</span><input class="inp" id="ddt" type="date" value="${todayStr()}"></label></div>
+        <label class="field"><span>What for</span><input class="inp" id="dnt" placeholder="e.g. private session with omar"></label>`,
+      actions: [{ label: 'Cancel', cls: 'ghost' }, {
+        label: 'Record', cls: 'lime', onClick: async (n) => {
+          const amount = Number(n.querySelector('#dam').value);
+          if (!amount) { toast('Enter an amount', 'bad'); return false; }
+          const { error } = await sb.from('session_debts').insert({
+            player_id: n.querySelector('#dpl').value, amount,
+            taken_on: n.querySelector('#ddt').value || todayStr(),
+            note: n.querySelector('#dnt').value.trim() || null, created_by: uid(),
+          });
+          if (error) { toast(error.message, 'bad'); return false; }
+          toast('Logged. It shows now in what he owes.', 'good'); refresh();
+        },
+      }],
+    });
+  };
+  node.querySelectorAll('[data-undebt]').forEach((b) => {
+    b.onclick = async () => {
+      if (!(await confirmBox('Remove this?', 'It stops counting against what he owes. No money moves.', 'Remove', 'danger'))) return;
+      const { error } = await sb.from('session_debts').delete().eq('id', b.dataset.undebt);
+      if (error) return toast(error.message, 'bad');
+      toast('Removed', 'good'); refresh();
+    };
+  });
   return { title: 'Payments', sub: 'Confirm InstaPay, record cash', node };
 }
 
