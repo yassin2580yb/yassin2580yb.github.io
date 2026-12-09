@@ -681,7 +681,7 @@ html[data-theme="light"] select.inp option,html[data-theme="light"] select.inp o
 
 /* Admin search: one field on the dashboard, one sheet over the page. */
 .pal{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:min(10vh,88px) 14px 14px;background:rgba(0,0,0,.66);backdrop-filter:blur(6px);animation:fade .18s}
-.pal .sheet{position:relative;width:min(620px,100%);background:#0e131a;border:1px solid var(--line2);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:pop .24s cubic-bezier(.2,.7,.2,1)}
+.pal .sheet{position:relative;width:min(620px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:pop .24s cubic-bezier(.2,.7,.2,1)}
 .pal .ph{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .pal .ph input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;color:var(--txt);padding:5px 0;font-family:var(--sans)}
 .pal .ph input::placeholder{color:var(--dim2)}
@@ -699,3 +699,5 @@ html[data-theme="light"] select.inp option,html[data-theme="light"] select.inp o
 @media(max-width:520px){.pal{padding:calc(10px + var(--safe-t)) 10px 10px}.pal .sheet{border-radius:20px}}
 #dashfind:hover{border-color:var(--accent-line);background:rgba(255,255,255,.06)}
 #dashfind:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
+html[data-theme="light"] .pal{background:rgba(15,25,35,.38)}
+html[data-theme="light"] .pal .ph .esc{background:#fff}
