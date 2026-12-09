@@ -187,7 +187,7 @@ export function searchRows(input, rows, empty = 'Nobody matches that name.') {
   const paint = () => {
     const q = nameKey(input.value);
     let n = 0;
-    rows.forEach((r) => { const hit = !q || nameKey(r.textContent).includes(q); r.style.display = hit ? '' : 'none'; if (hit) n++; });
+    rows.forEach((r) => { const hit = !q || r.querySelector('input:checked') || nameKey(r.textContent).includes(q); r.style.display = hit ? '' : 'none'; if (hit) n++; });
     const note = input.parentNode.querySelector('.snote');
     if (note) note.textContent = n ? '' : empty;
   };

@@ -1,5 +1,5 @@
-import { sb, state } from './db.js?v=1796840303';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, rel } from './ui.js?v=1796840303';
+import { sb, state } from './db.js?v=1796840520';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, rel } from './ui.js?v=1796840520';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
