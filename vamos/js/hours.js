@@ -1,5 +1,6 @@
-import { sb, state } from './db.js?v=1796797501';
-import { esc, icon, toast, openModal, confirmBox, fmtDayLong, hhmm, hhmm12, money, todayStr, cairoISO } from './ui.js?v=1796797501';
+import { sb, state } from './db.js?v=1796798055';
+import { sessionModal } from './staff.js?v=1796798055';
+import { esc, icon, toast, openModal, confirmBox, fmtDayLong, hhmm, hhmm12, money, todayStr, cairoISO } from './ui.js?v=1796798055';
 
 const uid = () => state.session.user.id;
 const refresh = () => window.dispatchEvent(new CustomEvent('vamos-refresh'));
@@ -91,7 +92,7 @@ export async function hoursPage(params) {
           <div>
             <span class="kicker">Working hours</span>
             <h2 style="margin:4px 0 2px">${esc(fmtDayLong(day))}</h2>
-            <p class="tiny muted" style="margin:0">Every coach, every slot. Tap a booked slot to move, cancel or edit it. Tap a free slot to book someone in.</p>
+            <p class="tiny muted" style="margin:0">Every coach, every slot. Tap a booked slot to move, cancel or edit it. Tap an empty slot to book someone in or create a session.</p>
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <button class="btn ghost sm" id="prev">${icon('back', 14) || '‹'}</button>
@@ -125,8 +126,27 @@ export async function hoursPage(params) {
     node.querySelector('#today').onclick = () => goDay(todayStr());
     node.querySelector('#d').onchange = (e) => { if (e.target.value) goDay(e.target.value); };
     node.querySelectorAll('[data-sess]').forEach((b) => { b.onclick = () => sessionSheet(list.find((s) => s.id === b.dataset.sess)); });
-    node.querySelectorAll('[data-free]').forEach((b) => { b.onclick = () => bookSheet(b.dataset.free, b.dataset.at); });
+    node.querySelectorAll('[data-free]').forEach((b) => { b.onclick = () => slotMenu(b.dataset.free, b.dataset.at); });
+    node.querySelectorAll('[data-new]').forEach((b) => { b.onclick = () => openNewSession(b.dataset.new, b.dataset.at); });
     node.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { sel = b.dataset.pick === 'all' ? null : b.dataset.pick; draw(); }; });
+  };
+
+  const openNewSession = (coachId, at) => {
+    const staff = (profs.data || []).filter((c) => c.role === 'coach' || c.role === 'admin');
+    sessionModal(null, { coaches: staff, courts: courts.data || [], day, time: at, coachId });
+  };
+
+  const slotMenu = (coachId, at) => {
+    const c = coaches.find((x) => x.id === coachId) || {};
+    const m = openModal({
+      title: `${hhmm12(cairoISO(day, at))} · ${fmtDayLong(day)}`,
+      hint: `${c.full_name || 'Coach'} has nothing booked then.`,
+      body: `<button class="btn ghost" id="bp" style="width:100%;margin-bottom:8px">Book a player</button>
+        <button class="btn ghost" id="ns" style="width:100%">Create a session</button>`,
+      actions: [{ label: 'Close', cls: 'ghost' }],
+    });
+    m.node.querySelector('#bp').onclick = () => { m.close(); bookSheet(coachId, at); };
+    m.node.querySelector('#ns').onclick = () => { m.close(); openNewSession(coachId, at); };
   };
 
   const cell = (c, h) => {
@@ -144,7 +164,7 @@ export async function hoursPage(params) {
       }).join('')}</td>`;
     }
     if (over.length) return '<td style="text-align:center;color:var(--dim);font-size:11px">▸</td>';
-    if (!works) return '<td style="text-align:center;color:var(--dim);opacity:.45;font-size:12px">off</td>';
+    if (!works) return `<td style="text-align:center;padding:4px"><button class="btn xs ghost" data-new="${c.id}" data-at="${pad(h)}:00" title="Add a session" style="width:100%;font-size:11.5px;opacity:.5">off</button></td>`;
     return `<td style="text-align:center;padding:4px"><button class="btn xs ghost" data-free="${c.id}" data-at="${pad(h)}:00" style="width:100%;font-size:11.5px;opacity:.75">Free</button></td>`;
   };
 

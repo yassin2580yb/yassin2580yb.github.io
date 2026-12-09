@@ -1,10 +1,10 @@
-import { sb, state, setting, loadSettings } from './db.js?v=1796797501';
-import { BUILD_ID } from './config.js?v=1796797501';
-import { can, canAny } from './perms.js?v=1796797501';
-import { penaltyModal } from './records.js?v=1796797501';
-import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796797501';
-import { EVAL_GROUPS } from './evaldefs.js?v=1796797501';
-import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796797501';
+import { sb, state, setting, loadSettings } from './db.js?v=1796798055';
+import { BUILD_ID } from './config.js?v=1796798055';
+import { can, canAny } from './perms.js?v=1796798055';
+import { penaltyModal } from './records.js?v=1796798055';
+import { notifyCardHTML, wireNotifyCard } from './notifycard.js?v=1796798055';
+import { EVAL_GROUPS } from './evaldefs.js?v=1796798055';
+import { esc, icon, toast, openModal, confirmBox, fmtDay, fmtTime, fmtDayLong, dnum, dmon, dow, money, rel, dayKey, cairoISO, todayStr, hhmm, hhmm12, hmparts } from './ui.js?v=1796798055';
 
 const uid = () => state.session.user.id;
 const isAdmin = () => can('staff.manage');
@@ -192,9 +192,9 @@ export async function sessionsPage() {
   return { title: 'Sessions', sub: canManageSessions ? 'Schedule, edit, cancel' : 'Your schedule and attendance', node };
 }
 
-function sessionModal(s, { coaches, courts, day }) {
+export function sessionModal(s, { coaches, courts, day, time, coachId }) {
   const d = s ? dayKey(s.starts_at) : (day || todayStr());
-  const t = s ? hhmm(s.starts_at) : '19:00';
+  const t = s ? hhmm(s.starts_at) : (time || '19:00');
   const dur = s ? Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 60000) : 90;
   openModal({
     title: s ? 'Edit session' : 'New session', hint: s ? 'Changing the time or coach notifies everyone booked.' : 'Add one session, or repeat it weekly.',
@@ -207,7 +207,7 @@ function sessionModal(s, { coaches, courts, day }) {
         <label class="field"><span>Duration (min)</span><input class="inp" id="du" type="number" min="30" step="15" value="${dur}"></label>
         <label class="field"><span>Capacity</span><input class="inp" id="ca" type="number" min="1" max="20" value="${s?.capacity || 4}"></label>
         <label class="field"><span>Level</span><input class="inp" id="lv" value="${esc(s?.level || '')}" placeholder="Beginner / Intermediate / All"></label>
-        <label class="field"><span>Coach</span><select class="inp" id="co"><option value="">No coach</option>${coaches.map((c) => `<option value="${c.id}" ${s?.coach_id === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
+        <label class="field"><span>Coach</span><select class="inp" id="co"><option value="">No coach</option>${coaches.map((c) => `<option value="${c.id}" ${(s?.coach_id || coachId) === c.id ? 'selected' : ''}>${esc(c.full_name || c.email)}</option>`).join('')}</select></label>
         <label class="field"><span>Court</span><select class="inp" id="ct"><option value="">No court</option>${courts.map((c) => `<option value="${c.id}" ${s?.court_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
         <label class="field"><span>Who sees it</span><select class="inp" id="vi"><option value="private" ${s?.visibility === 'public' ? '' : 'selected'}>Invited players only</option><option value="public" ${s?.visibility === 'public' ? 'selected' : ''}>Public free slot (anyone can book)</option></select></label>
         ${s ? '' : `<label class="field"><span>Repeat weekly</span><select class="inp" id="wk">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n === 1 ? 'Once only' : n + ' weeks'}</option>`).join('')}</select></label>`}
@@ -234,7 +234,18 @@ function sessionModal(s, { coaches, courts, day }) {
             starts_at: new Date(new Date(starts).getTime() + i * 7 * 864e5).toISOString(),
             ends_at: new Date(new Date(ends).getTime() + i * 7 * 864e5).toISOString(),
           }));
-          const { error } = await sb.from('sessions').insert(rows);
+          let { error } = await sb.from('sessions').insert(rows);
+          if (error && /working hours/i.test(error.message) && base.coach_id) {
+            const nm = (coaches.find((c) => c.id === base.coach_id) || {}).full_name || 'This coach';
+            const from = hhmm(starts); const to = hhmm(ends);
+            const add = await confirmBox(`${nm} has no hours then`, `Add ${from} to ${to} on that day to his working hours, then create the session?`, 'Add hours and create', 'lime');
+            if (add) {
+              const wd = new Date(dayKey(starts) + 'T12:00:00Z').getUTCDay();
+              const sh = await sb.from('coach_shifts').insert({ coach_id: base.coach_id, weekday: wd, starts: from + ':00', ends: to + ':00', created_by: uid() });
+              if (sh.error) { toast(sh.error.message, 'bad'); return false; }
+              ({ error } = await sb.from('sessions').insert(rows));
+            }
+          }
           if (error) { toast(error.message, 'bad'); return false; }
           toast(weeks > 1 ? `${weeks} sessions created` : 'Session created', 'good');
         }
