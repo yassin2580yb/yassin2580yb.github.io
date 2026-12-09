@@ -59,6 +59,9 @@ export function gateScreen() {
       try { await signOut(); } catch (err) {}
       done(nm);
     } catch (err) {
+      // the account can still be created while the session is withheld (email confirmation on):
+      // that is still a saved place, so say so instead of showing a scary error
+      if (/confirm your account/i.test(err.message || '')) { done(nm); return; }
       er.textContent = err.message || 'Could not save your place';
       btn.disabled = false; btn.textContent = 'Save my place';
     }
