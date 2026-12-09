@@ -1,11 +1,12 @@
 /* Waiting-list gate. While WAITLIST_GATE is true in config.js, the whole app sits behind this
    screen: people can only put their name down. The small Admin button at the bottom asks for
    one password and goes straight into the dashboard. Flip the switch in config.js to open the app. */
-import { esc, icon, toast } from './ui.js?v=1796858800';
-import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858800';
-import { GATE_PASSWORD } from './config.js?v=1796858800';
+import { esc, icon, toast } from './ui.js?v=1796858900';
+import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858900';
+import { GATE_PASSWORD } from './config.js?v=1796858900';
 
 const KEY = 'vamos.gate';
+const LIST = 'vamos.gate.list';
 export const gateUnlocked = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const unlockGate = () => { try { localStorage.setItem(KEY, '1'); } catch (e) {} };
 export const lockGate = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
@@ -38,6 +39,7 @@ export function gateScreen() {
 
   const done = (name) => {
     const first = String(name || '').trim().split(/\s+/)[0] || 'you';
+    try { localStorage.setItem(LIST, first); } catch (e) {}
     root.querySelector('.gate-card').outerHTML = `
       <div class="gate-card gate-done">
         <div class="gate-tick">${icon('check', 22) || '✓'}</div>
@@ -47,6 +49,11 @@ export function gateScreen() {
     const note = root.querySelector('.gate-note');
     if (note) note.textContent = 'One place per person. Ask a friend to sign up from their own phone.';
   };
+
+  // already on the list: the form never comes back for this phone
+  let saved = null;
+  try { saved = localStorage.getItem(LIST); } catch (e) {}
+  if (saved) { done(saved); return root; }
 
   root.querySelector('#gog').onclick = async () => {
     const g = root.querySelector('#gog'); const er = root.querySelector('#er');

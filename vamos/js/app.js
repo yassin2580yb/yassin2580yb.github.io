@@ -1,26 +1,26 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858800';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858800';
-import * as P from './player.js?v=1796858800';
-import * as S from './staff.js?v=1796858800';
-import * as NS from './notifysettings.js?v=1796858800';
-import { landing } from './landing.js?v=1796858800';
-import { login, signup, pending } from './auth.js?v=1796858800';
-import { welcome } from './onboard.js?v=1796858800';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858800';
-import { detect, foreground } from './push.js?v=1796858800';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858800';
-import * as T from './team.js?v=1796858800';
-import * as C from './coach.js?v=1796858800';
-import { playerDetail } from './records.js?v=1796858800';
-import { setPasswordPage } from './auth.js?v=1796858800';
-import { hoursPage } from './hours.js?v=1796858800';
-import { waitingPage } from './waiting.js?v=1796858800';
-import { openPalette, wirePalette } from './palette.js?v=1796858800';
-import { NAV_DEF } from './nav.js?v=1796858800';
-import { optionsPage } from './options.js?v=1796858800';
-import { gateScreen, gateUnlocked } from './gate.js?v=1796858800';
-import { WAITLIST_GATE, INSTALL_STEP } from './config.js?v=1796858800';
-import { introStep, installScreen, notifyScreen } from './intro.js?v=1796858800';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858900';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858900';
+import * as P from './player.js?v=1796858900';
+import * as S from './staff.js?v=1796858900';
+import * as NS from './notifysettings.js?v=1796858900';
+import { landing } from './landing.js?v=1796858900';
+import { login, signup, pending } from './auth.js?v=1796858900';
+import { welcome } from './onboard.js?v=1796858900';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858900';
+import { detect, foreground } from './push.js?v=1796858900';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858900';
+import * as T from './team.js?v=1796858900';
+import * as C from './coach.js?v=1796858900';
+import { playerDetail } from './records.js?v=1796858900';
+import { setPasswordPage } from './auth.js?v=1796858900';
+import { hoursPage } from './hours.js?v=1796858900';
+import { waitingPage } from './waiting.js?v=1796858900';
+import { openPalette, wirePalette } from './palette.js?v=1796858900';
+import { NAV_DEF } from './nav.js?v=1796858900';
+import { optionsPage } from './options.js?v=1796858900';
+import { gateScreen, gateUnlocked } from './gate.js?v=1796858900';
+import { WAITLIST_GATE, INSTALL_STEP } from './config.js?v=1796858900';
+import { introStep, installScreen, notifyScreen } from './intro.js?v=1796858900';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -79,17 +79,24 @@ async function route() {
   const params = new URLSearchParams(qs);
   const app = $('#app');
   if (raw !== lastRaw) { closeDrawer(); lastRaw = raw; }
-  cleanup();
-  app.innerHTML = '';
 
-  // the waiting-list gate sits in front of everything until the switch is turned off
+  // the waiting-list gate sits in front of everything until the switch is turned off.
+  // once it is up, a refresh must not repaint it: that would wipe what the visitor typed.
   if (WAITLIST_GATE && !gateUnlocked()) {
     const step = INSTALL_STEP ? introStep() : null;
+    const kind = step || 'gate';
+    if (mounted && mounted._gateKind === kind) { return; }
+    cleanup();
+    app.innerHTML = '';
     mounted = step === 'install' ? installScreen() : step === 'notify' ? notifyScreen() : gateScreen();
+    mounted._gateKind = kind;
     app.appendChild(mounted);
     window.scrollTo(0, 0);
     return;
   }
+
+  cleanup();
+  app.innerHTML = '';
 
   if (path === '/' || path === '') {
     const node = await landing();
