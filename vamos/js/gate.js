@@ -1,9 +1,9 @@
 /* Waiting-list gate. While WAITLIST_GATE is true in config.js, the whole app sits behind this
    screen: people can only put their name down. The small Admin button at the bottom asks for
    one password and goes straight into the dashboard. Flip the switch in config.js to open the app. */
-import { esc, icon, toast } from './ui.js?v=1796858900';
-import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858900';
-import { GATE_PASSWORD } from './config.js?v=1796858900';
+import { esc, icon, toast } from './ui.js?v=1796858901';
+import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858901';
+import { GATE_PASSWORD } from './config.js?v=1796858901';
 
 const KEY = 'vamos.gate';
 const LIST = 'vamos.gate.list';
@@ -46,6 +46,8 @@ export function gateScreen() {
         <b>You are on the list, ${esc(first)}</b>
         <p>We saved your place. Keep an eye on your phone: the academy messages you as soon as the courts open.</p>
       </div>`;
+    // a saved place means no second route in: the Google button and the divider go with the form
+    root.querySelectorAll('.gate-g,.gate-or').forEach(n => n.remove());
     const note = root.querySelector('.gate-note');
     if (note) note.textContent = 'One place per person. Ask a friend to sign up from their own phone.';
   };
