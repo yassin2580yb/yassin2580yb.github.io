@@ -1,35 +1,40 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vamos Padel Academy</title>
-<meta name="description" content="Vamos Padel Academy, Sheikh Zayed. Train smarter. Play stronger. Private and group padel coaching for all levels.">
-<meta name="theme-color" content="#0b0f14">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vamos">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta property="og:title" content="Vamos Padel Academy">
-<meta property="og:description" content="Train smarter. Play stronger.">
-<meta property="og:image" content="icons/icon-512.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{if(localStorage.getItem("vamos-theme")!=="dark"){document.documentElement.dataset.theme="light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#eef2f6");}}catch(e){}</script>
-<link rel="stylesheet" href="css/app.css?v=1796858906">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://thevamospadel.com/">
+<meta http-equiv="refresh" content="0; url=https://thevamospadel.com/">
+<style>
+html,body{margin:0;height:100%;background:#0b0f14;color:#eaf2f8;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{min-height:100dvh;display:grid;place-items:center;text-align:center;padding:24px}
+a{color:#8fd0ea}
+p{color:#9fb4c4;margin:10px 0 0;font-size:13.5px}
+</style>
 </head>
 <body>
-<div id="app"><noscript><p style="padding:40px;font-family:sans-serif;color:#eef3f8">This site needs JavaScript. Please enable it and reload.</p></noscript></div>
-<div id="toasts"></div>
-<div id="modal-root"></div>
-<script src="js/vendor/supabase.js"></script>
-<script type="module" src="js/app.js?v=1796858906"></script>
+<div class="wrap">
+  <div>
+    <b>Vamos Padel Academy</b>
+    <p>Taking you to <a href="https://thevamospadel.com/">thevamospadel.com</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  var to = 'https://thevamospadel.com/' + (location.hash || '');
+  try {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); });
+    }
+    if (window.caches && caches.keys) {
+      caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
+    }
+  } catch (e) {}
+  setTimeout(function(){ location.replace(to); }, 120);
+})();
+</script>
 </body>
 </html>
