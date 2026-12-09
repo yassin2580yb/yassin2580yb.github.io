@@ -704,7 +704,8 @@ html[data-theme="light"] .pal .ph .esc{background:#fff}
 
 
 /* ============================================================ waiting-list gate */
-.gate{min-height:100svh;display:flex;justify-content:center;padding:38px 20px 44px;position:relative;
+.gate{min-height:100dvh;display:flex;justify-content:center;position:relative;
+  padding:calc(38px + var(--safe-t)) calc(20px + var(--safe-r)) calc(44px + var(--safe-b)) calc(20px + var(--safe-l));
   background:radial-gradient(120% 90% at 50% -10%,rgba(88,168,200,.22),transparent 60%),linear-gradient(180deg,#0b0f14 0%,#0b0f14 45%,#0e1620 100%)}
 .gate:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 40% at 50% 0%,rgba(143,208,234,.10),transparent 70%)}
 .gate-in{width:100%;max-width:400px;position:relative;z-index:1;text-align:center;margin:0 auto}
@@ -742,7 +743,13 @@ html[data-theme="light"] .gate .btn.lime{background:#2f7fa0;border-color:#2f7fa0
 .gate-admin:hover{color:rgba(255,255,255,.62)}
 .gate-modal{position:fixed;inset:0;background:rgba(6,9,13,.72);backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px;z-index:60}
 .gate-modal .gate-card{max-width:360px;width:100%;background:#111922;border-color:rgba(255,255,255,.12)}
-@media (max-width:420px){.gate-h{font-size:38px}.gate{padding-top:30px}}
+@media (max-width:420px){.gate-h{font-size:38px}.gate{padding-top:calc(30px + var(--safe-t))}}
+/* home-screen mode: the dark surface runs edge to edge behind the status bar and the home indicator */
+html.gate-on,html.gate-on body{background:#0b0f14}
+html.gate-on #app{min-height:100dvh;background:#0b0f14}
+html.standalone .gate{padding-top:calc(34px + var(--safe-t));padding-bottom:calc(38px + var(--safe-b))}
+html.standalone .gate-in{max-width:400px}
+.gate-modal{padding-top:calc(20px + var(--safe-t));padding-bottom:calc(20px + var(--safe-b))}
 
 /* first-run steps: install, then notifications */
 .gate-b{display:block;font-size:16px;margin-bottom:8px;line-height:1.3}

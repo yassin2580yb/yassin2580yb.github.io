@@ -1,9 +1,9 @@
 /* Waiting-list gate. While WAITLIST_GATE is true in config.js, the whole app sits behind this
    screen: people can only put their name down. The small Admin button at the bottom asks for
    one password and goes straight into the dashboard. Flip the switch in config.js to open the app. */
-import { esc, icon, toast } from './ui.js?v=1796858902';
-import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858902';
-import { GATE_PASSWORD } from './config.js?v=1796858902';
+import { esc, icon, toast } from './ui.js?v=1796858903';
+import { signUp, signOut, signInWithGoogle } from './db.js?v=1796858903';
+import { GATE_PASSWORD } from './config.js?v=1796858903';
 
 const KEY = 'vamos.gate';
 const LIST = 'vamos.gate.list';

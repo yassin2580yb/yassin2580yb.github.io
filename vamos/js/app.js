@@ -1,26 +1,26 @@
-import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858902';
-import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858902';
-import * as P from './player.js?v=1796858902';
-import * as S from './staff.js?v=1796858902';
-import * as NS from './notifysettings.js?v=1796858902';
-import { landing } from './landing.js?v=1796858902';
-import { login, signup, pending } from './auth.js?v=1796858902';
-import { welcome } from './onboard.js?v=1796858902';
-import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858902';
-import { detect, foreground } from './push.js?v=1796858902';
-import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858902';
-import * as T from './team.js?v=1796858902';
-import * as C from './coach.js?v=1796858902';
-import { playerDetail } from './records.js?v=1796858902';
-import { setPasswordPage } from './auth.js?v=1796858902';
-import { hoursPage } from './hours.js?v=1796858902';
-import { waitingPage } from './waiting.js?v=1796858902';
-import { openPalette, wirePalette } from './palette.js?v=1796858902';
-import { NAV_DEF } from './nav.js?v=1796858902';
-import { optionsPage } from './options.js?v=1796858902';
-import { gateScreen, gateUnlocked } from './gate.js?v=1796858902';
-import { WAITLIST_GATE, INSTALL_STEP } from './config.js?v=1796858902';
-import { introStep, installScreen, notifyScreen } from './intro.js?v=1796858902';
+import { sb, state, boot, loadMe, signOut, unreadCount, loadSettings } from './db.js?v=1796858903';
+import { $, esc, icon, toast, openModal, go, initials, rel, fmtDay, themeOn, toggleTheme } from './ui.js?v=1796858903';
+import * as P from './player.js?v=1796858903';
+import * as S from './staff.js?v=1796858903';
+import * as NS from './notifysettings.js?v=1796858903';
+import { landing } from './landing.js?v=1796858903';
+import { login, signup, pending } from './auth.js?v=1796858903';
+import { welcome } from './onboard.js?v=1796858903';
+import { passkeyCardHTML, wirePasskeyCard } from './security.js?v=1796858903';
+import { detect, foreground } from './push.js?v=1796858903';
+import { loadPerms, can, canAny, roleOf, isStaffRole } from './perms.js?v=1796858903';
+import * as T from './team.js?v=1796858903';
+import * as C from './coach.js?v=1796858903';
+import { playerDetail } from './records.js?v=1796858903';
+import { setPasswordPage } from './auth.js?v=1796858903';
+import { hoursPage } from './hours.js?v=1796858903';
+import { waitingPage } from './waiting.js?v=1796858903';
+import { openPalette, wirePalette } from './palette.js?v=1796858903';
+import { NAV_DEF } from './nav.js?v=1796858903';
+import { optionsPage } from './options.js?v=1796858903';
+import { gateScreen, gateUnlocked } from './gate.js?v=1796858903';
+import { WAITLIST_GATE, INSTALL_STEP } from './config.js?v=1796858903';
+import { introStep, installScreen, notifyScreen } from './intro.js?v=1796858903';
 
 const PLAYER_NAV = [
   ['/app', 'Home', 'home'], ['/app/slots', 'Book a slot', 'calendar'], ['/app/sessions', 'My sessions', 'list'],
@@ -82,7 +82,9 @@ async function route() {
 
   // the waiting-list gate sits in front of everything until the switch is turned off.
   // once it is up, a refresh must not repaint it: that would wipe what the visitor typed.
-  if (WAITLIST_GATE && !gateUnlocked()) {
+  const gateOn = WAITLIST_GATE && !gateUnlocked();
+  document.documentElement.classList.toggle('gate-on', gateOn);
+  if (gateOn) {
     const step = INSTALL_STEP ? introStep() : null;
     const kind = step || 'gate';
     if (mounted && mounted._gateKind === kind) { return; }
